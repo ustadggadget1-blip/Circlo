@@ -8,7 +8,13 @@ export interface D1Database {
   prepare(sql: string): D1Statement;
   batch<T = unknown>(statements: D1Statement[]): Promise<T[]>;
 }
-export interface Env { DB: D1Database; }
+export interface R2ObjectBody { body: ReadableStream; httpMetadata?: { contentType?: string }; }
+export interface R2Bucket {
+ put(key:string,value:ArrayBuffer|ArrayBufferView|ReadableStream,options?:{httpMetadata?:{contentType?:string};customMetadata?:Record<string,string>}):Promise<unknown>;
+ get(key:string):Promise<R2ObjectBody|null>;
+ delete(key:string):Promise<void>;
+}
+export interface Env { DB: D1Database; MEDIA: R2Bucket; }
 export interface PagesContext { request: Request; env: Env; }
 
 const COOKIE = "__Host-circlo_session";
