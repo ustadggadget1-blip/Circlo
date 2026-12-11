@@ -1,6 +1,6 @@
 import { getAuthUser, json, sha256, sendAuthEmail, type PagesContext } from "../_shared/auth";
 const topics=["Account","Payments and coins","Report a problem","Ads","Creator programme","Legal request","Other"];
-const escapeHtml=(value:string)=>value.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\"":"&quot;"}[c]!));
+const escapeHtml=(value:string)=>value.replace(/[&<>"]/g,c=>c==="&"?"&amp;":c==="<"?"&lt;":c===">"?"&gt;":"&quot;");
 const decodeBase64=(value:string):Uint8Array=>{const raw=atob(value);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;};
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);
