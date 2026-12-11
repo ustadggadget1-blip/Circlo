@@ -2,7 +2,8 @@ import { getAuthUser, json, rateLimit, recordSecurityEvent, sameOrigin, sha256, 
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
-  if (!(await rateLimit(request, env, "verify_email", 5))) return json({ error: "Too many attempts. Request a new code later." }, 429);\n  const user = await getAuthUser(request, env);
+  if (!(await rateLimit(request, env, "verify_email", 5))) return json({ error: "Too many attempts. Request a new code later." }, 429);
+  const user = await getAuthUser(request, env);
   if (!user) return json({ error: "Sign in to verify your email." }, 401);
   let body: { code?: string };
   try { body = await request.json(); } catch { return json({ error: "Enter the six-digit code." }, 400); }
