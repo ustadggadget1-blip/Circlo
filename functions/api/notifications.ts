@@ -1,4 +1,4 @@
-import { getAuthUser, json, type PagesContext } from "./_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "./_shared/auth";
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view notifications."},401);
  const url=new URL(request.url);const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit"))||30));
@@ -10,6 +10,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  return json({notifications:rows.results||[],unreadCount:unread?.total||0});
 };
 export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update notifications."},401);
  const result=await env.DB.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND read_at IS NULL").bind(user.id).run();
  return json({ok:true,markedRead:true,result});
