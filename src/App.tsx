@@ -203,7 +203,7 @@ function App(){
    </main>
    <aside className="right-rail"><div className="rail-card"><div className="rail-title">THE CIRCLO PLAN</div><h3>Built around community.</h3><p>Connect with friends, join groups, follow pages and discover what matters to you.</p><div className="rail-divider"/><div className="rail-foot">Your feed and connections are loaded from Circlo’s server.</div></div></aside>
   </div>
-  <nav className="mobile-nav" aria-label="Mobile navigation">{navItems.slice(0,5).map(item=><button key={item.label} className={active===item.label?"mobile-active":""} onClick={()=>go(item.label)}><span>{item.icon}</span><small>{item.label}</small></button>)}</nav>
+  <nav className="mobile-nav" aria-label="Mobile navigation">{navItems.map(item=><button key={item.label} className={active===item.label?"mobile-active":""} onClick={()=>go(item.label)}><span>{item.icon}</span><small>{item.label}</small></button>)}</nav>
  </div>;
 }
 export default App;
