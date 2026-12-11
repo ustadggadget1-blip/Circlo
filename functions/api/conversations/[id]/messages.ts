@@ -27,7 +27,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(blocked)return json({error:"This conversation is unavailable."},403);
  if(body.replyToId){const parent=await env.DB.prepare("SELECT id FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(body.replyToId,params.id).first();if(!parent)return json({error:"Reply target not found."},404);}
  const prior=await env.DB.prepare("SELECT id FROM messages WHERE id=? AND conversation_id=? AND sender_id=?").bind(id,params.id,user.id).first();
- if(prior){const message=await env.DB.prepare("SELECT id,conversation_id,sender_id,body,message_type,reply_to_id,created_at FROM messages WHERE id=?").bind(id).first();return json({message,duplicate:true});}
+ if(prior){const message=await env.DB.prepare("SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,p.username,p.display_name FROM messages m JOIN profiles p ON p.user_id=m.sender_id WHERE m.id=?").bind(id).first();return json({message,duplicate:true});}
  const statements=[
   env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,message_type,reply_to_id) VALUES(?,?,?,?,'text',?)").bind(id,params.id,user.id,text,body.replyToId||null),
   env.DB.prepare("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(params.id),
@@ -35,6 +35,6 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   ...others.results.map(row=>env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'new_message','conversation',?,?)").bind(crypto.randomUUID(),row.user_id,user.id,params.id,JSON.stringify({messageId:id})))
  ];
  await env.DB.batch(statements);
- const message=await env.DB.prepare("SELECT id,conversation_id,sender_id,body,message_type,reply_to_id,created_at FROM messages WHERE id=?").bind(id).first();
+ const message=await env.DB.prepare("SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,p.username,p.display_name FROM messages m JOIN profiles p ON p.user_id=m.sender_id WHERE m.id=?").bind(id).first();
  return json({message},201);
 };
