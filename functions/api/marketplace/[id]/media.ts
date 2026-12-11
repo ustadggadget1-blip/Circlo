@@ -1,0 +1,34 @@
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext{params:{id:string};}
+const TYPES:Record<string,string>={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to upload listing photos."},401);
+ if(!(await rateLimit(request,env,"listing_image_upload",20)))return json({error:"Too many image uploads. Try again later."},429);
+ const listing=await env.DB.prepare("SELECT id FROM marketplace_listings WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).first();
+ if(!listing)return json({error:"Listing not found."},404);
+ const type=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
+ const ext=TYPES[type];if(!ext)return json({error:"Use a JPG, PNG or WebP image."},415);
+ const bytes=await request.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>5*1024*1024)return json({error:"Images must be smaller than 5 MB."},413);
+ const head=new Uint8Array(bytes.slice(0,12));
+ const valid=type==="image/jpeg"?head[0]===0xff&&head[1]===0xd8&&head[2]===0xff:type==="image/png"?head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47:head[0]===0x52&&head[1]===0x49&&head[2]===0x46&&head[3]===0x46&&head[8]===0x57&&head[9]===0x45&&head[10]===0x42&&head[11]===0x50;
+ if(!valid)return json({error:"The uploaded file does not match its image type."},415);
+ const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM listing_media WHERE listing_id=?").bind(params.id).first<{count:number}>();
+ if((count?.count||0)>=8)return json({error:"A listing can have up to 8 photos."},400);
+ const key="marketplace-"+params.id+"-"+crypto.randomUUID()+"."+ext;
+ await env.MEDIA.put(key,bytes,{httpMetadata:{contentType:type},customMetadata:{listingId:params.id,ownerId:user.id}});
+ const mediaId=crypto.randomUUID();
+ try{await env.DB.prepare("INSERT INTO listing_media(id,listing_id,object_key,sort_order) VALUES(?,?,?,?)").bind(mediaId,params.id,key,count?.count||0).run();}
+ catch(e){await env.MEDIA.delete(key);throw e;}
+ return json({media:{id:mediaId,object_key:key,url:"/api/media/"+encodeURIComponent(key)}},201);
+};
+export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to remove listing photos."},401);
+ let body:{mediaId?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const row=await env.DB.prepare("SELECT lm.id,lm.object_key FROM listing_media lm JOIN marketplace_listings l ON l.id=lm.listing_id WHERE lm.id=? AND lm.listing_id=? AND l.seller_id=?").bind(body.mediaId||"",params.id,user.id).first<{id:string;object_key:string}>();
+ if(!row)return json({error:"Photo not found."},404);
+ await env.DB.prepare("DELETE FROM listing_media WHERE id=?").bind(row.id).run();
+ await env.MEDIA.delete(row.object_key);
+ return json({ok:true});
+};
