@@ -39,7 +39,7 @@ function App(){
  const [verifyCode,setVerifyCode]=useState("");
  const [resendCooldown,setResendCooldown]=useState(0);
  const [forgotEmail,setForgotEmail]=useState("");
- const [resetToken,setResetToken]=useState(new URLSearchParams(window.location.search).get("token")||"");
+ const [resetToken]=useState(new URLSearchParams(window.location.search).get("token")||"");
  const [resetNewPassword,setResetNewPassword]=useState("");
  const [resetConfirmPassword,setResetConfirmPassword]=useState("");
  const [resetShowPassword,setResetShowPassword]=useState(false);
