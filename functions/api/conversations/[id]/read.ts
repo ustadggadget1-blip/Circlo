@@ -1,0 +1,16 @@
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext{params:{id:string};}
+export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update read receipts."},401);
+ const member=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(params.id,user.id).first();
+ if(!member)return json({error:"Conversation not found."},404);
+ await env.DB.batch([
+  env.DB.prepare(`INSERT INTO message_receipts(message_id,user_id,delivered_at,read_at)
+   SELECT m.id,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM messages m
+   WHERE m.conversation_id=? AND m.sender_id<>? AND m.deleted_at IS NULL
+   ON CONFLICT(message_id,user_id) DO UPDATE SET delivered_at=COALESCE(message_receipts.delivered_at,CURRENT_TIMESTAMP),read_at=COALESCE(message_receipts.read_at,CURRENT_TIMESTAMP)`).bind(user.id,params.id,user.id),
+  env.DB.prepare("UPDATE conversation_members SET last_read_at=CURRENT_TIMESTAMP WHERE conversation_id=? AND user_id=?").bind(params.id,user.id)
+ ]);
+ return json({ok:true});
+};
