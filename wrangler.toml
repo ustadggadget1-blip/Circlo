@@ -5,7 +5,7 @@ compatibility_date = "2026-12-11"
 [[d1_databases]]
 binding = "DB"
 database_name = "circlo-db"
-database_id = "REPLACE_AFTER_D1_CREATION"
+database_id = "c7ca80eb-157e-44b5-af74-04470a9f9629"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
