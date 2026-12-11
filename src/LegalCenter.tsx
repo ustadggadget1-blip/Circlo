@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { helpFaq, legalDocuments } from "./legalContent";
+import type { LegalSection } from "./legalContent";
 import "./legal.css";
 import LegalAdmin from "./LegalAdmin";
 import { formatCircloDate } from "./date";
@@ -64,8 +65,8 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  async function saveAdPreference(value:boolean){setPersonalisedAds(value);try{await request("/api/privacy/preferences",{method:"PUT",body:JSON.stringify({personalisedAds:value})});setActionNotice("Your advertising preference was saved.");}catch(e){setPersonalisedAds(!value);setActionNotice(e instanceof Error?e.message:"Could not save your preference.");}}
  const isAdmin=path.startsWith("/admin/");
  const title=remoteDoc?.title||doc?.title||(isSupport?"Help and Support":isSettings?"Settings":isAdmin?"Admin tools":"Legal");
- const sections=remoteDoc?.content?.sections||doc?.sections||[];
- const summary=remoteDoc?.content?.summary||doc?.summary||[];
+ const sections:LegalSection[]=remoteDoc?.content?.sections||doc?.sections||[];
+ const summary:string[]=remoteDoc?.content?.summary||doc?.summary||[];
  const version=remoteDoc?.version||doc?.version||1;
  const effectiveDate=remoteDoc?.effective_date||doc?.effectiveDate||"2026-12-11";
  if(isAdmin)return <LegalAdmin path={path} navigate={navigate} close={close}/>;
