@@ -12,7 +12,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  await env.DB.prepare("INSERT INTO data_export_requests(id,user_id,status,object_key,completed_at,expires_at,download_token_hash) VALUES(?,?,'ready',?,CURRENT_TIMESTAMP,datetime('now','+7 days'),?)").bind(id,user.id,key,downloadHash).run();
  const link=new URL("/api/privacy/export?token="+encodeURIComponent(downloadToken),request.url).toString();
  let emailSent=false;
- try{emailSent=await sendAuthEmail(env,user.email,"Your Circlo information export is ready","Download your Circlo information using this one-time link (valid for 7 days): "+link,"<p>Your Circlo information export is ready.</p><p><a href=\\""+link+"\\">Download your information</a></p><p>This one-time link is valid for 7 days.</p>");}catch{}
+ try{emailSent=await sendAuthEmail(env,user.email,"Your Circlo information export is ready","Download your Circlo information using this one-time link (valid for 7 days): "+link,"<p>Your Circlo information export is ready.</p><p><a href='"+link+"'>Download your information</a></p><p>This one-time link is valid for 7 days.</p>");}catch{}
  return json({ok:true,emailSent,message:emailSent?"Your information export is ready. It is downloading now and a secure one-time link was sent to your email.":"Your information export is ready and is downloading now. Email delivery is not configured yet, so no email link was sent.",downloadUrl:"/api/privacy/export?download=1"});
 };
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
