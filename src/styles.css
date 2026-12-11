@@ -123,3 +123,32 @@
 .auth-spinner{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:circlo-auth-spin .7s linear infinite}
 @keyframes circlo-auth-spin{to{transform:rotate(360deg)}}
 .auth-password-wrap>button{font-size:18px;line-height:1}
+
+/* Circlo authentication field layout fixes; existing design tokens only. */
+.auth-needed,.auth-needed *{box-sizing:border-box}
+.auth-needed{width:100%;min-width:0;overflow-x:hidden}
+.auth-needed .auth-form{min-width:0}
+.auth-needed .auth-form input{width:100%;height:48px;min-height:48px;padding:11px 12px}
+.auth-needed .auth-password-wrap{position:relative;display:block;width:100%;min-width:0}
+.auth-needed .auth-password-wrap>input{display:block;width:100%;height:48px;min-height:48px;padding:11px 52px 11px 12px!important}
+.auth-needed .auth-form .auth-password-wrap>.auth-eye{position:absolute;z-index:1;top:50%;right:4px;transform:translateY(-50%);display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);font-size:0;line-height:1}
+.auth-needed .auth-form .auth-password-wrap>.auth-eye:hover,.auth-needed .auth-form .auth-password-wrap>.auth-eye:active{background:none;color:var(--navy)}
+.auth-needed .auth-form .auth-password-wrap>.auth-eye:focus-visible{outline:2px solid var(--teal);outline-offset:-3px}
+.auth-needed .auth-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;height:44px;margin:0}
+.auth-needed .auth-row .remember-check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;font-size:12px}
+.auth-needed .auth-row .auth-inline-link{display:inline-flex;align-items:center;justify-content:flex-end;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--teal);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.auth-needed .auth-row .auth-inline-link:active{text-decoration:underline}
+.auth-needed .auth-form>button[type=submit]{width:100%;height:48px;min-height:48px}
+.auth-needed .auth-secondary{height:48px;min-height:48px}
+.auth-needed .birthday-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+.auth-needed .auth-form .birthday-row select{display:block;width:100%;min-width:0;height:48px;min-height:48px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background-color:var(--card);color:var(--navy);font:inherit;font-size:13px}
+.auth-needed .auth-form .birthday-row select:invalid{color:var(--muted)}
+.auth-needed .birthday-hint,.auth-needed .password-hint{display:block;margin-top:-4px;color:var(--muted);font-size:11px;font-weight:400;line-height:1.4}
+.auth-needed .password-strength-segments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;height:4px;margin:1px 0 0}
+.auth-needed .password-strength-segments span{height:4px;border:1px solid var(--line);border-radius:4px;background:transparent}
+.auth-needed .password-strength-segments span.filled{border-color:var(--teal);background:var(--teal)}
+.auth-needed .password-hint{margin-top:-3px}
+.auth-needed .terms-check{display:flex;align-items:center;min-height:44px;height:44px;margin:0;gap:9px}
+.auth-needed .terms-check input{flex:0 0 18px;width:18px;min-width:18px;height:18px;min-height:18px}
+.auth-needed .terms-check span{min-width:0}
+@media(max-width:360px){.auth-needed{padding-left:16px;padding-right:16px}.auth-needed .birthday-row{gap:8px}.auth-needed .auth-form .birthday-row select{padding-left:7px;padding-right:7px;font-size:12px}}
