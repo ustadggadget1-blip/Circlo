@@ -45,9 +45,17 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const tokenExpires = new Date(Date.now() + 15 * 60000).toISOString();
 
   try {
-    await env.DB.batch([
+    const currentTerms = await env.DB.prepare("SELECT version FROM policy_versions WHERE document_key='terms' ORDER BY version DESC LIMIT 1").first<{version:number}>();
+  const currentPrivacy = await env.DB.prepare("SELECT version FROM policy_versions WHERE document_key='privacy' ORDER BY version DESC LIMIT 1").first<{version:number}>();
+  const termsVersion = currentTerms?.version || 1;
+  const privacyVersion = currentPrivacy?.version || 1;
+  const acceptedIp = request.headers.get("CF-Connecting-IP") || null;
+  const acceptedAgent = request.headers.get("User-Agent") || null;
+  await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,email,password_hash,status) VALUES(?,?,?,'active')").bind(userId, email, passwordHash),
-      env.DB.prepare("INSERT INTO profiles(user_id,username,display_name,birthday,terms_accepted_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)").bind(userId, username, displayName, birthday),
+      env.DB.prepare("INSERT INTO profiles(user_id,username,display_name,birthday,terms_accepted_at,accepted_terms_version,accepted_privacy_version) VALUES(?,?,?,?,CURRENT_TIMESTAMP,?,?)").bind(userId, username, displayName, birthday, termsVersion, privacyVersion),
+      env.DB.prepare("INSERT INTO policy_acceptances(id,user_id,document_key,version,ip_address,user_agent) VALUES(?,?,'terms',?,?,?)").bind(crypto.randomUUID(),userId,termsVersion,acceptedIp,acceptedAgent),
+      env.DB.prepare("INSERT INTO policy_acceptances(id,user_id,document_key,version,ip_address,user_agent) VALUES(?,?,'privacy',?,?,?)").bind(crypto.randomUUID(),userId,privacyVersion,acceptedIp,acceptedAgent),
       env.DB.prepare("INSERT INTO wallets(id,user_id,currency,balance_minor) VALUES(?,?,'COIN',0)").bind(walletId, userId),
       env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sessionId, userId, sessionHash, sessionExpires),
       env.DB.prepare("INSERT INTO auth_tokens(id,user_id,purpose,token_hash,expires_at) VALUES(?,?,'email_verification',?,?)").bind(tokenId, userId, codeHash, tokenExpires),
