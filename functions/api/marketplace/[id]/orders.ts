@@ -18,6 +18,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(listing.seller_id===user.id)return json({error:"You cannot order your own listing."},400);
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,listing.seller_id,listing.seller_id,user.id).first();
  if(blocked)return json({error:"This seller is unavailable."},403);
+ const prior=await env.DB.prepare("SELECT id,status FROM marketplace_orders WHERE listing_id=? AND buyer_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(listing.id,user.id).first<{id:string;status:string}>();
+ if(prior)return json({order:{id:prior.id,listing_id:listing.id,buyer_id:user.id,seller_id:listing.seller_id,amount_minor:listing.price_minor,currency:listing.currency,status:prior.status},duplicate:true});
  const id=crypto.randomUUID();
  await env.DB.batch([
   env.DB.prepare("INSERT INTO marketplace_orders(id,listing_id,buyer_id,seller_id,amount_minor,currency,status) VALUES(?,?,?,?,?,?,'pending')").bind(id,listing.id,user.id,listing.seller_id,listing.price_minor,listing.currency),
