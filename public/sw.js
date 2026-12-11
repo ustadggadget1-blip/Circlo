@@ -1,6 +1,6 @@
 const CACHE="circlo-legal-v1";
 const LEGAL_PATHS=["/","/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support"];
-self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(LEGAL_PATHS);const home=await cache.match("/");const html=home?await home.text():"";const assets=[...html.matchAll(/(?:src|href)="(\\/assets\\/[^"]+)"/g)].map(match=>match[1]);if(assets.length)await cache.addAll(assets);}).then(()=>self.skipWaiting()));});
+self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(async cache=>{await cache.addAll(LEGAL_PATHS);const home=await cache.match("/");const html=home?await home.text():"";const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match=>match[1]);if(assets.length)await cache.addAll(assets);}).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("circlo-legal-")&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
