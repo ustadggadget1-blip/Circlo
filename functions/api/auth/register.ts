@@ -72,7 +72,11 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     }, 201, { "Set-Cookie": cookieHeader(sessionToken) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/UNIQUE|constraint/i.test(message)) return json({ error: "Account could not be created. If you already have an account, try signing in instead." }, 409);
+    if (/UNIQUE|constraint/i.test(message)) {
+      const usernameTaken = await env.DB.prepare("SELECT 1 AS found FROM profiles WHERE username=? COLLATE NOCASE LIMIT 1").bind(username).first<{found:number}>();
+      if (usernameTaken) return json({ error: "That username is already taken." }, 409);
+      return json({ error: "Account could not be created. If you already have an account, try signing in instead." }, 409);
+    }
     return json({ error: "Account creation failed. Please try again." }, 500);
   }
 };
