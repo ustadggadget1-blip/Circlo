@@ -94,7 +94,7 @@ function App(){
  },[]);
  async function signOut(){
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}
-  catch{/* Clear local account state even if the network is unavailable; server session expires/revokes on next successful request. */}
+  catch{setError("Could not sign out because the server could not be reached. Please try again.");return;}
   setUser(null);setPosts([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setPages([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
  }
  async function signIn(event:FormEvent){
