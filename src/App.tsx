@@ -25,6 +25,10 @@ function App(){
  const [active,setActive]=useState<Section>("Home");
  const [user,setUser]=useState<User|null>(null);
  const [authChecked,setAuthChecked]=useState(false);
+ const [loginEmail,setLoginEmail]=useState("");
+ const [loginPassword,setLoginPassword]=useState("");
+ const [loginBusy,setLoginBusy]=useState(false);
+ const [loginError,setLoginError]=useState("");
  const [posts,setPosts]=useState<Post[]>([]);
  const [draft,setDraft]=useState("");
  const [visibility,setVisibility]=useState("public");
@@ -69,6 +73,12 @@ function App(){
   catch{setUser(null);}
   finally{setAuthChecked(true);}
  },[]);
+ async function signIn(event:FormEvent){
+  event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
+  try{const data=await api<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword})});setUser(data.user);setLoginPassword("");setNotice("You are signed in.");}
+  catch(e){setLoginError(e instanceof Error?e.message:"Sign-in failed. Check your details and try again.");}
+  finally{setLoginBusy(false);}
+ }
  const loadFeed=useCallback(async()=>{
   setLoading(true);setError("");
   try{const data=await api<{posts:Post[]}>("/api/feed?limit=25");setPosts(data.posts||[]);}
