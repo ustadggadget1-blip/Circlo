@@ -1,0 +1,23 @@
+import { getAuthUser, json, recordSecurityEvent, sameOrigin, sha256, type PagesContext } from "../_shared/auth";
+
+export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
+  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  const user = await getAuthUser(request, env);
+  if (!user) return json({ error: "Sign in to verify your email." }, 401);
+  let body: { code?: string };
+  try { body = await request.json(); } catch { return json({ error: "Enter the six-digit code." }, 400); }
+  const code = (body.code || "").trim();
+  if (!/^\\d{6}$/.test(code)) return json({ error: "Enter the six-digit code." }, 400);
+  const hash = await sha256(code);
+  const token = await env.DB.prepare(`SELECT id FROM auth_tokens WHERE user_id=? AND purpose='email_verification'
+    AND token_hash=? AND consumed_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP LIMIT 1`)
+    .bind(user.id, hash).first<{id:string}>();
+  if (!token) return json({ error: "That code is invalid or has expired. Request a new code." }, 400);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE auth_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE id=? AND consumed_at IS NULL").bind(token.id),
+    env.DB.prepare("UPDATE users SET email_verified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(user.id),
+    env.DB.prepare("UPDATE profiles SET verified=1,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id)
+  ]);
+  await recordSecurityEvent(request, env, user.id, "email_verified");
+  return json({ ok: true, verified: true });
+};
