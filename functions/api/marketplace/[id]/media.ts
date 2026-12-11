@@ -9,14 +9,20 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!listing)return json({error:"Listing not found."},404);
  const type=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
  const ext=TYPES[type];if(!ext)return json({error:"Use a JPG, PNG or WebP image."},415);
- const bytes=await request.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>5*1024*1024)return json({error:"Images must be smaller than 5 MB."},413);
+ const declared=Number(request.headers.get("Content-Length")||0);if(declared>5*1024*1024)return json({error:"Images must be smaller than 5 MB."},413);
+ if(!request.body)return json({error:"No image was uploaded."},400);
+ const reader=request.body.getReader();const chunks:Uint8Array[]=[];let total=0;
+ try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>5*1024*1024){await reader.cancel();return json({error:"Images must be smaller than 5 MB."},413);}chunks.push(part.value);}}
+ finally{reader.releaseLock();}
+ if(!total)return json({error:"No image was uploaded."},400);
+ const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  const head=new Uint8Array(bytes.slice(0,12));
  const valid=type==="image/jpeg"?head[0]===0xff&&head[1]===0xd8&&head[2]===0xff:type==="image/png"?head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47:head[0]===0x52&&head[1]===0x49&&head[2]===0x46&&head[3]===0x46&&head[8]===0x57&&head[9]===0x45&&head[10]===0x42&&head[11]===0x50;
  if(!valid)return json({error:"The uploaded file does not match its image type."},415);
  const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM listing_media WHERE listing_id=?").bind(params.id).first<{count:number}>();
  if((count?.count||0)>=8)return json({error:"A listing can have up to 8 photos."},400);
  const key="marketplace-"+params.id+"-"+crypto.randomUUID()+"."+ext;
- await env.MEDIA.put(key,bytes,{httpMetadata:{contentType:type},customMetadata:{listingId:params.id,ownerId:user.id}});
+ await env.MEDIA.put(key,bytes.buffer,{httpMetadata:{contentType:type},customMetadata:{listingId:params.id,ownerId:user.id}});
  const mediaId=crypto.randomUUID();
  try{await env.DB.prepare("INSERT INTO listing_media(id,listing_id,object_key,sort_order) VALUES(?,?,?,?)").bind(mediaId,params.id,key,count?.count||0).run();}
  catch(e){await env.MEDIA.delete(key);throw e;}
