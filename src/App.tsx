@@ -100,7 +100,7 @@ function App(){
  }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
-  try{const data=await api<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword,keepSignedIn})});setUser(data.user);setLoginPassword("");setAuthView("signin");setNotice("You are signed in.");}
+  try{const data=await api<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword,keepSignedIn})});setUser(data.user);setLoginPassword("");setAuthView(data.user.verified?"signin":"verify");setNotice(data.user.verified?"You are signed in.":"Please verify your email. You can continue browsing while unverified.");}
   catch(e){setLoginError(e instanceof Error?e.message:"Email or password is incorrect");}
   finally{setLoginBusy(false);}
  }
