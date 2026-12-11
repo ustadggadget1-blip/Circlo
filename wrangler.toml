@@ -2,6 +2,9 @@ name = "circlo"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-11"
 
+[vars]
+CLOUDFLARE_ACCOUNT_ID = "0f3ee82dba21fe35103d069a1e038804"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "circlo-db"
