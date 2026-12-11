@@ -28,7 +28,7 @@
 .legal-main a{color:var(--teal);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .legal-footer-card{margin-top:18px}
 .legal-footer-card p,.legal-card p{font-size:14px;line-height:1.5}
-.legal-action,.legal-secondary,.legal-danger{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:10px;padding:10px 14px;border:1px solid var(--teal);border-radius:10px;background:var(--teal);color:white;font-size:14px;font-weight:750;text-decoration:none}
+.legal-action,.legal-secondary,.legal-danger{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:10px;padding:10px 14px;border:1px solid var(--teal);border-radius:10px;background:var(--teal);color:var(--card);font-size:14px;font-weight:750;text-decoration:none}
 .legal-secondary{border-color:var(--line);background:var(--card);color:var(--navy)}
 .legal-danger{border-color:var(--line);background:var(--card);color:var(--navy)}
 .legal-action:disabled,.legal-secondary:disabled,.legal-danger:disabled{opacity:.55}
@@ -62,7 +62,7 @@
 .policy-update-card p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5}
 .policy-update-card>div{display:flex;gap:10px;justify-content:flex-end}
 .policy-update-card button{min-height:42px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font-weight:700}
-.policy-update-card button:last-child{border-color:var(--teal);background:var(--teal);color:white}
+.policy-update-card button:last-child{border-color:var(--teal);background:var(--teal);color:var(--card)}
 .legal-admin-label{display:grid;gap:6px;margin:12px 0;font-size:13px;font-weight:700}
 .legal-admin-label textarea,.legal-admin-label select{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font:inherit}
 .legal-admin-message{padding:8px 10px;border-radius:8px;background:var(--card);font-size:13px;line-height:1.45}
