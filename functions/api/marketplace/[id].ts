@@ -1,0 +1,34 @@
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
+interface Context extends PagesContext{params:{id:string};}
+export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view this listing."},401);
+ const listing=await env.DB.prepare(`SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.status,l.created_at,l.updated_at,
+ p.username AS seller_username,p.display_name AS seller_name
+ FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id
+ WHERE l.id=? AND l.status='active'
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))`).bind(params.id,user.id,user.id).first();
+ if(!listing)return json({error:"Listing not found."},404);
+ const media=await env.DB.prepare("SELECT id,object_key,sort_order FROM listing_media WHERE listing_id=? ORDER BY sort_order").bind(params.id).all();
+ return json({listing,media:media.results||[]});
+};
+export const onRequestPatch=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to edit listings."},401);
+ const existing=await env.DB.prepare("SELECT id FROM marketplace_listings WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).first();
+ if(!existing)return json({error:"Listing not found."},404);
+ let body:{title?:string;description?:string;priceMinor?:number;category?:string;condition?:string;location?:string};
+ try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const title=(body.title||"").trim(),description=(body.description||"").trim();
+ if(title.length<3||title.length>120||description.length>3000)return json({error:"Check the listing title and description."},400);
+ if(!Number.isSafeInteger(body.priceMinor)||Number(body.priceMinor)<0)return json({error:"Enter a valid price."},400);
+ await env.DB.prepare("UPDATE marketplace_listings SET title=?,description=?,price_minor=?,category=?,condition=?,location_label=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
+ .bind(title,description,Number(body.priceMinor),(body.category||"").trim().slice(0,60)||null,(body.condition||"").trim().slice(0,30)||null,(body.location||"").trim().slice(0,100)||null,params.id,user.id).run();
+ const listing=await env.DB.prepare("SELECT id,seller_id,title,description,price_minor,currency,category,condition,location_label,updated_at FROM marketplace_listings WHERE id=?").bind(params.id).first();
+ return json({listing});
+};
+export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to remove listings."},401);
+ const result=await env.DB.prepare("UPDATE marketplace_listings SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).run();
+ return json({ok:true,updated:result});
+};
