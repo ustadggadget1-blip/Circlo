@@ -4,6 +4,8 @@ const member=async(env:Context["env"],conversationId:string,userId:string)=>env.
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view messages."},401);
  if(!(await member(env,params.id,user.id)))return json({error:"Conversation not found."},404);
+ const blocked=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=? AND other.user_id<>?").bind(user.id,user.id,params.id,user.id).first();
+ if(blocked)return json({error:"This conversation is unavailable."},403);
  const url=new URL(request.url);const before=url.searchParams.get("before");const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||30)||30));
  const rows=await env.DB.prepare(`SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,m.edited_at,
  p.username,p.display_name,
