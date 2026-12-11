@@ -1,0 +1,40 @@
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext{params:{id:string};}
+const member=async(env:Context["env"],conversationId:string,userId:string)=>env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(conversationId,userId).first();
+export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view messages."},401);
+ if(!(await member(env,params.id,user.id)))return json({error:"Conversation not found."},404);
+ const url=new URL(request.url);const before=url.searchParams.get("before");const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||30)||30));
+ const rows=await env.DB.prepare(`SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,m.edited_at,
+ p.username,p.display_name,
+ (SELECT read_at FROM message_receipts r WHERE r.message_id=m.id AND r.user_id=?) AS read_at
+ FROM messages m JOIN profiles p ON p.user_id=m.sender_id
+ WHERE m.conversation_id=? AND m.deleted_at IS NULL AND (? IS NULL OR m.created_at<?)
+ ORDER BY m.created_at DESC,m.id DESC LIMIT ?`).bind(user.id,params.id,before,before,limit).all();
+ return json({messages:(rows.results||[]).reverse()});
+};
+export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to send a message."},401);
+ if(!(await rateLimit(request,env,"send_message",60)))return json({error:"You are sending messages too quickly."},429);
+ if(!(await member(env,params.id,user.id)))return json({error:"Conversation not found."},404);
+ let body:{text?:string;clientMessageId?:string;replyToId?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const text=(body.text||"").trim();if(!text||text.length>5000)return json({error:"Messages must contain 1–5,000 characters."},400);
+ const id=body.clientMessageId&&/^[0-9a-f-]{36}$/i.test(body.clientMessageId)?body.clientMessageId:crypto.randomUUID();
+ const others=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>?").bind(params.id,user.id).all<{user_id:string}>();
+ if(!others.results?.length)return json({error:"Conversation has no other members."},409);
+ const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id IN (SELECT user_id FROM conversation_members WHERE conversation_id=?)) OR (blocked_id=? AND blocker_id IN (SELECT user_id FROM conversation_members WHERE conversation_id=?))").bind(user.id,params.id,user.id,params.id).first();
+ if(blocked)return json({error:"This conversation is unavailable."},403);
+ if(body.replyToId){const parent=await env.DB.prepare("SELECT id FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(body.replyToId,params.id).first();if(!parent)return json({error:"Reply target not found."},404);}
+ const prior=await env.DB.prepare("SELECT id FROM messages WHERE id=? AND conversation_id=? AND sender_id=?").bind(id,params.id,user.id).first();
+ if(prior){const message=await env.DB.prepare("SELECT id,conversation_id,sender_id,body,message_type,reply_to_id,created_at FROM messages WHERE id=?").bind(id).first();return json({message,duplicate:true});}
+ const statements=[
+  env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,message_type,reply_to_id) VALUES(?,?,?,?,'text',?)").bind(id,params.id,user.id,text,body.replyToId||null),
+  env.DB.prepare("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(params.id),
+  ...others.results.map(row=>env.DB.prepare("INSERT OR IGNORE INTO message_receipts(message_id,user_id) VALUES(?,?)").bind(id,row.user_id)),
+  ...others.results.map(row=>env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'new_message','conversation',?,?)").bind(crypto.randomUUID(),row.user_id,user.id,params.id,JSON.stringify({messageId:id})))
+ ];
+ await env.DB.batch(statements);
+ const message=await env.DB.prepare("SELECT id,conversation_id,sender_id,body,message_type,reply_to_id,created_at FROM messages WHERE id=?").bind(id).first();
+ return json({message},201);
+};
