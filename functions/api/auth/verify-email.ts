@@ -8,7 +8,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   let body: { code?: string };
   try { body = await request.json(); } catch { return json({ error: "Enter the six-digit code." }, 400); }
   const code = (body.code || "").trim();
-  if (!/^\\d{6}$/.test(code)) return json({ error: "Enter the six-digit code." }, 400);
+  if (!/^\d{6}$/.test(code)) return json({ error: "Enter the six-digit code." }, 400);
   const token = await env.DB.prepare(`SELECT id,token_hash FROM auth_tokens WHERE user_id=? AND purpose='email_verification'
     AND consumed_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1`)
     .bind(user.id).first<{id:string;token_hash:string}>();
