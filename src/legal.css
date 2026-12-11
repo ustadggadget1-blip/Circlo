@@ -51,3 +51,18 @@
 .legal-delete-confirm{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px}
 .legal-delete-confirm p{margin:0 0 10px}
 @media(max-width:420px){.legal-main{padding:16px 16px 42px}.legal-main h1{font-size:25px}.legal-header{padding-left:12px;padding-right:12px}.legal-summary li{font-size:14px}.legal-section-body{font-size:16px}}
+
+
+.auth-needed .auth-legal-links{display:flex;justify-content:center;align-items:center;gap:10px;margin:12px 0 4px;color:var(--muted);font-size:13px}
+.auth-needed .auth-legal-links a{color:var(--teal);font-weight:700;text-decoration:none}
+.auth-needed .auth-legal-links a:active{text-decoration:underline}
+.policy-update-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(16,36,58,.42)}
+.policy-update-card{width:min(100%,420px);padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 12px 40px rgba(16,36,58,.18)}
+.policy-update-card h2{margin:0 0 8px;font-size:20px}
+.policy-update-card p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.5}
+.policy-update-card>div{display:flex;gap:10px;justify-content:flex-end}
+.policy-update-card button{min-height:42px;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font-weight:700}
+.policy-update-card button:last-child{border-color:var(--teal);background:var(--teal);color:white}
+.legal-admin-label{display:grid;gap:6px;margin:12px 0;font-size:13px;font-weight:700}
+.legal-admin-label textarea,.legal-admin-label select{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font:inherit}
+.legal-admin-message{padding:8px 10px;border-radius:8px;background:var(--card);font-size:13px;line-height:1.45}
