@@ -22,7 +22,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     const locked = await recordLoginFailure(env, lockKey);
     return locked
       ? json({ error: "Too many attempts. Try again in 10 minutes." }, 429)
-      : json({ error: "Email or password is incorrect." }, 401);
+      : json({ error: "Email or password is incorrect" }, 401);
   }
   await clearLoginFailures(env, lockKey);
   const sessionDays = body.keepSignedIn === false ? 1 : 30;
