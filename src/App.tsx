@@ -163,13 +163,16 @@ function App(){
   try{
    const data=await api<{listing:Listing}>("/api/marketplace",{method:"POST",body:JSON.stringify({title:listingTitle,description:listingDescription,priceMinor:Math.round(numeric*100),currency:"NGN",category:listingCategory,location:listingLocation})});
    let created=data.listing;
+   let photoWarning="";
    if(listingPhoto){
-    const upload=await fetch("/api/marketplace/"+encodeURIComponent(created.id)+"/media",{method:"POST",credentials:"same-origin",headers:{"Content-Type":listingPhoto.type},body:listingPhoto});
-    const result=await upload.json().catch(()=>({error:"Photo upload failed."}));
-    if(!upload.ok)throw new Error(result.error||"Photo upload failed.");
-    created={...created,image_key:result.media.object_key};
+    try{
+     const upload=await fetch("/api/marketplace/"+encodeURIComponent(created.id)+"/media",{method:"POST",credentials:"same-origin",headers:{"Content-Type":listingPhoto.type},body:listingPhoto});
+     const result=await upload.json().catch(()=>({error:"Photo upload failed."}));
+     if(!upload.ok)throw new Error(result.error||"Photo upload failed.");
+     created={...created,image_key:result.media.object_key};
+    }catch(e){photoWarning=e instanceof Error?e.message:"Photo upload failed. You can retry by editing the listing.";}
    }
-   setListings(current=>[created,...current]);setListingTitle("");setListingDescription("");setListingPrice("");setListingCategory("");setListingLocation("");setListingPhoto(null);setNotice("Your listing is now published.");
+   setListings(current=>[created,...current]);setListingTitle("");setListingDescription("");setListingPrice("");setListingCategory("");setListingLocation("");setListingPhoto(null);setNotice(photoWarning?"Listing published, but its photo was not uploaded: "+photoWarning:"Your listing is now published.");
   }
   catch(e){setError(e instanceof Error?e.message:"Listing could not be published.");}
   finally{setCreatingListing(false);}
