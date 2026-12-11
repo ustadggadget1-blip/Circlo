@@ -1,4 +1,4 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../../_shared/auth";
 interface Context extends PagesContext {params:{id:string};}
 export const onRequestPatch=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request)) return json({error:"Invalid request origin."},403);
