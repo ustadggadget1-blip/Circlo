@@ -1,0 +1,21 @@
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext{params:{id:string};}
+export const onRequestPatch=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update this order."},401);
+ let body:{action?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const order=await env.DB.prepare("SELECT id,listing_id,buyer_id,seller_id,status FROM marketplace_orders WHERE id=?").bind(params.id).first<{id:string;listing_id:string;buyer_id:string;seller_id:string;status:string}>();
+ if(!order)return json({error:"Order not found."},404);
+ const action=body.action;
+ let next:string;
+ if(user.id===order.seller_id&&order.status==="pending"&&(action==="accept"||action==="reject"))next=action==="accept"?"accepted":"rejected";
+ else if(user.id===order.seller_id&&order.status==="accepted"&&action==="complete")next="completed";
+ else if(user.id===order.buyer_id&&(order.status==="pending"||order.status==="accepted")&&action==="cancel")next="cancelled";
+ else return json({error:"You cannot perform that action on this order."},403);
+ const recipient=user.id===order.seller_id?order.buyer_id:order.seller_id;
+ await env.DB.batch([
+  env.DB.prepare("UPDATE marketplace_orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=?").bind(next,order.id,order.status),
+  env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),recipient,user.id,"marketplace_order_"+next,"marketplace_order",order.id,JSON.stringify({listingId:order.listing_id,status:next}))
+ ]);
+ return json({order:{id:order.id,listing_id:order.listing_id,status:next}});
+};
