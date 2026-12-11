@@ -53,8 +53,8 @@ export default function LegalCenter({path,user,navigate,close}:Props){
   try{
    let attachment:undefined|{name:string;type:string;data:string};
    if(screenshot){if(screenshot.size>5*1024*1024)throw new Error("Screenshot must be 5 MB or smaller.");if(!["image/png","image/jpeg","image/webp"].includes(screenshot.type))throw new Error("Use a JPG, PNG or WebP screenshot.");const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(new Error("Could not read the screenshot."));reader.readAsDataURL(screenshot);});attachment={name:screenshot.name,type:screenshot.type,data};}
-   const result=await request<{referenceNumber:number}>("/api/support/tickets",{method:"POST",body:JSON.stringify({name,email,topic,message,attachment})});
-   setTicketNotice("We received it. Your reference is #"+result.referenceNumber+".");setMessage("");setScreenshot(null);
+   const result=await request<{referenceNumber:number;emailDelivery?:{support:boolean;confirmation:boolean}}>("/api/support/tickets",{method:"POST",body:JSON.stringify({name,email,topic,message,attachment})});
+   setTicketNotice(result.emailDelivery?.support&&result.emailDelivery?.confirmation?"We received it. Your reference is #"+result.referenceNumber+". A copy and confirmation were emailed.":"We received it. Your reference is #"+result.referenceNumber+". Email delivery is not configured yet, but your ticket is saved in Circlo.");setMessage("");setScreenshot(null);
   }catch(e){setFormError(e instanceof Error?e.message:"Your message could not be sent.");}
   finally{setSending(false);}
  }
@@ -63,7 +63,7 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  async function deleteAccount(){setBusy(true);setActionNotice("");try{const result=await request<{message:string}>("/api/auth/delete",{method:"POST",body:JSON.stringify({password:deletePassword,confirm:true})});setActionNotice(result.message||"Your account deletion request has been received.");setDeletePassword("");setConfirmDelete(false);}catch(e){setActionNotice(e instanceof Error?e.message:"Could not delete your account.");}finally{setBusy(false);}}
  async function saveAdPreference(value:boolean){setPersonalisedAds(value);try{await request("/api/privacy/preferences",{method:"PUT",body:JSON.stringify({personalisedAds:value})});setActionNotice("Your advertising preference was saved.");}catch(e){setPersonalisedAds(!value);setActionNotice(e instanceof Error?e.message:"Could not save your preference.");}}
  const isAdmin=path.startsWith("/admin/");
- const title=doc?.title||(isSupport?"Help and Support":isSettings?"Settings":isAdmin?"Admin tools":"Legal");
+ const title=remoteDoc?.title||doc?.title||(isSupport?"Help and Support":isSettings?"Settings":isAdmin?"Admin tools":"Legal");
  const sections=remoteDoc?.content?.sections||doc?.sections||[];
  const summary=remoteDoc?.content?.summary||doc?.summary||[];
  const version=remoteDoc?.version||doc?.version||1;
