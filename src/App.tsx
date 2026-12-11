@@ -24,8 +24,9 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
 function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
 function App(){
  const [active,setActive]=useState<Section>("Home");
+ const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
  const [legalPath,setLegalPath]=useState<string>(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email"].includes(window.location.pathname)?window.location.pathname:"");
- function navigateLegal(path:string){window.history.pushState({circloLegal:true},"",path);setLegalPath(path);setActive(path.startsWith("/settings")?"Settings":"Legal");window.scrollTo(0,0);}
+ function navigateLegal(path:string){setMobileMenuOpen(false);window.history.pushState({circloLegal:true},"",path);setLegalPath(path);setActive(path.startsWith("/settings")?"Settings":"Legal");window.scrollTo(0,0);}
  function closeLegal(){if(window.history.state?.circloLegal){window.history.back();return;}window.history.pushState({},"","/");setLegalPath("");setActive("Home");}
  useEffect(()=>{const onPop=()=>{const p=window.location.pathname;setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email"].includes(p)?p:"");};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
  const [user,setUser]=useState<User|null>(null);
@@ -306,7 +307,7 @@ function App(){
    </main>
    <aside className="right-rail"><div className="rail-card"><div className="rail-title">THE CIRCLO PLAN</div><h3>Built around community.</h3><p>Connect with friends, join groups, follow pages and discover what matters to you.</p><div className="rail-divider"/><div className="rail-foot">Your feed and connections are loaded from Circlo’s server.</div></div></aside>
   </div>
-  <nav className="mobile-nav" aria-label="Mobile navigation">{navItems.map(item=><button key={item.label} className={active===item.label?"mobile-active":""} onClick={()=>go(item.label)}><span>{item.icon}</span><small>{item.label}</small></button>)}</nav>
+  {mobileMenuOpen&&<div className="mobile-menu-overlay" role="dialog" aria-modal="true" aria-label="Menu"><div className="mobile-menu-panel"><div className="mobile-menu-heading"><strong>Menu</strong><button onClick={()=>setMobileMenuOpen(false)} aria-label="Close menu">×</button></div><button onClick={()=>navigateLegal("/settings")}>Settings <span>›</span></button><button onClick={()=>navigateLegal("/legal")}>Legal <span>›</span></button></div></div>}\n  <nav className="mobile-nav" aria-label="Mobile navigation">{navItems.map(item=><button key={item.label} className={active===item.label?"mobile-active":""} onClick={()=>go(item.label)}><span>{item.icon}</span><small>{item.label}</small></button>)}<button className={mobileMenuOpen?"mobile-active":""} onClick={()=>setMobileMenuOpen(v=>!v)}><span>☰</span><small>Menu</small></button></nav>
  </div>;
 }
 export default App;
