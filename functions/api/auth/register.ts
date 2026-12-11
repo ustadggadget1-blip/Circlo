@@ -40,7 +40,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const passwordHash = await hashPassword(password);
   const sessionExpires = new Date(Date.now() + 30 * 86400000).toISOString();
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-  const codeHash = await sha256(code);
+  const codeHash = await sha256(`${userId}:${tokenId}:${code}`);
   const tokenId = crypto.randomUUID();
   const tokenExpires = new Date(Date.now() + 15 * 60000).toISOString();
 
