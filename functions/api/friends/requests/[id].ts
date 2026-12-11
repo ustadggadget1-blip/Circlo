@@ -1,0 +1,15 @@
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext {params:{id:string};}
+export const onRequestPatch=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request)) return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env); if(!user) return json({error:"Sign in to manage friend requests."},401);
+ let body:{action?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ if(!["accept","decline","cancel"].includes(body.action||"")) return json({error:"Choose accept, decline or cancel."},400);
+ const row=await env.DB.prepare("SELECT id,requester_id,addressee_id,status FROM friendships WHERE id=?").bind(params.id).first<{id:string;requester_id:string;addressee_id:string;status:string}>();
+ if(!row||row.status!=="pending") return json({error:"Friend request not found."},404);
+ const isRecipient=row.addressee_id===user.id, isSender=row.requester_id===user.id;
+ if((body.action==="cancel"&&!isSender)||(body.action!=="cancel"&&!isRecipient)) return json({error:"You cannot change this request."},403);
+ const status=body.action==="accept"?"accepted":body.action==="decline"?"declined":"cancelled";
+ await env.DB.prepare("UPDATE friendships SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,row.id).run();
+ return json({ok:true,status});
+};
