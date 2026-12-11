@@ -14,7 +14,7 @@ export interface R2Bucket {
  get(key:string):Promise<R2ObjectBody|null>;
  delete(key:string):Promise<void>;
 }
-export interface Env { DB: D1Database; MEDIA: R2Bucket; }
+export interface EmailBinding { send(message: { to: string; from: string; subject: string; text: string; html: string }): Promise<{ messageId: string }>; }\nexport interface Env { DB: D1Database; MEDIA: R2Bucket; EMAIL?: EmailBinding; EMAIL_FROM?: string; }
 export interface PagesContext { request: Request; env: Env; }
 
 const COOKIE = "__Host-circlo_session";
@@ -83,11 +83,11 @@ export const getCookieToken = (request: Request): string | null => {
 export const cookieHeader = (token: string, maxAge = SESSION_DAYS * 86400): string =>
   `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
-export const createSession = async (env: Env, userId: string): Promise<{ token: string; sessionId: string }> => {
+export const createSession = async (env: Env, userId: string, sessionDays = SESSION_DAYS): Promise<{ token: string; sessionId: string }> => {
   const token = randomToken(32);
   const sessionId = crypto.randomUUID();
   const tokenHash = await sha256(token);
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  const expiresAt = new Date(Date.now() + sessionDays * 86400000).toISOString();
   await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)")
     .bind(sessionId, userId, tokenHash, expiresAt).run();
   return { token, sessionId };
@@ -139,4 +139,37 @@ export const recordSecurityEvent = async (request: Request, env: Env, userId: st
   const agent = request.headers.get("User-Agent") || "";
   await env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,ip_hash,user_agent_hash) VALUES(?,?,?,?,?)")
     .bind(crypto.randomUUID(), userId, eventType, ip ? await sha256(ip) : null, agent ? await sha256(agent) : null).run();
+};
+
+export const loginLockKey = async (email: string, ip: string): Promise<string> =>
+  sha256(`login-failure:${email.toLowerCase()}: ${ip}`);
+
+export const checkLoginLock = async (env: Env, key: string): Promise<boolean> => {
+  const row = await env.DB.prepare("SELECT blocked_until FROM auth_login_failures WHERE key_hash=?")
+    .bind(key).first<{ blocked_until: string | null }>();
+  return !row?.blocked_until || new Date(row.blocked_until.replace(" ", "T") + "Z").getTime() <= Date.now();
+};
+
+export const recordLoginFailure = async (env: Env, key: string): Promise<boolean> => {
+  await env.DB.prepare(`INSERT INTO auth_login_failures(key_hash,attempts,window_started_at,updated_at)
+    VALUES(?,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+    ON CONFLICT(key_hash) DO UPDATE SET
+      attempts=CASE WHEN auth_login_failures.window_started_at<=datetime('now','-10 minutes') THEN 1 ELSE auth_login_failures.attempts+1 END,
+      window_started_at=CASE WHEN auth_login_failures.window_started_at<=datetime('now','-10 minutes') THEN CURRENT_TIMESTAMP ELSE auth_login_failures.window_started_at END,
+      blocked_until=CASE WHEN auth_login_failures.window_started_at<=datetime('now','-10 minutes') THEN NULL
+        WHEN auth_login_failures.attempts+1>=5 THEN datetime('now','+10 minutes') ELSE auth_login_failures.blocked_until END,
+      updated_at=CURRENT_TIMESTAMP`).bind(key).run();
+  const row = await env.DB.prepare("SELECT blocked_until FROM auth_login_failures WHERE key_hash=?")
+    .bind(key).first<{ blocked_until: string | null }>();
+  return !!row?.blocked_until && new Date(row.blocked_until.replace(" ", "T") + "Z").getTime() > Date.now();
+};
+
+export const clearLoginFailures = async (env: Env, key: string): Promise<void> => {
+  await env.DB.prepare("DELETE FROM auth_login_failures WHERE key_hash=?").bind(key).run();
+};
+
+export const sendAuthEmail = async (env: Env, to: string, subject: string, textBody: string, htmlBody: string): Promise<boolean> => {
+  if (!env.EMAIL || !env.EMAIL_FROM) return false;
+  await env.EMAIL.send({ to, from: env.EMAIL_FROM, subject, text: textBody, html: htmlBody });
+  return true;
 };
