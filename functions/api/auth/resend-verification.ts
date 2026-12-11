@@ -15,7 +15,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   await env.DB.batch([
     env.DB.prepare("UPDATE auth_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE user_id=? AND purpose='email_verification' AND consumed_at IS NULL").bind(user.id),
     env.DB.prepare("INSERT INTO auth_tokens(id,user_id,purpose,token_hash,expires_at) VALUES(?,?,'email_verification',?,?)")
-      .bind(tokenId,user.id,await sha256(code),new Date(Date.now()+15*60000).toISOString()),
+      .bind(tokenId,user.id,await sha256(`${user.id}:${tokenId}:${code}`),new Date(Date.now()+15*60000).toISOString()),
     env.DB.prepare("INSERT INTO auth_email_delivery(id,user_id,purpose,status) VALUES(?,?,'email_verification','queued')").bind(deliveryId,user.id)
   ]);
   let sent=false;
