@@ -16,7 +16,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   if (!(await checkLoginLock(env, lockKey))) return json({ error: "Too many attempts. Try again in 10 minutes." }, 429);
 
   const user = await env.DB.prepare(`SELECT u.id,u.email,u.password_hash,u.status,p.username,p.display_name,p.account_type,p.verified
-    FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.email=? LIMIT 1`).bind(email).first<LoginRow>();
+    FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.email=? AND u.deactivated_at IS NULL LIMIT 1`).bind(email).first<LoginRow>();
   if (!user || user.status !== "active" || !(await verifyPassword(password, user.password_hash))) {
     await recordSecurityEvent(request, env, user?.id || null, "login_failed");
     const locked = await recordLoginFailure(env, lockKey);
