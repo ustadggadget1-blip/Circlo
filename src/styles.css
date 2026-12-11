@@ -87,3 +87,35 @@
 @media(max-width:650px){.market-order-row{align-items:flex-start;flex-direction:column}.market-order-actions{justify-content:flex-start}.listing-photo{height:140px}}
 
 .auth-needed .auth-form{max-height:70vh;overflow-y:auto;padding-bottom:4px}.auth-needed .auth-refresh{cursor:pointer}.auth-needed .auth-refresh:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+
+/* Authentication-only refinements. Existing site design tokens are reused. */
+.auth-needed{justify-content:flex-start;padding:30px 16px calc(30px + env(safe-area-inset-bottom));overflow-y:auto}
+.auth-needed>.brand-lockup{width:min(100%,420px);justify-content:center;margin:0 auto 12px}
+.auth-needed>h1,.auth-needed>p{width:min(100%,420px);margin-left:auto;margin-right:auto}
+.auth-needed>h1{margin-top:20px}.auth-needed>p{margin-top:8px}
+.auth-needed .auth-form{width:min(100%,420px);max-height:none;overflow:visible;margin:18px auto 0;gap:9px;padding:0 0 8px;text-align:left}
+.auth-needed .auth-form label{margin-top:2px}
+.auth-needed .auth-form input{min-height:48px;padding:12px;font-size:16px;scroll-margin-bottom:130px}
+.auth-needed .auth-form>button[type=submit]{min-height:48px;margin-top:8px}
+.auth-password-wrap{position:relative;display:flex;align-items:center;width:100%}
+.auth-password-wrap>input{min-width:0;padding-right:62px!important}
+.auth-password-wrap>button{position:absolute;right:2px;top:2px;display:grid;place-items:center;min-width:44px;height:44px;padding:0 7px;border:0;border-radius:8px;background:transparent;color:var(--teal);font-size:11px;font-weight:750}
+.auth-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 4px}
+.auth-needed .auth-row .remember-check{display:flex;align-items:center;gap:7px;margin:0;color:var(--muted);font-size:11px;font-weight:500}
+.auth-needed .remember-check input,.auth-needed .terms-check input{width:18px;min-width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--teal)}
+.auth-inline-link,.auth-link-button{border:0;background:transparent;color:var(--teal);font-size:11px;font-weight:700;padding:8px 4px}
+.auth-needed .auth-secondary{display:block;width:min(100%,420px);min-height:48px;margin:14px auto 0;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-size:13px;font-weight:750}
+.auth-needed .auth-link-button{display:block;margin:8px auto 0}
+.auth-needed .terms-check{display:flex;align-items:flex-start;gap:9px;margin:9px 0 3px;color:var(--muted);font-size:11px;font-weight:500;line-height:1.55}
+.auth-needed .terms-check a{color:var(--teal);font-weight:750;text-decoration:underline}
+.username-status{display:block;margin:-5px 0 2px;font-size:11px;font-weight:700}
+.username-status.available{color:#16845b}.username-status.taken,.username-status.invalid{color:var(--danger)}.username-status.checking{color:var(--muted)}
+.password-strength{height:4px;margin:-4px 0 5px;overflow:hidden;border-radius:4px;background:var(--line)}
+.password-strength span{display:block;height:100%;border-radius:4px;background:var(--teal);transition:width .15s ease}
+.auth-notice{width:min(100%,420px);margin:12px auto 0;padding:10px 12px;border-radius:9px;background:#e7f6f3;color:#167d77;font-size:11px;line-height:1.5}
+.circlo-logo{position:relative;display:inline-block;flex:0 0 34px;width:34px;height:30px}
+.circlo-logo i,.circlo-logo b{position:absolute;top:3px;width:22px;height:22px;border-radius:50%}
+.circlo-logo i{left:1px;background:var(--teal)}.circlo-logo b{right:1px;background:#f07870;mix-blend-mode:multiply}
+.auth-needed .brand-lockup{gap:10px;font-size:26px;letter-spacing:-1px}
+@media(max-width:420px){.auth-needed{padding-left:16px;padding-right:16px}.auth-needed .auth-form{width:100%}}
+@media(max-height:620px){.auth-needed{justify-content:flex-start;padding-top:16px}.auth-needed>.brand-lockup{margin-bottom:0}.auth-needed>h1{margin-top:10px}}
