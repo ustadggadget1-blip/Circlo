@@ -29,7 +29,21 @@ function App(){
  const [loginPassword,setLoginPassword]=useState("");
  const [loginBusy,setLoginBusy]=useState(false);
  const [loginError,setLoginError]=useState("");
- const [showRegister,setShowRegister]=useState(false);\n const [authView,setAuthView]=useState<"signin"|"signup"|"verify"|"forgot"|"reset">(new URLSearchParams(window.location.search).has("token")?"reset":"signin");\n const [loginShowPassword,setLoginShowPassword]=useState(false);\n const [registerShowPassword,setRegisterShowPassword]=useState(false);\n const [keepSignedIn,setKeepSignedIn]=useState(true);\n const [registerBirthday,setRegisterBirthday]=useState("");\n const [termsAccepted,setTermsAccepted]=useState(false);\n const [usernameStatus,setUsernameStatus]=useState<"idle"|"checking"|"available"|"taken"|"invalid">("idle");\n const [verifyCode,setVerifyCode]=useState("");\n const [resendCooldown,setResendCooldown]=useState(0);\n const [forgotEmail,setForgotEmail]=useState("");\n const [resetToken,setResetToken]=useState(new URLSearchParams(window.location.search).get("token")||"");\n const [resetNewPassword,setResetNewPassword]=useState("");\n const [resetConfirmPassword,setResetConfirmPassword]=useState("");\n const [resetShowPassword,setResetShowPassword]=useState(false);
+ const [showRegister,setShowRegister]=useState(false);
+ const [authView,setAuthView]=useState<"signin"|"signup"|"verify"|"forgot"|"reset">(new URLSearchParams(window.location.search).has("token")?"reset":"signin");
+ const [loginShowPassword,setLoginShowPassword]=useState(false);
+ const [registerShowPassword,setRegisterShowPassword]=useState(false);
+ const [keepSignedIn,setKeepSignedIn]=useState(true);
+ const [registerBirthday,setRegisterBirthday]=useState("");
+ const [termsAccepted,setTermsAccepted]=useState(false);
+ const [usernameStatus,setUsernameStatus]=useState<"idle"|"checking"|"available"|"taken"|"invalid">("idle");
+ const [verifyCode,setVerifyCode]=useState("");
+ const [resendCooldown,setResendCooldown]=useState(0);
+ const [forgotEmail,setForgotEmail]=useState("");
+ const [resetToken,setResetToken]=useState(new URLSearchParams(window.location.search).get("token")||"");
+ const [resetNewPassword,setResetNewPassword]=useState("");
+ const [resetConfirmPassword,setResetConfirmPassword]=useState("");
+ const [resetShowPassword,setResetShowPassword]=useState(false);
  const [registerEmail,setRegisterEmail]=useState("");
  const [registerUsername,setRegisterUsername]=useState("");
  const [registerName,setRegisterName]=useState("");
@@ -115,7 +129,9 @@ function App(){
   try{const data=await api<{notifications:Notice[];unreadCount:number}>("/api/notifications");setNotifications(data.notifications||[]);setUnread(data.unreadCount||0);}
   catch(e){setError(e instanceof Error?e.message:"Could not load notifications.");}
  },[]);
- useEffect(()=>{void loadMe();},[loadMe]);\n useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);\n useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
+ useEffect(()=>{void loadMe();},[loadMe]);
+ useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
+ useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
  useEffect(()=>{if(user){void loadFeed();}},[user,loadFeed]);
  useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups")void loadGroups();if(active==="Pages")void loadPages();if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();}if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadPages,loadConversations,loadListings,loadOrders,loadNotifications]);
  useEffect(()=>{
