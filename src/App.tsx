@@ -92,6 +92,11 @@ function App(){
   catch{setUser(null);}
   finally{setAuthChecked(true);}
  },[]);
+ async function signOut(){
+  try{await api("/api/auth/logout",{method:"POST",body:"{}"});}
+  catch{/* Clear local account state even if the network is unavailable; server session expires/revokes on next successful request. */}
+  setUser(null);setPosts([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setPages([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
+ }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
   try{const data=await api<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword,keepSignedIn})});setUser(data.user);setLoginPassword("");setAuthView("signin");setNotice("You are signed in.");}
@@ -250,7 +255,7 @@ function App(){
   <header className="topbar">
    <button className="brand" onClick={()=>go("Home")} aria-label="Circlo home"><span className="brand-mark">c</span><span>circlo</span></button>
    <div className="search-wrap"><span aria-hidden="true">⌕</span><input aria-label="Search Circlo" placeholder="Search people by name or username" value={search} onChange={e=>setSearch(e.target.value)}/></div>
-   <button className="avatar-button" aria-label="Account">{initials(user.display_name||user.username)}</button>
+   <button className="avatar-button" aria-label="Sign out" title="Sign out" onClick={()=>void signOut()}>{initials(user.display_name||user.username)}</button>
    {search.trim().length>=2&&<div className="search-results">{searchResults.length?searchResults.map(person=><div className="search-result" key={person.id}><span className="mini-avatar">{initials(person.display_name)}</span><div><strong>{person.display_name}</strong><small>@{person.username}</small></div><button disabled={busyIds.includes(person.id)} onClick={()=>void sendRequest(person.id)}>Add</button></div>):<p>No matching people yet.</p>}</div>}
   </header>
   <div className="layout">
