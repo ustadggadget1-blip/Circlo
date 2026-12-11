@@ -1,6 +1,7 @@
 /* Sign-in keep-me-signed-in checkbox: match the sign-up checkbox. */
 .auth-needed .auth-row .remember-check {
   display: inline-flex;
+  min-height: 44px;
   flex: 1 1 auto;
   min-width: 0;
   align-items: center;
