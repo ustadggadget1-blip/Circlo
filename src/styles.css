@@ -119,3 +119,7 @@
 .auth-needed .brand-lockup{gap:10px;font-size:26px;letter-spacing:-1px}
 @media(max-width:420px){.auth-needed{padding-left:16px;padding-right:16px}.auth-needed .auth-form{width:100%}}
 @media(max-height:620px){.auth-needed{justify-content:flex-start;padding-top:16px}.auth-needed>.brand-lockup{margin-bottom:0}.auth-needed>h1{margin-top:10px}}
+
+.auth-spinner{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:circlo-auth-spin .7s linear infinite}
+@keyframes circlo-auth-spin{to{transform:rotate(360deg)}}
+.auth-password-wrap>button{font-size:18px;line-height:1}
