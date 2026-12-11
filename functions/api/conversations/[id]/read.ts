@@ -5,6 +5,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update read receipts."},401);
  const member=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members WHERE conversation_id=? AND user_id=?").bind(params.id,user.id).first();
  if(!member)return json({error:"Conversation not found."},404);
+ const blocked=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=? AND other.user_id<>?").bind(user.id,user.id,params.id,user.id).first();
+ if(blocked)return json({error:"This conversation is unavailable."},403);
  await env.DB.batch([
   env.DB.prepare(`INSERT INTO message_receipts(message_id,user_id,delivered_at,read_at)
    SELECT m.id,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM messages m
