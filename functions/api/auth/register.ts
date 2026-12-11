@@ -58,7 +58,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       emailSent = await sendAuthEmail(env, email, "Your Circlo verification code",
         `Your Circlo verification code is ${code}. It expires in 15 minutes. If you did not create this account, ignore this email.`,
         `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto"><h2>Verify your Circlo email</h2><p>Enter this code in Circlo:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">${code}</p><p>This code expires in 15 minutes.</p><p>If you did not create this account, ignore this email.</p></div>`);
-      if (emailSent) await env.DB.prepare("UPDATE auth_email_delivery SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(userId).run();
+      await env.DB.prepare("UPDATE auth_email_delivery SET status=?,sent_at=CASE WHEN ?=1 THEN CURRENT_TIMESTAMP ELSE NULL END,last_error=CASE WHEN ?=1 THEN NULL ELSE 'Cloudflare Email Sending is not configured' END WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(emailSent?"sent":"failed",emailSent?1:0,emailSent?1:0,userId).run();
     } catch {
       await env.DB.prepare("UPDATE auth_email_delivery SET status='failed',last_error='Cloudflare Email Sending is not configured or delivery failed' WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(userId).run();
     }
