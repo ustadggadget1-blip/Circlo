@@ -41,7 +41,7 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  const [personalisedAds,setPersonalisedAds]=useState(true);
  const [faqOpen,setFaqOpen]=useState<number|null>(null);
  const [remoteDoc,setRemoteDoc]=useState<any>(null);
- useEffect(()=>{request<{email:string}>("/api/settings/public").then(v=>setSupportEmail(v.email||supportEmail)).catch(()=>{});},[]);
+ useEffect(()=>{request<{email:string}>("/api/settings/public").then(v=>setSupportEmail(v.email||"")).catch(()=>{});},[path]);
  useEffect(()=>{if(!doc)return;request<{policy:any}>("/api/legal/policies?document="+encodeURIComponent(doc.key)).then(v=>setRemoteDoc(v.policy)).catch(()=>setRemoteDoc(null));},[doc?.key]);
  useEffect(()=>{setExpanded(0);setExpandAll(false);setTicketNotice("");setFormError("");},[path]);
  useEffect(()=>{if(path==="/settings/ad-preferences"&&user)request<{personalisedAds:boolean}>("/api/privacy/preferences").then(v=>setPersonalisedAds(v.personalisedAds)).catch(()=>{});},[path,user?.id]);
