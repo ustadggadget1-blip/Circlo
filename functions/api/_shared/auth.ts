@@ -102,7 +102,7 @@ export const getAuthUser = async (request: Request, env: Env): Promise<AuthUser 
   return env.DB.prepare(`SELECT u.id,u.email,p.username,p.display_name,p.account_type,p.verified
     FROM sessions s JOIN users u ON u.id=s.user_id
     JOIN profiles p ON p.user_id=u.id
-    WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>CURRENT_TIMESTAMP AND u.status='active'`)
+    WHERE s.token_hash=? AND s.revoked_at IS NULL AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND u.status='active'`)
     .bind(tokenHash).first<AuthUser>();
 };
 
