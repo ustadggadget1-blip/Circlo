@@ -1,5 +1,6 @@
 import { getAuthUser, json, sha256, sendAuthEmail, type PagesContext } from "../_shared/auth";
 const topics=["Account","Payments and coins","Report a problem","Ads","Creator programme","Legal request","Other"];
+const escapeHtml=(value:string)=>value.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",\"":"&quot;"}[c]!));
 const decodeBase64=(value:string):Uint8Array=>{const raw=atob(value);const out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;};
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);
@@ -27,8 +28,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const setting=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key='support_email'").first<{setting_value:string}>();
  const supportEmail=setting?.setting_value||"";
  let supportEmailSent=false,confirmationSent=false;
- const escaped=message.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]!)).replace(/\n/g,"<br>");
- try{if(supportEmail)supportEmailSent=await sendAuthEmail(env,supportEmail,"Circlo support ticket #"+referenceNumber,"A new support request was received.\nReference: #"+referenceNumber+"\nFrom: "+name+" <"+email+">\nTopic: "+topic+"\n\n"+message,"<h2>New Circlo support request</h2><p><b>Reference:</b> #"+referenceNumber+"</p><p><b>From:</b> "+name+" &lt;"+email+"&gt;</p><p><b>Topic:</b> "+topic+"</p><p>"+escaped+"</p>");}catch{}
+ const escaped=escapeHtml(message).replace(/\n/g,"<br>");
+ try{if(supportEmail)supportEmailSent=await sendAuthEmail(env,supportEmail,"Circlo support ticket #"+referenceNumber,"A new support request was received.\nReference: #"+referenceNumber+"\nFrom: "+name+" <"+email+">\nTopic: "+topic+"\n\n"+message,"<h2>New Circlo support request</h2><p><b>Reference:</b> #"+referenceNumber+"</p><p><b>From:</b> "+escapeHtml(name)+" &lt;"+escapeHtml(email)+"&gt;</p><p><b>Topic:</b> "+topic+"</p><p>"+escaped+"</p>");}catch{}
  try{confirmationSent=await sendAuthEmail(env,email,"We received your Circlo support request #"+referenceNumber,"We received your message. Your reference number is #"+referenceNumber+". Our team will review it.","<p>We received your message.</p><p>Your reference number is <b>#"+referenceNumber+"</b>.</p><p>Our team will review it.</p>");}catch{}
  return json({ok:true,referenceNumber,emailDelivery:{support:supportEmailSent,confirmation:confirmationSent}},201);
 };
