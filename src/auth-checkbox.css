@@ -1,0 +1,45 @@
+/* Sign-in keep-me-signed-in checkbox: match the sign-up checkbox. */
+.auth-needed .auth-row .remember-check {
+  display: inline-flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  white-space: nowrap;
+}
+.auth-needed .auth-row .remember-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 22px;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  display: grid;
+  place-content: center;
+}
+.auth-needed .auth-row .remember-check input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) scale(0);
+  transform-origin: center;
+}
+.auth-needed .auth-row .remember-check input[type="checkbox"]:checked {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+.auth-needed .auth-row .remember-check input[type="checkbox"]:checked::before {
+  transform: rotate(-45deg) scale(1);
+}
+.auth-needed .auth-row .remember-check input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
