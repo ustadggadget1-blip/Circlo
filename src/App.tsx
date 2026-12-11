@@ -29,7 +29,6 @@ function App(){
  const [loginPassword,setLoginPassword]=useState("");
  const [loginBusy,setLoginBusy]=useState(false);
  const [loginError,setLoginError]=useState("");
- const [showRegister,setShowRegister]=useState(false);
  const [authView,setAuthView]=useState<"signin"|"signup"|"verify"|"forgot"|"reset">(new URLSearchParams(window.location.search).has("token")?"reset":"signin");
  const [loginShowPassword,setLoginShowPassword]=useState(false);
  const [registerShowPassword,setRegisterShowPassword]=useState(false);
