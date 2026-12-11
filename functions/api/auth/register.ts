@@ -2,7 +2,7 @@ import { cookieHeader, hashPassword, json, randomToken, sha256, rateLimit, recor
 
 const ageOn = (birthday: string, now = new Date()): number => {
   const date = new Date(`${birthday}T00:00:00.000Z`);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthday) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== birthday) return -1;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== birthday) return -1;
   let age = now.getUTCFullYear() - date.getUTCFullYear();
   const beforeBirthday = now.getUTCMonth() < date.getUTCMonth() ||
     (now.getUTCMonth() === date.getUTCMonth() && now.getUTCDate() < date.getUTCDate());
@@ -22,7 +22,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const displayName = (body.displayName || "").trim().slice(0, 80);
   const birthday = body.birthday || "";
   const age = ageOn(birthday);
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
   if (password.length < 12 || password.length > 128) return json({ error: "Password must contain 12–128 characters." }, 400);
   if (!/^[a-z0-9_]{3,30}$/.test(username)) return json({ error: "Username must be 3–30 characters using lowercase letters, numbers or underscores." }, 400);
   if (!displayName) return json({ error: "Enter your name." }, 400);
