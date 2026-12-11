@@ -85,3 +85,5 @@
 .market-order-actions button{padding:7px 9px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-size:9px;font-weight:650}
 .market-order-actions button.subtle-danger{background:#fff0f0;color:var(--danger)}
 @media(max-width:650px){.market-order-row{align-items:flex-start;flex-direction:column}.market-order-actions{justify-content:flex-start}.listing-photo{height:140px}}
+
+.auth-needed .auth-form{max-height:70vh;overflow-y:auto;padding-bottom:4px}.auth-needed .auth-refresh{cursor:pointer}.auth-needed .auth-refresh:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
