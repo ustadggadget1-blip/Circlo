@@ -19,7 +19,10 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.email=? LIMIT 1`).bind(email).first<LoginRow>();
   if (!user || user.status !== "active" || !(await verifyPassword(password, user.password_hash))) {
     await recordSecurityEvent(request, env, user?.id || null, "login_failed");
-    return json({ error: "Email or password is incorrect." }, 401);
+    const locked = await recordLoginFailure(env, lockKey);
+    return locked
+      ? json({ error: "Too many attempts. Try again in 10 minutes." }, 429)
+      : json({ error: "Email or password is incorrect." }, 401);
   }
   await clearLoginFailures(env, lockKey);
   const sessionDays = body.keepSignedIn === false ? 1 : 30;
