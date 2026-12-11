@@ -14,7 +14,7 @@ export interface R2Bucket {
  get(key:string):Promise<R2ObjectBody|null>;
  delete(key:string):Promise<void>;
 }
-export interface EmailBinding { send(message: { to: string; from: string; subject: string; text: string; html: string }): Promise<{ messageId: string }>; }\nexport interface Env { DB: D1Database; MEDIA: R2Bucket; EMAIL?: EmailBinding; EMAIL_FROM?: string; }
+export interface Env { DB: D1Database; MEDIA: R2Bucket; CLOUDFLARE_EMAIL_API_TOKEN?: string; CLOUDFLARE_ACCOUNT_ID?: string; EMAIL_FROM?: string; }
 export interface PagesContext { request: Request; env: Env; }
 
 const COOKIE = "__Host-circlo_session";
@@ -169,7 +169,16 @@ export const clearLoginFailures = async (env: Env, key: string): Promise<void> =
 };
 
 export const sendAuthEmail = async (env: Env, to: string, subject: string, textBody: string, htmlBody: string): Promise<boolean> => {
-  if (!env.EMAIL || !env.EMAIL_FROM) return false;
-  await env.EMAIL.send({ to, from: env.EMAIL_FROM, subject, text: textBody, html: htmlBody });
-  return true;
+  const token = env.CLOUDFLARE_EMAIL_API_TOKEN;
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID;
+  const from = env.EMAIL_FROM;
+  if (!token || !accountId || !from) return false;
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/email/sending/send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ to, from, subject, text: textBody, html: htmlBody })
+  });
+  const result = await response.json().catch(() => null) as { success?: boolean; result?: { delivered?: string[]; queued?: string[]; suppressed_recipients?: string[] }; errors?: Array<{message?:string}> } | null;
+  if (!response.ok || !result?.success) throw new Error(result?.errors?.[0]?.message || "Cloudflare Email Sending failed.");
+  return !!(result.result?.delivered?.includes(to) || result.result?.queued?.includes(to));
 };
