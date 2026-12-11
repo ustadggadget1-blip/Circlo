@@ -1,4 +1,4 @@
-import { cookieHeader, createSession, hashPassword, json, rateLimit, recordSecurityEvent, sameOrigin, type PagesContext } from "../_shared/auth";
+import { cookieHeader, hashPassword, json, rateLimit, recordSecurityEvent, sameOrigin, type PagesContext } from "../_shared/auth";
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
