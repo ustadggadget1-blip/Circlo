@@ -1,43 +1,78 @@
-import { cookieHeader, hashPassword, json, rateLimit, recordSecurityEvent, sameOrigin, type PagesContext } from "../_shared/auth";
+import { cookieHeader, hashPassword, json, randomToken, sha256, rateLimit, recordSecurityEvent, sameOrigin, sendAuthEmail, type PagesContext } from "../_shared/auth";
+
+const ageOn = (birthday: string, now = new Date()): number => {
+  const date = new Date(`${birthday}T00:00:00.000Z`);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthday) || Number.isNaN(date.getTime()) || date.toISOString().slice(0,10) !== birthday) return -1;
+  let age = now.getUTCFullYear() - date.getUTCFullYear();
+  const beforeBirthday = now.getUTCMonth() < date.getUTCMonth() ||
+    (now.getUTCMonth() === date.getUTCMonth() && now.getUTCDate() < date.getUTCDate());
+  if (beforeBirthday) age--;
+  return age;
+};
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   if (!(await rateLimit(request, env, "register", 5))) return json({ error: "Too many attempts. Try again in 15 minutes." }, 429);
-  let body: { email?: string; password?: string; username?: string; displayName?: string };
+  let body: { email?: string; password?: string; username?: string; displayName?: string; birthday?: string; termsAccepted?: boolean };
   try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
 
   const email = (body.email || "").trim().toLowerCase();
   const password = body.password || "";
-  const username = (body.username || `user${crypto.randomUUID().slice(0, 8)}`).trim().toLowerCase();
-  const displayName = (body.displayName || username).trim().slice(0, 80);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
+  const username = (body.username || "").trim().toLowerCase();
+  const displayName = (body.displayName || "").trim().slice(0, 80);
+  const birthday = body.birthday || "";
+  const age = ageOn(birthday);
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
   if (password.length < 12 || password.length > 128) return json({ error: "Password must contain 12–128 characters." }, 400);
-  if (!/^[a-z0-9_]{3,24}$/.test(username)) return json({ error: "Username must be 3–24 characters using letters, numbers or underscores." }, 400);
-  if (!displayName) return json({ error: "Enter a display name." }, 400);
+  if (!/^[a-z0-9_]{3,30}$/.test(username)) return json({ error: "Username must be 3–30 characters using lowercase letters, numbers or underscores." }, 400);
+  if (!displayName) return json({ error: "Enter your name." }, 400);
+  if (age < 0) return json({ error: "Enter a valid birthday." }, 400);
+  if (age < 13) return json({ error: "You must be at least 13 to use Circlo." }, 403);
+  if (body.termsAccepted !== true) return json({ error: "You must agree to the Terms and Privacy Policy." }, 400);
 
+  const existingUsername = await env.DB.prepare("SELECT 1 AS found FROM profiles WHERE username=? COLLATE NOCASE LIMIT 1").bind(username).first<{found:number}>();
+  if (existingUsername) return json({ error: "That username is already taken." }, 409);
   const userId = crypto.randomUUID();
   const walletId = crypto.randomUUID();
   const sessionId = crypto.randomUUID();
-  const token = crypto.getRandomValues(new Uint8Array(32));
-  const tokenText = btoa(String.fromCharCode(...token)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-  const tokenHash = await (async () => {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tokenText));
-    return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-  })();
+  const sessionToken = randomToken(32);
+  const sessionHash = await sha256(sessionToken);
   const passwordHash = await hashPassword(password);
-  const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+  const sessionExpires = new Date(Date.now() + 30 * 86400000).toISOString();
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  const codeHash = await sha256(code);
+  const tokenId = crypto.randomUUID();
+  const tokenExpires = new Date(Date.now() + 15 * 60000).toISOString();
+
   try {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users(id,email,password_hash,status) VALUES(?,?,?,'active')").bind(userId, email, passwordHash),
-      env.DB.prepare("INSERT INTO profiles(user_id,username,display_name) VALUES(?,?,?)").bind(userId, username, displayName),
+      env.DB.prepare("INSERT INTO profiles(user_id,username,display_name,birthday,terms_accepted_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)").bind(userId, username, displayName, birthday),
       env.DB.prepare("INSERT INTO wallets(id,user_id,currency,balance_minor) VALUES(?,?,'COIN',0)").bind(walletId, userId),
-      env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sessionId, userId, tokenHash, expiresAt)
+      env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sessionId, userId, sessionHash, sessionExpires),
+      env.DB.prepare("INSERT INTO auth_tokens(id,user_id,purpose,token_hash,expires_at) VALUES(?,?,'email_verification',?,?)").bind(tokenId, userId, codeHash, tokenExpires),
+      env.DB.prepare("INSERT INTO auth_email_delivery(id,user_id,purpose,status) VALUES(?,?,'email_verification','queued')").bind(crypto.randomUUID(), userId)
     ]);
+    let emailSent = false;
+    try {
+      emailSent = await sendAuthEmail(env, email, "Your Circlo verification code",
+        `Your Circlo verification code is ${code}. It expires in 15 minutes. If you did not create this account, ignore this email.`,
+        `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto"><h2>Verify your Circlo email</h2><p>Enter this code in Circlo:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">${code}</p><p>This code expires in 15 minutes.</p><p>If you did not create this account, ignore this email.</p></div>`);
+      if (emailSent) await env.DB.prepare("UPDATE auth_email_delivery SET status='sent',sent_at=CURRENT_TIMESTAMP WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(userId).run();
+    } catch {
+      await env.DB.prepare("UPDATE auth_email_delivery SET status='failed',last_error='Cloudflare Email Sending is not configured or delivery failed' WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(userId).run();
+    }
     await recordSecurityEvent(request, env, userId, "account_registered");
-    return json({ ok: true, user: { id: userId, email, username, display_name: displayName } }, 201, { "Set-Cookie": cookieHeader(tokenText) });
+    return json({
+      ok: true,
+      verificationRequired: true,
+      emailDeliveryReady: emailSent,
+      message: emailSent ? "Check your email for a six-digit verification code." : "Your account is created, but email delivery is waiting for your Circlo domain to be connected.",
+      user: { id: userId, email, username, display_name: displayName, verified: false }
+    }, 201, { "Set-Cookie": cookieHeader(sessionToken) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/UNIQUE|constraint/i.test(message)) return json({ error: "That email or username is already in use." }, 409);
+    if (/UNIQUE|constraint/i.test(message)) return json({ error: "Account could not be created. If you already have an account, try signing in instead." }, 409);
     return json({ error: "Account creation failed. Please try again." }, 500);
   }
 };
