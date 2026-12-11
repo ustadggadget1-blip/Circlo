@@ -27,6 +27,6 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const id=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO marketplace_listings(id,seller_id,title,description,price_minor,currency,category,condition,location_label) VALUES(?,?,?,?,?,?,?,?,?)")
  .bind(id,user.id,title,description,Number(price),currency,(body.category||"").trim().slice(0,60)||null,(body.condition||"").trim().slice(0,30)||null,(body.location||"").trim().slice(0,100)||null).run();
- const listing=await env.DB.prepare("SELECT id,seller_id,title,description,price_minor,currency,category,condition,location_label,created_at FROM marketplace_listings WHERE id=?").bind(id).first();
+ const listing=await env.DB.prepare("SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.created_at,p.username AS seller_username,p.display_name AS seller_name FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id WHERE l.id=?").bind(id).first();
  return json({listing},201);
 };
