@@ -64,6 +64,7 @@ function App(){
  const [posting,setPosting]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const [termsUpdateNotice,setTermsUpdateNotice]=useState<{document:string;version:number;title:string}|null>(null);
  const [search,setSearch]=useState("");
  const [searchResults,setSearchResults]=useState<User[]>([]);
  const [incoming,setIncoming]=useState<FriendRow[]>([]);
@@ -148,6 +149,8 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"Could not load notifications.");}
  },[]);
  useEffect(()=>{void loadMe();},[loadMe]);
+ useEffect(()=>{if(!user)return;api<{notice:{document:string;version:number;title:string}|null}>("/api/legal/notice").then(result=>setTermsUpdateNotice(result.notice)).catch(()=>setTermsUpdateNotice(null));},[user?.id]);
+ async function acceptTermsUpdate(){if(!termsUpdateNotice)return;try{await api("/api/legal/accept",{method:"POST",body:JSON.stringify({document:termsUpdateNotice.document,version:termsUpdateNotice.version})});setTermsUpdateNotice(null);}catch(e){setError(e instanceof Error?e.message:"Could not save your policy acceptance.");}}
  useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
  useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
  useEffect(()=>{if(user){void loadFeed();}},[user,loadFeed]);
@@ -279,6 +282,7 @@ function App(){
    <main className="main-content">
     <div className="welcome-row"><div><p className="eyebrow">YOUR COMMUNITY, CONNECTED</p><h1>{active==="Home"?"Your world, in one circle.":active}</h1><p className="intro">Good to see you, {user.display_name||user.username}.</p></div><span className="status-pill"><i/> Connected</span></div>
     {error&&<div className="feedback error" role="alert">{error}<button onClick={()=>setError("")}>×</button></div>}{notice&&<div className="feedback success">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+    {termsUpdateNotice&&<div className="policy-update-overlay" role="dialog" aria-modal="true" aria-labelledby="policy-update-title"><section className="policy-update-card"><h2 id="policy-update-title">We updated our Terms</h2><p>Please review the latest Terms of Service before continuing to use Circlo.</p><div><button className="quiet-button" onClick={()=>navigateLegal("/terms")}>Review</button><button onClick={()=>void acceptTermsUpdate()}>Accept</button></div></section></div>}
     {active==="Home"&&<section className="feed-column">
      <form className="composer-card" onSubmit={publish}><div className="composer-top"><div className="user-avatar">{initials(user.display_name||user.username)}</div><div><strong>What’s on your mind, {user.display_name||user.username}?</strong><p>Share something with your community.</p></div></div><textarea aria-label="Write a post" placeholder="Write something worth sharing…" maxLength={5000} value={draft} onChange={e=>setDraft(e.target.value)}/><div className="composer-actions"><label className="visibility-control">Audience <select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public</option><option value="friends">Friends</option><option value="private">Only me</option></select></label><small>{draft.length}/5000</small><button disabled={!draft.trim()||posting}>{posting?"Publishing…":"Publish post"}</button></div></form>
      {loading&&posts.length===0&&<div className="loading-card">Loading your feed…</div>}
