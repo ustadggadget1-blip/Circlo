@@ -9,11 +9,11 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   try { body = await request.json(); } catch { return json({ error: "Enter the six-digit code." }, 400); }
   const code = (body.code || "").trim();
   if (!/^\\d{6}$/.test(code)) return json({ error: "Enter the six-digit code." }, 400);
-  const hash = await sha256(code);
-  const token = await env.DB.prepare(`SELECT id FROM auth_tokens WHERE user_id=? AND purpose='email_verification'
-    AND token_hash=? AND consumed_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP LIMIT 1`)
-    .bind(user.id, hash).first<{id:string}>();
-  if (!token) return json({ error: "That code is invalid or has expired. Request a new code." }, 400);
+  const token = await env.DB.prepare(`SELECT id,token_hash FROM auth_tokens WHERE user_id=? AND purpose='email_verification'
+    AND consumed_at IS NULL AND datetime(expires_at)>CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1`)
+    .bind(user.id).first<{id:string;token_hash:string}>();
+  if (!token || (await sha256(user.id + ":" + token.id + ":" + code)) !== token.token_hash)
+    return json({ error: "That code is invalid or has expired. Request a new code." }, 400);
   await env.DB.batch([
     env.DB.prepare("UPDATE auth_tokens SET consumed_at=CURRENT_TIMESTAMP WHERE id=? AND consumed_at IS NULL").bind(token.id),
     env.DB.prepare("UPDATE users SET email_verified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(user.id),
