@@ -6,6 +6,8 @@ type User = { id:string; username:string; display_name:string; avatar_key?:strin
 type Post = { id:string; author_id:string; body:string; visibility:string; created_at:string; username:string; display_name:string; avatar_key?:string|null; reaction_count:number; comment_count:number; my_reaction:string|null };
 type FriendRow = { id:string; user_id:string; username:string; display_name:string; avatar_key?:string|null; created_at?:string };
 type Notice = { id:string; type:string; created_at:string; read_at:string|null; actor_username?:string|null; actor_display_name?:string|null; payload_json?:string };
+type Group = {id:string;name:string;slug:string;description:string;privacy:string;membership_status:string|null;membership_role:string|null;member_count:number};
+type Page = {id:string;name:string;slug:string;category:string|null;description:string;viewer_status:string|null;follower_count:number};
 const navItems:{label:Section;icon:string}[]=[{label:"Home",icon:"⌂"},{label:"Friends",icon:"♧"},{label:"Groups",icon:"◎"},{label:"Pages",icon:"▤"},{label:"Marketplace",icon:"▱"},{label:"Messages",icon:"✉"},{label:"Notifications",icon:"♢"}];
 
 async function api<T>(url:string, options:RequestInit={}):Promise<T>{
@@ -31,6 +33,9 @@ function App(){
  const [incoming,setIncoming]=useState<FriendRow[]>([]);
  const [outgoing,setOutgoing]=useState<FriendRow[]>([]);
  const [friends,setFriends]=useState<FriendRow[]>([]);
+ const [groups,setGroups]=useState<Group[]>([]); const [pages,setPages]=useState<Page[]>([]);
+ const [groupName,setGroupName]=useState(""); const [groupDescription,setGroupDescription]=useState(""); const [groupPrivacy,setGroupPrivacy]=useState("public");
+ const [pageName,setPageName]=useState(""); const [pageCategory,setPageCategory]=useState(""); const [pageDescription,setPageDescription]=useState(""); const [creatingSpace,setCreatingSpace]=useState(false);
  const [notifications,setNotifications]=useState<Notice[]>([]);
  const [unread,setUnread]=useState(0);
  const [comments,setComments]=useState<Record<string,any[]>>({});
@@ -53,13 +58,15 @@ function App(){
   try{const data=await api<{incoming:FriendRow[];outgoing:FriendRow[];friends:FriendRow[]}>("/api/friends/requests");setIncoming(data.incoming||[]);setOutgoing(data.outgoing||[]);setFriends(data.friends||[]);}
   catch(e){setError(e instanceof Error?e.message:"Could not load friends.");}
  },[]);
+ const loadGroups=useCallback(async()=>{try{const data=await api<{groups:Group[]}>("/api/groups");setGroups(data.groups||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load groups.");}},[]);
+ const loadPages=useCallback(async()=>{try{const data=await api<{pages:Page[]}>("/api/pages");setPages(data.pages||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load pages.");}},[]);
  const loadNotifications=useCallback(async()=>{
   try{const data=await api<{notifications:Notice[];unreadCount:number}>("/api/notifications");setNotifications(data.notifications||[]);setUnread(data.unreadCount||0);}
   catch(e){setError(e instanceof Error?e.message:"Could not load notifications.");}
  },[]);
  useEffect(()=>{void loadMe();},[loadMe]);
  useEffect(()=>{if(user){void loadFeed();}},[user,loadFeed]);
- useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadNotifications]);
+ useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups")void loadGroups();if(active==="Pages")void loadPages();if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadPages,loadNotifications]);
  useEffect(()=>{
   if(search.trim().length<2){setSearchResults([]);return;}
   const timer=window.setTimeout(async()=>{try{const data=await api<{users:User[]}>("/api/search?q="+encodeURIComponent(search.trim()));setSearchResults(data.users||[]);}catch(e){setError(e instanceof Error?e.message:"Search failed.");}},300);
@@ -103,6 +110,10 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"Could not update request.");}
   finally{setBusyIds(current=>current.filter(x=>x!==row.id));}
  }
+ async function createGroup(event:FormEvent){event.preventDefault();if(!groupName.trim()||creatingSpace)return;setCreatingSpace(true);try{const data=await api<{group:Group}>("/api/groups",{method:"POST",body:JSON.stringify({name:groupName,description:groupDescription,privacy:groupPrivacy})});setGroups(current=>[data.group,...current]);setGroupName("");setGroupDescription("");setNotice("Your group has been created.");}catch(e){setError(e instanceof Error?e.message:"Group could not be created.");}finally{setCreatingSpace(false);}}
+ async function joinGroup(group:Group){setBusyIds(current=>[...current,group.id]);try{const data=await api<{status:string}>("/api/groups/"+encodeURIComponent(group.id)+"/join",{method:"POST"});setGroups(current=>current.map(g=>g.id===group.id?{...g,membership_status:data.status}:g));setNotice(data.status==="pending"?"Request sent to the group admins.":"You joined the group.");}catch(e){setError(e instanceof Error?e.message:"Could not join group.");}finally{setBusyIds(current=>current.filter(x=>x!==group.id));}}
+ async function createPage(event:FormEvent){event.preventDefault();if(!pageName.trim()||creatingSpace)return;setCreatingSpace(true);try{const data=await api<{page:Page}>("/api/pages",{method:"POST",body:JSON.stringify({name:pageName,category:pageCategory,description:pageDescription})});setPages(current=>[data.page,...current]);setPageName("");setPageCategory("");setPageDescription("");setNotice("Your page has been created.");}catch(e){setError(e instanceof Error?e.message:"Page could not be created.");}finally{setCreatingSpace(false);}}
+ async function togglePageFollow(page:Page){setBusyIds(current=>[...current,page.id]);const following=page.viewer_status==="following";setPages(current=>current.map(p=>p.id===page.id?{...p,viewer_status:following?null:"following",follower_count:Math.max(0,p.follower_count+(following?-1:1))}:p));try{await api("/api/pages/"+encodeURIComponent(page.id)+"/follow",{method:following?"DELETE":"POST"});}catch(e){setPages(current=>current.map(p=>p.id===page.id?{...p,viewer_status:page.viewer_status,follower_count:page.follower_count}:p));setError(e instanceof Error?e.message:"Could not update page follow.");}finally{setBusyIds(current=>current.filter(x=>x!==page.id));}}
  async function markRead(){
   try{await api("/api/notifications",{method:"PATCH"});setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})));setUnread(0);}
   catch(e){setError(e instanceof Error?e.message:"Could not update notifications.");}
