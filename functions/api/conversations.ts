@@ -1,0 +1,41 @@
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "./_shared/auth";
+
+export const onRequestGet = async ({request,env}:PagesContext):Promise<Response> => {
+ const user=await getAuthUser(request,env); if(!user)return json({error:"Sign in to view messages."},401);
+ const rows=await env.DB.prepare(`SELECT c.id,c.kind,c.title,c.updated_at,
+  (SELECT m.body FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+  (SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message_at,
+  (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.sender_id<>? AND m.deleted_at IS NULL
+    AND NOT EXISTS(SELECT 1 FROM message_receipts r WHERE r.message_id=m.id AND r.user_id=? AND r.read_at IS NOT NULL)) AS unread_count,
+  (SELECT p.username FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_username,
+  (SELECT p.display_name FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_display_name,
+  (SELECT cm.user_id FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_user_id
+ FROM conversations c JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=?
+ WHERE c.kind='direct' ORDER BY COALESCE(last_message_at,c.updated_at) DESC LIMIT 100`)
+ .bind(user.id,user.id,user.id,user.id,user.id,user.id).all();
+ return json({conversations:rows.results||[]});
+};
+
+export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to start a conversation."},401);
+ if(!(await rateLimit(request,env,"start_conversation",20)))return json({error:"Too many new conversations. Try again later."},429);
+ let body:{userId?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const target=(body.userId||"").trim();if(!target||target===user.id)return json({error:"Choose another person."},400);
+ const person=await env.DB.prepare("SELECT u.id FROM users u WHERE u.id=? AND u.status='active'").bind(target).first<{id:string}>();
+ if(!person)return json({error:"Account not found."},404);
+ const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,target,target,user.id).first();
+ if(blocked)return json({error:"This conversation is unavailable."},403);
+ const friends=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(user.id,target,target,user.id).first();
+ if(!friends)return json({error:"You can start a private conversation after becoming friends."},403);
+ const existing=await env.DB.prepare(`SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=?
+ JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=? WHERE c.kind='direct'
+ AND (SELECT COUNT(*) FROM conversation_members x WHERE x.conversation_id=c.id)=2 LIMIT 1`).bind(user.id,target).first<{id:string}>();
+ if(existing)return json({conversationId:existing.id,created:false});
+ const id=crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO conversations(id,kind,created_by) VALUES(?,'direct',?)").bind(id,user.id),
+  env.DB.prepare("INSERT INTO conversation_members(conversation_id,user_id,role) VALUES(?,?,'member'),(?,?,'member')").bind(id,user.id,id,target)
+ ]);
+ return json({conversationId:id,created:true},201);
+};
