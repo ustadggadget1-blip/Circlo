@@ -1,0 +1,13 @@
+name = "circlo"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-11"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "circlo-db"
+database_id = "REPLACE_AFTER_D1_CREATION"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "circlo-media"
