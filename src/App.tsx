@@ -1,4 +1,5 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 type Section = "Home" | "Friends" | "Groups" | "Pages" | "Marketplace" | "Messages" | "Notifications";
 type User = { id:string; username:string; display_name:string; avatar_key?:string|null; bio?:string|null; verified?:number|boolean };
