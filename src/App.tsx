@@ -24,10 +24,10 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
 function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
 function App(){
  const [active,setActive]=useState<Section>("Home");
- const [legalPath,setLegalPath]=useState<string>(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences"].includes(window.location.pathname)?window.location.pathname:"");
+ const [legalPath,setLegalPath]=useState<string>(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email"].includes(window.location.pathname)?window.location.pathname:"");
  function navigateLegal(path:string){window.history.pushState({circloLegal:true},"",path);setLegalPath(path);setActive(path.startsWith("/settings")?"Settings":"Legal");window.scrollTo(0,0);}
  function closeLegal(){if(window.history.state?.circloLegal){window.history.back();return;}window.history.pushState({},"","/");setLegalPath("");setActive("Home");}
- useEffect(()=>{const onPop=()=>{const p=window.location.pathname;setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences"].includes(p)?p:"");};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
+ useEffect(()=>{const onPop=()=>{const p=window.location.pathname;setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email"].includes(p)?p:"");};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
  const [user,setUser]=useState<User|null>(null);
  const [authChecked,setAuthChecked]=useState(false);
  const [loginEmail,setLoginEmail]=useState("");
