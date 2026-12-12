@@ -22,15 +22,25 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(prior)return json({order:{id:prior.id,listing_id:listing.id,buyer_id:user.id,seller_id:listing.seller_id,amount_minor:listing.price_minor,currency:listing.currency,status:prior.status},duplicate:true});
  const id=crypto.randomUUID();
  try{
-  await env.DB.prepare("INSERT INTO marketplace_orders(id,listing_id,buyer_id,seller_id,amount_minor,currency,status) VALUES(?,?,?,?,?,?,'pending')")
-   .bind(id,listing.id,user.id,listing.seller_id,listing.price_minor,listing.currency).run();
+  const results=await env.DB.batch([
+   env.DB.prepare(`INSERT INTO marketplace_orders(id,listing_id,buyer_id,seller_id,amount_minor,currency,status)
+    SELECT ?,l.id,?,l.seller_id,l.price_minor,l.currency,'pending'
+    FROM marketplace_listings l
+    WHERE l.id=? AND l.status='active' AND l.seller_id=?
+    AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=? AND blocked_id=l.seller_id) OR (blocker_id=l.seller_id AND blocked_id=?))`)
+    .bind(id,user.id,listing.id,listing.seller_id,user.id,user.id),
+   env.DB.prepare(`INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json)
+    SELECT ?,?,?,'marketplace_order','marketplace_order',?,? WHERE changes()>0`)
+    .bind(crypto.randomUUID(),listing.seller_id,user.id,id,JSON.stringify({listingId:listing.id,title:listing.title}))
+  ]);
+  if(!results[0]?.meta?.changes)return json({error:"Listing is no longer available or this seller is unavailable."},404);
  }catch{
-  const concurrent=await env.DB.prepare("SELECT id,status,amount_minor,currency FROM marketplace_orders WHERE listing_id=? AND buyer_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1")
-   .bind(listing.id,user.id).first<{id:string;status:string;amount_minor:number;currency:string}>();
-  if(concurrent)return json({order:{id:concurrent.id,listing_id:listing.id,buyer_id:user.id,seller_id:listing.seller_id,amount_minor:concurrent.amount_minor,currency:concurrent.currency,status:concurrent.status},duplicate:true});
+  const concurrent=await env.DB.prepare("SELECT id,listing_id,buyer_id,seller_id,amount_minor,currency,status FROM marketplace_orders WHERE listing_id=? AND buyer_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1")
+   .bind(listing.id,user.id).first<{id:string;listing_id:string;buyer_id:string;seller_id:string;amount_minor:number;currency:string;status:string}>();
+  if(concurrent)return json({order:concurrent,duplicate:true});
   return json({error:"Could not create the order. Please try again."},409);
  }
- await env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'marketplace_order','marketplace_order',?,?)")
-  .bind(crypto.randomUUID(),listing.seller_id,user.id,id,JSON.stringify({listingId:listing.id,title:listing.title})).run();
- return json({order:{id,listing_id:listing.id,buyer_id:user.id,seller_id:listing.seller_id,amount_minor:listing.price_minor,currency:listing.currency,status:"pending"}},201);
+ const created=await env.DB.prepare("SELECT id,listing_id,buyer_id,seller_id,amount_minor,currency,status FROM marketplace_orders WHERE id=?").bind(id).first();
+ if(!created)return json({error:"The order could not be confirmed. Refresh your orders."},500);
+ return json({order:created},201);
 };
