@@ -21,8 +21,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const rows=await env.DB.prepare(`
  SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
   pr.username,pr.display_name,pr.avatar_key,pr.account_type,
-  (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id) AS reaction_count,
-  (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible') AS comment_count,
+  (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
+   AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
+  (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible'
+   AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
   (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id
  WHERE p.status='published'
@@ -32,7 +34,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
   AND (? IS NULL OR p.created_at<? OR (p.created_at=? AND p.id<?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT ?
- `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
+ `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
  const posts=rows.results||[];
  const last=posts[posts.length-1];
  return json({posts,nextCursor:posts.length===limit&&last?last.created_at+"~"+last.id:null});
