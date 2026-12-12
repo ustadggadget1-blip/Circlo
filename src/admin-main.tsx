@@ -31,7 +31,7 @@ function AdminApp(){
   setUser(result.user);
   setError("");
  }
- useEffect(()=>{void confirmOwner().catch(e=>setError(e.message)).finally(()=>setBusy(false));},[]);
+ useEffect(()=>{void confirmOwner().catch(e=>{if(e instanceof Error&&e.message!=="Sign in to the owner account.")setError(e.message);}).finally(()=>setBusy(false));},[]);
  function navigate(next:string){history.pushState({}, "", next);setPath(next);window.scrollTo(0,0);}
  useEffect(()=>{const onPop=()=>setPath(location.pathname.startsWith("/admin/")?location.pathname:"/admin/support");addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop);},[]);
  async function signIn(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({email,password,keepSignedIn:true})});await confirmOwner();setPassword("");}catch(e){setUser(null);setError(e instanceof Error?e.message:"Could not sign in.");}finally{setBusy(false);}}
