@@ -434,3 +434,11 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-post-edit>div{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .group-post-edit>div button:last-child{padding:8px 13px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:700}
 .group-post-edit>div button:disabled{opacity:.5}
+
+
+.group-comment-content{min-width:0;flex:1}
+.group-comment-content>textarea{display:block;width:100%;min-height:72px;margin:7px 0;padding:9px;border:1px solid var(--line);border-radius:9px;font:inherit;resize:vertical}
+.group-comment-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:5px}
+.group-comment-actions button{border:0;background:transparent;color:var(--muted,#65676b);font-size:12px;font-weight:650}
+.group-comment-actions button:last-child{color:var(--primary,#1877f2)}
+.group-comment-actions button:disabled{opacity:.5}
