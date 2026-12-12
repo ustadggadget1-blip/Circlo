@@ -97,7 +97,7 @@ function App(){
  const [termsUpdateNotice,setTermsUpdateNotice]=useState<{document:string;version:number;title:string}|null>(null);
  const [search,setSearch]=useState("");
  const [searchResults,setSearchResults]=useState<User[]>([]);
- const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{return JSON.parse(window.localStorage.getItem("circlo.search.recents")||"[]").slice(0,8);}catch{return [];}});
+ const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{const saved=JSON.parse(window.localStorage.getItem("circlo.search.recents")||"[]");return Array.isArray(saved)?saved.filter((value):value is string=>typeof value==="string").slice(0,8):[];}catch{return [];}});
  const [incoming,setIncoming]=useState<FriendRow[]>([]);
  const [friendSuggestions,setFriendSuggestions]=useState<FriendRow[]>([]);
  const [outgoing,setOutgoing]=useState<FriendRow[]>([]);
