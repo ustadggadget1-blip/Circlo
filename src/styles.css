@@ -215,3 +215,35 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .mobile-nav button.mobile-active{color:var(--navy)}.mobile-nav button.mobile-active:after{position:absolute;right:0;bottom:0;left:0;height:3px;background:var(--navy);content:""}
  .empty-feed{margin:8px 12px;border:1px solid var(--line);border-radius:12px}.empty-feed h2{font-size:20px}
 }
+/* Top-stacked Facebook-style mobile shell. Existing Circlo tokens only. */
+@media(max-width:650px){
+ .app-shell{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+ .topbar{position:sticky;top:0;z-index:60;height:56px;min-height:56px;background:var(--card);border-bottom:0}
+ .topbar .brand{display:flex;align-items:center;gap:8px;color:var(--navy);font-size:22px;font-weight:800}
+ .topbar .circlo-logo{flex-basis:34px;width:34px;height:30px}
+ .topbar .circlo-logo i,.topbar .circlo-logo b{top:3px;width:22px;height:22px}
+ .header-icon-button{width:40px;height:40px;background:#f0f2f5;color:var(--navy)}
+ .header-icon-button svg{width:22px;height:22px}
+ .top-tabs{position:sticky;top:56px;z-index:59;display:flex;align-items:stretch;width:100%;height:48px;min-height:48px;background:var(--card);border-bottom:1px solid var(--line)}
+ .top-tab{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;height:48px;padding:0;border:0;border-radius:0;background:transparent;color:var(--muted)}
+ .top-tab svg{width:24px;height:24px;stroke-width:2}
+ .top-tab.active{color:var(--navy)}
+ .top-tab.active:after{position:absolute;right:0;bottom:0;left:0;height:3px;background:var(--navy);content:""}
+ .tab-badge{position:absolute;top:2px;right:calc(50% - 22px);display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--danger);color:#fff;font-size:10px;line-height:18px}
+ .layout{display:block;max-width:none;margin:0;padding:0 0 env(safe-area-inset-bottom)}
+ .sidebar,.right-rail{display:none!important}.main-content{width:100%;min-width:0}
+ .welcome-row{display:none}
+ .mobile-nav{display:none!important}
+ .search-screen{z-index:100;top:0;padding:10px 12px env(safe-area-inset-bottom)}
+ .search-screen-head .search-wrap input{font-size:16px}
+ .create-row-icon{width:40px;height:40px;flex:0 0 40px;border-radius:50%;font-size:0}
+ .create-row-icon svg{width:22px;height:22px}
+ .create-sheet>button{display:flex;align-items:center;min-height:64px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left}
+ .create-row-copy{display:grid;gap:3px;flex:1;min-width:0;text-align:left}
+ .create-row-copy strong{color:var(--navy);font-size:15px;font-weight:750}
+ .create-row-copy small{color:var(--muted);font-size:12px;font-weight:400}
+ .create-sheet .mobile-menu-heading{border:0}
+ .mobile-menu-overlay{z-index:90}
+ .mobile-menu-panel{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media(min-width:651px){.top-tabs{display:none}}
