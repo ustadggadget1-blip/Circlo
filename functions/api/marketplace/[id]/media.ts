@@ -27,14 +27,15 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
    SELECT ?,l.id,?,(SELECT COUNT(*) FROM listing_media WHERE listing_id=l.id)
    FROM marketplace_listings l
    WHERE l.id=? AND l.seller_id=? AND l.status='active'
-   AND (SELECT COUNT(*) FROM listing_media WHERE listing_id=l.id)<8`).bind(mediaId,key,params.id,user.id).run();
-  if(!inserted.meta?.changes){await env.MEDIA.delete(key);return json({error:"The listing is no longer available or already has 8 photos."},409);}
+   AND (SELECT COUNT(*) FROM listing_media WHERE listing_id=l.id)<7`).bind(mediaId,key,params.id,user.id).run();
+  if(!inserted.meta?.changes){await env.MEDIA.delete(key);return json({error:"The listing is no longer available or already has 7 photos."},409);}
  }catch(e){await env.MEDIA.delete(key);throw e;}
  return json({media:{id:mediaId,object_key:key,url:"/api/media/"+encodeURIComponent(key)}},201);
 };
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to remove listing photos."},401);
+ if(!(await rateLimit(request,env,"listing_image_delete",30)))return json({error:"Too many photo removal requests. Try again later."},429);
  let body:unknown;try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  if(!body||typeof body!=="object"||Array.isArray(body)||typeof (body as {mediaId?:unknown}).mediaId!=="string"||(body as {mediaId:string}).mediaId.length>100)return json({error:"A valid photo ID is required."},400);
  const mediaId=(body as {mediaId:string}).mediaId;
