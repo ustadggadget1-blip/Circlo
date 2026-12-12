@@ -196,7 +196,7 @@ function App(){
   catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load notifications.");}
  },[]);
  useEffect(()=>{void loadMe();},[loadMe]);
- useEffect(()=>{if(!user)return;api<{notice:{document:string;version:number;title:string}|null}>("/api/legal/notice").then(result=>setTermsUpdateNotice(result.notice)).catch(()=>setTermsUpdateNotice(null));},[user?.id]);
+ useEffect(()=>{if(!user){setTermsUpdateNotice(null);return;}const session=accountSession.current;api<{notice:{document:string;version:number;title:string}|null}>("/api/legal/notice").then(result=>{if(session===accountSession.current)setTermsUpdateNotice(result.notice);}).catch(()=>{if(session===accountSession.current)setTermsUpdateNotice(null);});},[user?.id]);
  async function acceptTermsUpdate(){if(!termsUpdateNotice)return;try{await api("/api/legal/accept",{method:"POST",body:JSON.stringify({document:termsUpdateNotice.document,version:termsUpdateNotice.version})});setTermsUpdateNotice(null);}catch(e){setError(e instanceof Error?e.message:"Could not save your policy acceptance.");}}
  useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
  useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
@@ -284,12 +284,12 @@ function App(){
   finally{if(requestSession===conversationSession.current)setLoadingMessages(false);}
  }
  async function sendMessage(event:FormEvent){
-  event.preventDefault();const text=messageDraft.trim();if(!text||!selectedConversation||sendingMessage)return;
-  setSendingMessage(true);const optimistic:Message={id:crypto.randomUUID(),conversation_id:selectedConversation,sender_id:user!.id,body:text,created_at:new Date().toISOString(),username:user!.username,display_name:user!.display_name,read_at:null};
+  event.preventDefault();const text=messageDraft.trim(),conversationId=selectedConversation,session=accountSession.current;if(!text||!conversationId||sendingMessage)return;
+  setSendingMessage(true);const optimistic:Message={id:crypto.randomUUID(),conversation_id:conversationId,sender_id:user!.id,body:text,created_at:new Date().toISOString(),username:user!.username,display_name:user!.display_name,read_at:null};
   setMessages(current=>[...current,optimistic]);setMessageDraft("");
-  try{const data=await api<{message:Message}>("/api/conversations/"+encodeURIComponent(selectedConversation)+"/messages",{method:"POST",body:JSON.stringify({text,clientMessageId:optimistic.id})});setMessages(current=>current.map(m=>m.id===optimistic.id?data.message:m));void loadConversations();}
-  catch(e){setMessages(current=>current.filter(m=>m.id!==optimistic.id));setMessageDraft(text);setError(e instanceof Error?e.message:"Message could not be sent. Try again.");}
-  finally{setSendingMessage(false);}
+  try{const data=await api<{message:Message}>("/api/conversations/"+encodeURIComponent(conversationId)+"/messages",{method:"POST",body:JSON.stringify({text,clientMessageId:optimistic.id})});if(session===accountSession.current&&selectedConversation===conversationId){setMessages(current=>current.map(m=>m.id===optimistic.id?data.message:m));void loadConversations();}}
+  catch(e){if(session===accountSession.current&&selectedConversation===conversationId){setMessages(current=>current.filter(m=>m.id!==optimistic.id));setMessageDraft(text);setError(e instanceof Error?e.message:"Message could not be sent. Try again.");}}
+  finally{if(session===accountSession.current)setSendingMessage(false);}
  }
  async function createListing(event:FormEvent){
   event.preventDefault();if(!listingTitle.trim()||!listingPrice.trim()||creatingListing)return;
