@@ -1,0 +1,24 @@
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
+interface Context extends PagesContext { params:{id:string}; }
+export const onRequestPut=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to edit this post."},401);
+ const post=await env.DB.prepare("SELECT author_id,visibility,status FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string}>();
+ if(!post||post.status!=="published")return json({error:"Post not found."},404);
+ if(post.author_id!==user.id)return json({error:"Only the author can edit this post."},403);
+ if(post.visibility!=="group")return json({error:"This endpoint only edits group posts."},400);
+ let body:{text?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const text=(body.text||"").trim();if(!text||text.length>5000)return json({error:"Posts must contain 1–5,000 characters."},400);
+ await env.DB.prepare("UPDATE posts SET body=?,edited_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_id=? AND status='published'").bind(text,params.id,user.id).run();
+ return json({ok:true,body:text,edited_at:new Date().toISOString()});
+};
+export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to delete this post."},401);
+ const post=await env.DB.prepare("SELECT author_id,visibility,status FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string}>();
+ if(!post||post.status!=="published")return json({error:"Post not found."},404);
+ if(post.author_id!==user.id)return json({error:"Only the author can delete this post."},403);
+ if(post.visibility!=="group")return json({error:"This endpoint only deletes group posts."},400);
+ await env.DB.prepare("UPDATE posts SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_id=? AND status='published'").bind(params.id,user.id).run();
+ return json({ok:true});
+};
