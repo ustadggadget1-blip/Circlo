@@ -1,0 +1,17 @@
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext{params:{id:string};}
+export const onRequestPatch=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to respond to this invitation."},401);
+ let body:{action?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ if(!["accept","decline"].includes(body.action||""))return json({error:"Choose accept or decline."},400);
+ const invite=await env.DB.prepare("SELECT id,group_id FROM group_invites WHERE id=? AND invitee_id=? AND status='pending'").bind(params.id,user.id).first<{id:string;group_id:string}>();
+ if(!invite)return json({error:"This invitation is no longer available."},404);
+ if(body.action==="accept"){
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO group_members(group_id,user_id,role,status) VALUES(?,?,'member','active') ON CONFLICT(group_id,user_id) DO UPDATE SET status='active',role=CASE WHEN group_members.role='admin' THEN 'admin' ELSE 'member' END,joined_at=CURRENT_TIMESTAMP").bind(invite.group_id,user.id),
+   env.DB.prepare("UPDATE group_invites SET status='accepted',responded_at=CURRENT_TIMESTAMP WHERE id=? AND invitee_id=? AND status='pending'").bind(invite.id,user.id)
+  ]);
+ }else await env.DB.prepare("UPDATE group_invites SET status='declined',responded_at=CURRENT_TIMESTAMP WHERE id=? AND invitee_id=? AND status='pending'").bind(invite.id,user.id).run();
+ return json({ok:true,action:body.action,groupId:invite.group_id});
+};
