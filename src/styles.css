@@ -421,3 +421,16 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-reaction-button{border:0;background:transparent;color:var(--muted,#65676b);font:inherit;font-weight:600;cursor:pointer;padding:5px 8px;border-radius:8px}
 .group-reaction-button.is-reacted{color:var(--primary,#1877f2);background:#e7f3ff}
 .group-reaction-button:focus-visible,.group-comment-toggle:focus-visible{outline:2px solid var(--primary,#1877f2);outline-offset:2px}
+
+
+.group-reaction-picker{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:4px 10px}
+.group-reaction-picker button{display:grid;place-items:center;min-width:34px;height:34px;border:0;border-radius:18px;background:transparent;font-size:19px;cursor:pointer}
+.group-reaction-picker button.selected{background:#e7f3ff;box-shadow:inset 0 0 0 1px var(--primary,#1877f2)}
+.group-post-owner-actions{display:flex;justify-content:flex-end;gap:12px;padding:0 12px 5px}
+.group-post-owner-actions button{border:0;background:transparent;color:var(--muted,#65676b);font-size:12px;font-weight:650}
+.group-post-owner-actions button:last-child{color:var(--danger,#d93025)}
+.group-post-edit{padding:8px 12px}
+.group-post-edit textarea{width:100%;min-height:100px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
+.group-post-edit>div{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.group-post-edit>div button:last-child{padding:8px 13px;border:0;border-radius:8px;background:var(--navy);color:#fff;font-weight:700}
+.group-post-edit>div button:disabled{opacity:.5}
