@@ -29,6 +29,12 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to remove listings."},401);
+ const photos=await env.DB.prepare("SELECT object_key FROM listing_media WHERE listing_id=?").bind(params.id).all<{object_key:string}>();
  const result=await env.DB.prepare("UPDATE marketplace_listings SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).run();
- return json({ok:true,updated:result});
+ if(!result.meta?.changes)return json({error:"Listing not found."},404);
+ await env.DB.prepare("DELETE FROM listing_media WHERE listing_id=?").bind(params.id).run();
+ let photosCleaned=true;
+ try{await Promise.all((photos.results||[]).map(photo=>env.MEDIA.delete(photo.object_key)));}
+ catch{photosCleaned=false;}
+ return json({ok:true,photosCleaned});
 };
