@@ -34,7 +34,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       tx_ref: txRef,
       amount,
       currency: "USD",
-      redirect_url: `${origin}/?payment=flutterwave`,
+      redirect_url: `${origin}/ads-manager?payment=flutterwave`,
       customer: { email: user.email, name: user.display_name || user.username },
       customizations: { title: "Circlo Wallet", description: "USD wallet top-up" },
       meta: { payment_id: paymentId, user_id: user.id, purpose: "wallet_topup" }
