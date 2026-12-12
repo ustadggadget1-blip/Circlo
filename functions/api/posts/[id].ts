@@ -15,10 +15,12 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to delete this post."},401);
- const post=await env.DB.prepare("SELECT author_id,visibility,status FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string}>();
+ const post=await env.DB.prepare("SELECT author_id,visibility,status,group_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string;group_id:string|null}>();
  if(!post||post.status!=="published")return json({error:"Post not found."},404);
- if(post.author_id!==user.id)return json({error:"Only the author can delete this post."},403);
- if(post.visibility!=="group")return json({error:"This endpoint only deletes group posts."},400);
- await env.DB.prepare("UPDATE posts SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_id=? AND status='published'").bind(params.id,user.id).run();
+ if(post.visibility!=="group"||!post.group_id)return json({error:"This endpoint only deletes group posts."},400);
+ let permitted=post.author_id===user.id;
+ if(!permitted){const role=await env.DB.prepare("SELECT role FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,user.id).first<{role:string}>();permitted=!!role&&["admin","moderator"].includes(role.role);}
+ if(!permitted)return json({error:"Only the author or a group admin/moderator can delete this post."},403);
+ await env.DB.prepare("UPDATE posts SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='published'").bind(params.id).run();
  return json({ok:true});
 };
