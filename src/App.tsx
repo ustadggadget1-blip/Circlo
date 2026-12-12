@@ -361,12 +361,13 @@ function App(){
   catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not remove media.");}
  }
  async function reactToReel(reel:Reel){
-  const next=reel.my_reaction==="like"?"love":reel.my_reaction==="love"?null:"like";
-  try{const data=await api<{reaction:string|null;reactionCount:number}>("/api/reels/"+encodeURIComponent(reel.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction:next})});setReels(items=>items.map(x=>x.id===reel.id?{...x,my_reaction:data.reaction,reaction_count:data.reactionCount}:x));}
-  catch(e){setError(e instanceof Error?e.message:"Could not save your reaction.");}
+  const session=accountSession.current,next=reel.my_reaction==="like"?"love":reel.my_reaction==="love"?null:"like";
+  try{const data=await api<{reaction:string|null;reactionCount:number}>("/api/reels/"+encodeURIComponent(reel.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction:next})});if(session===accountSession.current)setReels(items=>items.map(x=>x.id===reel.id?{...x,my_reaction:data.reaction,reaction_count:data.reactionCount}:x));}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not save your reaction.");}
  }
  async function recordShortView(kind:"story"|"reel",id:string){
-  try{const data=await api<{viewCount:number}>("/api/"+(kind==="story"?"stories":"reels")+"/"+encodeURIComponent(id)+"/view",{method:"POST",body:"{}"});if(kind==="story")setStories(items=>items.map(x=>x.id===id?{...x,view_count:data.viewCount,viewed:1}:x));else setReels(items=>items.map(x=>x.id===id?{...x,view_count:data.viewCount}:x));}
+  const session=accountSession.current;
+  try{const data=await api<{viewCount:number}>("/api/"+(kind==="story"?"stories":"reels")+"/"+encodeURIComponent(id)+"/view",{method:"POST",body:"{}"});if(session!==accountSession.current)return;if(kind==="story")setStories(items=>items.map(x=>x.id===id?{...x,view_count:data.viewCount,viewed:1}:x));else setReels(items=>items.map(x=>x.id===id?{...x,view_count:data.viewCount}:x));}
   catch{/* A view count must not interrupt playback. */}
  }
  function go(section:Section){setActive(section);setError("");setNotice("");}
