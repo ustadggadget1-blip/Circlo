@@ -5,9 +5,11 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to respond to this invitation."},401);
  let body:{action?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  if(!["accept","decline"].includes(body.action||""))return json({error:"Choose accept or decline."},400);
- const invite=await env.DB.prepare("SELECT id,group_id FROM group_invites WHERE id=? AND invitee_id=? AND status='pending'").bind(params.id,user.id).first<{id:string;group_id:string}>();
- if(!invite)return json({error:"This invitation is no longer available."},404);
+ const invite=await env.DB.prepare("SELECT i.id,i.group_id,g.status AS group_status FROM group_invites i JOIN groups g ON g.id=i.group_id WHERE i.id=? AND i.invitee_id=? AND i.status='pending'").bind(params.id,user.id).first<{id:string;group_id:string;group_status:string}>();
+ if(!invite||invite.group_status!=="active")return json({error:"This invitation is no longer available."},404);
  if(body.action==="accept"){
+  const existing=await env.DB.prepare("SELECT status FROM group_members WHERE group_id=? AND user_id=?").bind(invite.group_id,user.id).first<{status:string}>();
+  if(existing?.status==="banned")return json({error:"You cannot join this group."},403);
   await env.DB.batch([
    env.DB.prepare("INSERT INTO group_members(group_id,user_id,role,status) VALUES(?,?,'member','active') ON CONFLICT(group_id,user_id) DO UPDATE SET status='active',role=CASE WHEN group_members.role='admin' THEN 'admin' ELSE 'member' END,joined_at=CURRENT_TIMESTAMP").bind(invite.group_id,user.id),
    env.DB.prepare("UPDATE group_invites SET status='accepted',responded_at=CURRENT_TIMESTAMP WHERE id=? AND invitee_id=? AND status='pending'").bind(invite.id,user.id)
