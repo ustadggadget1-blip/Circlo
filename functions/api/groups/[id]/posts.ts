@@ -8,14 +8,15 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const group=await groupAccess(env,params.id,user.id);if(!group)return json({error:"Group not found."},404);
  if(group.privacy==="private"&&group.status!=="active"&&group.owner_id!==user.id)return json({error:"You must be an approved member to view this discussion."},403);
  const rows=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,
- (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id) AS reaction_count,
+ (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
+  AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
  (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible'
   AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id
  WHERE p.group_id=? AND p.visibility='group' AND p.status='published'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
- ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,user.id,user.id,params.id,user.id,user.id).all();
+ ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,user.id,user.id,user.id,user.id,params.id,user.id,user.id).all();
  return json({posts:rows.results||[]});
 };
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
