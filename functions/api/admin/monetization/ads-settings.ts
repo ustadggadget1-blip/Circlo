@@ -24,7 +24,7 @@ export const onRequestPut=async({request,env}:PagesContext):Promise<Response>=>{
   const p=body.pricing;if(!p||typeof p!=="object"||Array.isArray(p))return json({error:"Invalid pricing settings."},400);
   const currency=typeof p.currency==="string"?p.currency.trim().toUpperCase():"";
   const minBudget=Number(p.minBudgetMinor),minDays=Number(p.minDurationDays),maxDays=Number(p.maxDurationDays),cpm=Number(p.cpmMinor),cpc=Number(p.cpcMinor),tax=Number(p.taxPercentage),fee=Number(p.platformFeePercentage),active=p.active===true?1:p.active===false?0:-1;
-  if(!/^[A-Z]{3}$/.test(currency)||!Number.isSafeInteger(minBudget)||minBudget<=0||!Number.isInteger(minDays)||!Number.isInteger(maxDays)||minDays<1||maxDays>30||minDays>maxDays||!Number.isSafeInteger(cpm)||cpm<0||!Number.isSafeInteger(cpc)||cpc<0||!Number.isFinite(tax)||tax<0||tax>100||!Number.isFinite(fee)||fee<0||fee>100||active<0)
+  if(currency!=="USD"||!Number.isSafeInteger(minBudget)||minBudget<=0||!Number.isInteger(minDays)||!Number.isInteger(maxDays)||minDays<1||maxDays>30||minDays>maxDays||!Number.isSafeInteger(cpm)||cpm<0||!Number.isSafeInteger(cpc)||cpc<0||!Number.isFinite(tax)||tax<0||tax>100||!Number.isFinite(fee)||fee<0||fee>100||active<0)
    return json({error:"Check currency, minimum budget, 1–30 day duration, CPM/CPC, tax and platform fee."},400);
   const before=await env.DB.prepare("SELECT * FROM ad_pricing_settings WHERE currency=?").bind(currency).first<any>();
   const after={currency,min_budget_minor:minBudget,min_duration_days:minDays,max_duration_days:maxDays,cpm_minor:cpm,cpc_minor:cpc,tax_percentage:tax,platform_fee_percentage:fee,active};
