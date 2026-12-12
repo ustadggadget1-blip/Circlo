@@ -1,4 +1,4 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, type PagesContext } from "../../_shared/auth";
 import { creditVerifiedWalletTopup } from "../../_shared/flutterwave";
 
 export const onRequestGet = async ({ request, env }: PagesContext): Promise<Response> => {
