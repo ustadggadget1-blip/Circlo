@@ -11,9 +11,14 @@ interface VerifiedFlutterwavePayment {
 const verifyFlutterwaveTransaction = async (env: Env, transactionId: string): Promise<VerifiedFlutterwavePayment | null> => {
   const secret = env.FLW_SECRET_KEY;
   if (!secret || !/^\d+$/.test(transactionId)) return null;
-  const response = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`, {
-    headers: { Authorization: `Bearer ${secret}`, Accept: "application/json" }
-  });
+  let response: Response;
+  try {
+    response = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`, {
+      headers: { Authorization: `Bearer ${secret}`, Accept: "application/json" }
+    });
+  } catch {
+    return null;
+  }
   if (!response.ok) return null;
   const payload = await response.json().catch(() => null) as { status?: string; data?: any } | null;
   const data = payload?.data;
