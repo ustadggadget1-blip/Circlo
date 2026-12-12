@@ -18,21 +18,31 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
  if(!existing)return json({error:"Listing not found."},404);
  let body:{title?:string;description?:string;priceMinor?:number;category?:string;condition?:string;location?:string};
  try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
- if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
+ if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Invalid request body."},400);
  const title=typeof body.title==="string"?body.title.trim():"",description=typeof body.description==="string"?body.description.trim():"";
  if(title.length<3||title.length>120||description.length>3000)return json({error:"Check the listing title and description."},400);
  if(!Number.isSafeInteger(body.priceMinor)||Number(body.priceMinor)<0||Number(body.priceMinor)>100000000000)return json({error:"Enter a valid price."},400);
- await env.DB.prepare("UPDATE marketplace_listings SET title=?,description=?,price_minor=?,category=?,condition=?,location_label=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
+ const updated=await env.DB.prepare("UPDATE marketplace_listings SET title=?,description=?,price_minor=?,category=?,condition=?,location_label=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status='active'")
  .bind(title,description,Number(body.priceMinor),(typeof body.category==="string"?body.category.trim():"").slice(0,60)||null,(typeof body.condition==="string"?body.condition.trim():"").slice(0,30)||null,(typeof body.location==="string"?body.location.trim():"").slice(0,100)||null,params.id,user.id).run();
- const listing=await env.DB.prepare("SELECT id,seller_id,title,description,price_minor,currency,category,condition,location_label,updated_at FROM marketplace_listings WHERE id=?").bind(params.id).first();
+ if(!updated.meta?.changes)return json({error:"Listing is no longer available for editing."},404);
+ const listing=await env.DB.prepare("SELECT id,seller_id,title,description,price_minor,currency,category,condition,location_label,updated_at FROM marketplace_listings WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).first();
+ if(!listing)return json({error:"Listing is no longer available for editing."},404);
  return json({listing});
 };
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to remove listings."},401);
+ const listing=await env.DB.prepare("SELECT status FROM marketplace_listings WHERE id=? AND seller_id=?").bind(params.id,user.id).first<{status:string}>();
+ if(!listing||!["active","removed"].includes(listing.status))return json({error:"Listing not found."},404);
+ if(listing.status==="active"){
+  const removed=await env.DB.prepare("UPDATE marketplace_listings SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).run();
+  if(!removed.meta?.changes){
+   const current=await env.DB.prepare("SELECT status FROM marketplace_listings WHERE id=? AND seller_id=?").bind(params.id,user.id).first<{status:string}>();
+   if(current?.status!=="removed")return json({error:"Listing not found."},404);
+  }
+ }
+ // Calling DELETE again on an already-removed listing retries any photo cleanup that previously failed.
  const photos=await env.DB.prepare("SELECT object_key FROM listing_media WHERE listing_id=?").bind(params.id).all<{object_key:string}>();
- const result=await env.DB.prepare("UPDATE marketplace_listings SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).run();
- if(!result.meta?.changes)return json({error:"Listing not found."},404);
  let photosCleaned=true;
  const cleanup=await Promise.allSettled((photos.results||[]).map(photo=>env.MEDIA.delete(photo.object_key)));
  if(cleanup.some(result=>result.status==="rejected"))photosCleaned=false;
