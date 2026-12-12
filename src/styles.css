@@ -396,3 +396,9 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-manage-panel input,.group-manage-panel textarea,.group-manage-panel select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;color:var(--navy);font:inherit;font-size:13px}
 .group-manage-panel textarea{min-height:76px;resize:vertical}
 .group-manage-panel .group-wizard-actions{margin-top:4px}
+
+
+.group-detail-title{flex-wrap:wrap}
+.group-detail-title>div:first-child{min-width:0;flex:1 1 180px}
+.group-detail-title>button,.group-detail-title>.joined-label{flex:0 0 auto}
+.group-manage-panel{min-width:0}
