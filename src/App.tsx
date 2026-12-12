@@ -101,6 +101,7 @@ function App(){
  const [termsUpdateNotice,setTermsUpdateNotice]=useState<{document:string;version:number;title:string}|null>(null);
  const [search,setSearch]=useState("");
  const [searchResults,setSearchResults]=useState<User[]>([]);
+ const searchRequest=useRef(0);
  const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{const saved=JSON.parse(window.localStorage.getItem("circlo.search.recents")||"[]");return Array.isArray(saved)?saved.filter((value):value is string=>typeof value==="string").slice(0,8):[];}catch{return [];}});
  const [incoming,setIncoming]=useState<FriendRow[]>([]);
  const [friendSuggestions,setFriendSuggestions]=useState<FriendRow[]>([]);
@@ -200,9 +201,13 @@ function App(){
  useEffect(()=>{if(reelPreviewUrl)return()=>URL.revokeObjectURL(reelPreviewUrl);},[reelPreviewUrl]);
  useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups"){void loadGroups();void loadGroupInvites();void loadSponsoredAds("groups");}if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();void loadSponsoredAds("marketplace");}if(active==="Notifications")void loadNotifications();if(active==="Reels"){void loadStories();void loadReels();}},[active,user,loadFriends,loadGroups,loadGroupInvites,loadConversations,loadListings,loadOrders,loadNotifications,loadSponsoredAds,loadStories,loadReels]);
  useEffect(()=>{
+  const request=++searchRequest.current;
   if(search.trim().length<2){setSearchResults([]);return;}
-  const timer=window.setTimeout(async()=>{try{const data=await api<{users:User[]}>("/api/search?q="+encodeURIComponent(search.trim()));setSearchResults(data.users||[]);}catch(e){setError(e instanceof Error?e.message:"Search failed.");}},300);
-  return()=>window.clearTimeout(timer);
+  const timer=window.setTimeout(async()=>{
+   try{const data=await api<{users:User[]}>("/api/search?q="+encodeURIComponent(search.trim()));if(request===searchRequest.current)setSearchResults(data.users||[]);}
+   catch(e){if(request===searchRequest.current)setError(e instanceof Error?e.message:"Search failed.");}
+  },300);
+  return()=>{window.clearTimeout(timer);if(searchRequest.current===request)searchRequest.current+=1;};
  },[search]);
 
  async function publish(event:FormEvent){
