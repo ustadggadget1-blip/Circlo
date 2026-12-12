@@ -3,7 +3,7 @@ const TYPES:Record<string,{ext:string;kind:"image"|"video"}>={"image/jpeg":{ext:
 const validFile=(bytes:Uint8Array,type:string):boolean=>type==="image/jpeg"?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:type==="image/png"?bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47:type==="image/webp"?bytes[0]===0x52&&bytes[1]===0x49&&bytes[2]===0x46&&bytes[3]===0x46&&bytes[8]===0x57&&bytes[9]===0x45&&bytes[10]===0x42&&bytes[11]===0x50:type==="video/mp4"?bytes.length>12&&String.fromCharCode(...bytes.slice(4,8))==="ftyp":bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3;
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view Stories."},401);
- const rows=await env.DB.prepare(`SELECT s.id,s.owner_id,s.caption,s.audience,s.object_key,s.mime_type,s.byte_size,s.created_at,s.expires_at,p.username,p.display_name,p.avatar_key,
+ const rows=await env.DB.prepare(`SELECT s.id,s.owner_id,s.caption,s.audience,s.object_key,'/api/media/'||s.object_key AS media_url,s.mime_type,s.byte_size,s.created_at,s.expires_at,p.username,p.display_name,p.avatar_key,
  (SELECT COUNT(*) FROM story_views v WHERE v.story_id=s.id) AS view_count,
  EXISTS(SELECT 1 FROM story_views v WHERE v.story_id=s.id AND v.viewer_id=?) AS viewed
  FROM stories s JOIN profiles p ON p.user_id=s.owner_id
