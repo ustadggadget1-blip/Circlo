@@ -316,7 +316,7 @@ function App(){
  }
  async function publishShortMedia(kind:"story"|"reel"){
   const file=kind==="story"?storyFile:reelFile;if(!file||shortPublishing)return;
-  if(kind==="reel"&&(!reelDuration||reelDuration>90000)){setError("Choose a video between 1 and 90 seconds.");return;}
+  if(kind==="reel"&&(reelDuration<1000||reelDuration>90000)){setError("Choose a video between 1 and 90 seconds.");return;}
   setShortPublishing(true);setError("");setNotice("");
   try{
    const form=new FormData();form.append("media",file);form.append("caption",kind==="story"?storyCaption:reelCaption);form.append("audience",kind==="story"?storyAudience:reelAudience);if(kind==="reel")form.append("durationMs",String(Math.round(reelDuration)));
