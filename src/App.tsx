@@ -8,13 +8,12 @@ type Post = { id:string; author_id:string; body:string; visibility:string; creat
 type FriendRow = { id:string; user_id:string; username:string; display_name:string; avatar_key?:string|null; created_at?:string };
 type Notice = { id:string; type:string; created_at:string; read_at:string|null; actor_username?:string|null; actor_display_name?:string|null; payload_json?:string };
 type Group = {id:string;name:string;slug:string;description:string;privacy:string;membership_status:string|null;membership_role:string|null;member_count:number};
-type Page = {id:string;name:string;slug:string;category:string|null;description:string;viewer_status:string|null;follower_count:number};
 type Conversation = {id:string;last_message:string|null;last_message_at:string|null;unread_count:number;other_username:string|null;other_display_name:string|null;other_user_id:string|null};
 type Message = {id:string;conversation_id:string;sender_id:string;body:string;created_at:string;username:string;display_name:string;read_at:string|null};
 type Listing = {id:string;seller_id:string;title:string;description:string;price_minor:number;currency:string;category:string|null;condition:string|null;location_label:string|null;seller_username:string;seller_name:string;image_key?:string|null};
 type MarketOrder = {id:string;listing_id:string;buyer_id:string;seller_id:string;amount_minor:number;currency:string;status:string;title:string;buyer_name:string;seller_name:string;image_key:string|null};
 const navItems:{label:Section;icon:string}[]=[{label:"Home",icon:"home"},{label:"Friends",icon:"users"},{label:"Messages",icon:"message-circle"},{label:"Reels",icon:"clapperboard"},{label:"Marketplace",icon:"store"},{label:"Notifications",icon:"bell"}];
-function AppIcon({name,filled=false}:{name:string;filled?:boolean}){const common={fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};const paths:Record<string,React.ReactNode>={search:<><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,home:<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></>,users:<><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>, "message-circle":<><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></>,clapperboard:<><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/><path d="m3 9 5-5M10 9l5-5M17 9l4-5"/></>,store:<><path d="M3 10h18l-1.2-6H4.2L3 10Z"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></>,bell:<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,menu:<><path d="M4 6h16M4 12h16M4 18h16"/></>};return <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...common}>{paths[name]||paths.menu}</svg>;}
+function AppIcon({name}:{name:string}){const common={fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};const paths:Record<string,React.ReactNode>={search:<><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,home:<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></>,users:<><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>, "message-circle":<><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></>,clapperboard:<><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/><path d="m3 9 5-5M10 9l5-5M17 9l4-5"/></>,store:<><path d="M3 10h18l-1.2-6H4.2L3 10Z"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></>,bell:<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,menu:<><path d="M4 6h16M4 12h16M4 18h16"/></>};return <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...common}>{paths[name]||paths.menu}</svg>;}
 
 
 async function api<T>(url:string, options:RequestInit={}):Promise<T>{
@@ -81,9 +80,9 @@ function App(){
  const [incoming,setIncoming]=useState<FriendRow[]>([]);
  const [outgoing,setOutgoing]=useState<FriendRow[]>([]);
  const [friends,setFriends]=useState<FriendRow[]>([]);
- const [groups,setGroups]=useState<Group[]>([]); const [pages,setPages]=useState<Page[]>([]);
+ const [groups,setGroups]=useState<Group[]>([]);
  const [groupName,setGroupName]=useState(""); const [groupDescription,setGroupDescription]=useState(""); const [groupPrivacy,setGroupPrivacy]=useState("public");
- const [pageName,setPageName]=useState(""); const [pageCategory,setPageCategory]=useState(""); const [pageDescription,setPageDescription]=useState(""); const [creatingSpace,setCreatingSpace]=useState(false);
+ const [creatingSpace,setCreatingSpace]=useState(false);
  const [notifications,setNotifications]=useState<Notice[]>([]);
  const [unread,setUnread]=useState(0);
  const [comments,setComments]=useState<Record<string,any[]>>({});
@@ -116,7 +115,7 @@ function App(){
  async function signOut(){
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}
   catch{setError("Could not sign out because the server could not be reached. Please try again.");return;}
-  setUser(null);setPosts([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setPages([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
+  setUser(null);setPosts([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
  }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
@@ -151,7 +150,6 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"Could not load friends.");}
  },[]);
  const loadGroups=useCallback(async()=>{try{const data=await api<{groups:Group[]}>("/api/groups");setGroups(data.groups||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load groups.");}},[]);
- const loadPages=useCallback(async()=>{try{const data=await api<{pages:Page[]}>("/api/pages");setPages(data.pages||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load pages.");}},[]);
  const loadConversations=useCallback(async()=>{try{const data=await api<{conversations:Conversation[]}>("/api/conversations");setConversations(data.conversations||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load conversations.");}},[]);
  const loadListings=useCallback(async()=>{try{const data=await api<{listings:Listing[]}>("/api/marketplace");setListings(data.listings||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load Marketplace listings.");}},[]);
  const loadOrders=useCallback(async()=>{setLoadingOrders(true);try{const data=await api<{orders:MarketOrder[]}>("/api/marketplace/orders");setOrders(data.orders||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load your orders.");}finally{setLoadingOrders(false);}},[]);
@@ -165,7 +163,7 @@ function App(){
  useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
  useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
  useEffect(()=>{if(user){void loadFeed();}},[user,loadFeed]);
- useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups")void loadGroups();if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();}if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadPages,loadConversations,loadListings,loadOrders,loadNotifications]);
+ useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups")void loadGroups();if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();}if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadConversations,loadListings,loadOrders,loadNotifications]);
  useEffect(()=>{
   if(search.trim().length<2){setSearchResults([]);return;}
   const timer=window.setTimeout(async()=>{try{const data=await api<{users:User[]}>("/api/search?q="+encodeURIComponent(search.trim()));setSearchResults(data.users||[]);}catch(e){setError(e instanceof Error?e.message:"Search failed.");}},300);
@@ -211,8 +209,6 @@ function App(){
  }
  async function createGroup(event:FormEvent){event.preventDefault();if(!groupName.trim()||creatingSpace)return;setCreatingSpace(true);try{const data=await api<{group:Group}>("/api/groups",{method:"POST",body:JSON.stringify({name:groupName,description:groupDescription,privacy:groupPrivacy})});setGroups(current=>[data.group,...current]);setGroupName("");setGroupDescription("");setNotice("Your group has been created.");}catch(e){setError(e instanceof Error?e.message:"Group could not be created.");}finally{setCreatingSpace(false);}}
  async function joinGroup(group:Group){setBusyIds(current=>[...current,group.id]);try{const data=await api<{status:string}>("/api/groups/"+encodeURIComponent(group.id)+"/join",{method:"POST"});setGroups(current=>current.map(g=>g.id===group.id?{...g,membership_status:data.status}:g));setNotice(data.status==="pending"?"Request sent to the group admins.":"You joined the group.");}catch(e){setError(e instanceof Error?e.message:"Could not join group.");}finally{setBusyIds(current=>current.filter(x=>x!==group.id));}}
- async function createPage(event:FormEvent){event.preventDefault();if(!pageName.trim()||creatingSpace)return;setCreatingSpace(true);try{const data=await api<{page:Page}>("/api/pages",{method:"POST",body:JSON.stringify({name:pageName,category:pageCategory,description:pageDescription})});setPages(current=>[data.page,...current]);setPageName("");setPageCategory("");setPageDescription("");setNotice("Your page has been created.");}catch(e){setError(e instanceof Error?e.message:"Page could not be created.");}finally{setCreatingSpace(false);}}
- async function togglePageFollow(page:Page){setBusyIds(current=>[...current,page.id]);const following=page.viewer_status==="following";setPages(current=>current.map(p=>p.id===page.id?{...p,viewer_status:following?null:"following",follower_count:Math.max(0,p.follower_count+(following?-1:1))}:p));try{await api("/api/pages/"+encodeURIComponent(page.id)+"/follow",{method:following?"DELETE":"POST"});}catch(e){setPages(current=>current.map(p=>p.id===page.id?{...p,viewer_status:page.viewer_status,follower_count:page.follower_count}:p));setError(e instanceof Error?e.message:"Could not update page follow.");}finally{setBusyIds(current=>current.filter(x=>x!==page.id));}}
  async function startConversation(userId:string){
   try{const data=await api<{conversationId:string}>("/api/conversations",{method:"POST",body:JSON.stringify({userId})});await loadConversations();setActive("Messages");await openConversation(data.conversationId);}
   catch(e){setError(e instanceof Error?e.message:"Could not start conversation.");}
