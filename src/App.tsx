@@ -333,8 +333,9 @@ function App(){
   finally{setOrderBusy(current=>current.filter(id=>id!==order.id));}
  }
  async function markRead(){
-  try{await api("/api/notifications",{method:"PATCH"});setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})));setUnread(0);}
-  catch(e){setError(e instanceof Error?e.message:"Could not update notifications.");}
+  const session=accountSession.current;
+  try{await api("/api/notifications",{method:"PATCH"});if(session!==accountSession.current)return;setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})));setUnread(0);}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not update notifications.");}
  }
  async function publishShortMedia(kind:"story"|"reel"){
   const file=kind==="story"?storyFile:reelFile;if(!file||shortPublishing)return;
