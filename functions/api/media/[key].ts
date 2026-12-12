@@ -3,7 +3,8 @@ interface Context extends PagesContext{params:{key:string};}
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const key=params.key||"";
  let privateGroupCover=false;
- const marketplace=/^marketplace-[0-9a-f-]{36}-[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(key);
+ const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
+ const marketplace=!!marketplaceMatch;
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  if(!marketplace&&!groupMatch)return json({error:"Image not found."},404);
  if(groupMatch){
@@ -25,7 +26,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
- const headers=new Headers({"Cache-Control":privateGroupCover?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
+ const headers=new Headers({"Cache-Control":privateGroupCover||marketplace?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
  return new Response(object.body,{headers});
 };
