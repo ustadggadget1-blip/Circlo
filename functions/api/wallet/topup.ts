@@ -27,19 +27,25 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     .bind(paymentId, user.id, txRef, amountMinor).run();
 
   const origin = new URL(request.url).origin;
-  const response = await fetch("https://api.flutterwave.com/v3/payments", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.FLW_SECRET_KEY}`, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      tx_ref: txRef,
-      amount: Number(amount),
-      currency: "USD",
-      redirect_url: `${origin}/ads-manager?payment=flutterwave`,
-      customer: { email: user.email, name: user.display_name || user.username },
-      customizations: { title: "Circlo Wallet", description: "USD wallet top-up" },
-      meta: { payment_id: paymentId, user_id: user.id, purpose: "wallet_topup" }
-    })
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.flutterwave.com/v3/payments", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.FLW_SECRET_KEY}`, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        tx_ref: txRef,
+        amount: Number(amount),
+        currency: "USD",
+        redirect_url: `${origin}/ads-manager?payment=flutterwave`,
+        customer: { email: user.email, name: user.display_name || user.username },
+        customizations: { title: "Circlo Wallet", description: "USD wallet top-up" },
+        meta: { payment_id: paymentId, user_id: user.id, purpose: "wallet_topup" }
+      })
+    });
+  } catch {
+    await env.DB.prepare("UPDATE payments SET status='failed' WHERE id=? AND status='pending'").bind(paymentId).run();
+    return json({ error: "Flutterwave could not be reached. No wallet funds were added." }, 502);
+  }
   const result = await response.json().catch(() => null) as any;
   const checkoutUrl = result?.data?.link;
   if (!response.ok || result?.status !== "success" || typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://checkout.flutterwave.com/")) {
