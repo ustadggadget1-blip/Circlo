@@ -1,4 +1,4 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../../../_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
 const canManage=async(env:any,id:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area IN('owner','ads') LIMIT 1").bind(id).first());
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
 const httpsUrl=(v:string)=>{if(!v)return null;try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password?u.toString():null;}catch{return null;}};
