@@ -485,3 +485,11 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .profile-hero h2{font-size:19px}
  .profile-stats>div{padding:12px 8px}
 }
+
+
+/* Search history uses the existing surface, border and text tokens. */
+.recent-searches{padding:10px 2px}
+.recent-searches .section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.recent-searches .section-heading strong{font-size:14px;color:var(--navy)}
+.recent-search-chip{display:inline-flex;align-items:center;gap:7px;margin:0 8px 8px 0;padding:9px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--text);font-size:13px}
+.recent-search-chip:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
