@@ -20,8 +20,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  if(cursor){const split=cursor.indexOf("~");if(split<1||cursor.length>120)return json({error:"Invalid Reels cursor."},400);beforeAt=cursor.slice(0,split);beforeId=cursor.slice(split+1);if(!beforeId||!/^\d{4}-\d{2}-\d{2} /.test(beforeAt))return json({error:"Invalid Reels cursor."},400);}
  const limit=Math.min(30,Math.max(1,Number(url.searchParams.get("limit"))||20));
  const rows=await env.DB.prepare(`SELECT r.id,r.creator_id,r.caption,r.audience,r.object_key,'/api/media/'||r.object_key AS media_url,r.mime_type,r.byte_size,r.duration_ms,r.created_at,p.username,p.display_name,p.avatar_key,
- (SELECT COUNT(*) FROM reel_views v WHERE v.reel_id=r.id) AS view_count,
- (SELECT COUNT(*) FROM reel_reactions x WHERE x.reel_id=r.id) AS reaction_count,
+ (SELECT COUNT(*) FROM reel_views v WHERE v.reel_id=r.id AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=r.creator_id AND b.blocked_id=v.viewer_id) OR (b.blocker_id=v.viewer_id AND b.blocked_id=r.creator_id))) AS view_count,
+ (SELECT COUNT(*) FROM reel_reactions x WHERE x.reel_id=r.id AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=r.creator_id AND b.blocked_id=x.user_id) OR (b.blocker_id=x.user_id AND b.blocked_id=r.creator_id))) AS reaction_count,
  (SELECT x.reaction FROM reel_reactions x WHERE x.reel_id=r.id AND x.user_id=? LIMIT 1) AS my_reaction
  FROM reels r JOIN profiles p ON p.user_id=r.creator_id
  WHERE r.status='published' AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=r.creator_id) OR (b.blocker_id=r.creator_id AND b.blocked_id=?))
