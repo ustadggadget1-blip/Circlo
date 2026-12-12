@@ -61,7 +61,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  if(rangeHeader&&shortMedia&&isVideo){
   // Safari and other mobile browsers request video byte ranges for seeking and playback.
   const metadata=await env.MEDIA.head(key);if(!metadata)return json({error:"Media not found."},404);
-  const match=rangeHeader.match(/^bytes=(\\d*)-(\\d*)$/);
+  const match=rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
   if(!match||metadata.size===0)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+metadata.size,"Cache-Control":"private, no-store"}});
   let start:number,end:number;
   if(match[1]===""){
