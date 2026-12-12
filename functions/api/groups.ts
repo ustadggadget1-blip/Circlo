@@ -24,19 +24,21 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const duplicate=await env.DB.prepare("SELECT id FROM groups WHERE owner_id=? AND name=? COLLATE NOCASE AND created_at>=datetime('now','-10 minutes') LIMIT 1").bind(user.id,name).first<{id:string}>();if(duplicate)return json({error:"You recently created a group with this name. Please wait or choose another name."},409);
  const slug=name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)+"-"+crypto.randomUUID().slice(0,6),id=crypto.randomUUID();
  try{
-  await env.DB.batch([
-   env.DB.prepare("INSERT INTO groups(id,owner_id,name,slug,description,privacy,topic,location_label,tags_json,rules_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,name,slug,description,privacy,topic||null,location||null,JSON.stringify(tags),JSON.stringify(rules)),
-   env.DB.prepare("INSERT INTO group_members(group_id,user_id,role,status) VALUES(?,?,'admin','active')").bind(id,user.id)
-  ]);
-  let inviteCount=0;
+  const eligibleInviteIds:string[]=[];
   for(const inviteeId of inviteUserIds){
    const [friendship,blocked,member]=await Promise.all([
     env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(user.id,inviteeId,inviteeId,user.id).first(),
     env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,inviteeId,inviteeId,user.id).first(),
     env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(id,inviteeId).first()
    ]);
-   if(friendship&&!blocked&&!member){await env.DB.prepare("INSERT OR IGNORE INTO group_invites(id,group_id,inviter_id,invitee_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,user.id,inviteeId).run();inviteCount++;}
+   if(friendship&&!blocked&&!member)eligibleInviteIds.push(inviteeId);
   }
-  return json({ok:true,inviteCount,group:{id,name,slug,description,privacy,topic:topic||null,location_label:location||null,tags_json:JSON.stringify(tags),rules_json:JSON.stringify(rules),membership_status:"active",membership_role:"admin",member_count:1}},201);
+  const statements=[
+   env.DB.prepare("INSERT INTO groups(id,owner_id,name,slug,description,privacy,topic,location_label,tags_json,rules_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,name,slug,description,privacy,topic||null,location||null,JSON.stringify(tags),JSON.stringify(rules)),
+   env.DB.prepare("INSERT INTO group_members(group_id,user_id,role,status) VALUES(?,?,'admin','active')").bind(id,user.id),
+   ...eligibleInviteIds.map(inviteeId=>env.DB.prepare("INSERT INTO group_invites(id,group_id,inviter_id,invitee_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,user.id,inviteeId))
+  ];
+  await env.DB.batch(statements);
+  return json({ok:true,inviteCount:eligibleInviteIds.length,group:{id,name,slug,description,privacy,topic:topic||null,location_label:location||null,tags_json:JSON.stringify(tags),rules_json:JSON.stringify(rules),membership_status:"active",membership_role:"admin",member_count:1}},201);
  }catch{return json({error:"Group could not be created. Please try again."},500);}
 };
