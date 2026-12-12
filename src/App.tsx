@@ -145,7 +145,7 @@ function App(){
  async function signOut(){
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}
   catch{setError("Could not sign out because the server could not be reached. Please try again.");return;}
-  setUser(null);setPosts([]);setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setFriendSuggestions([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
+  setUser(null);setPosts([]);setStories([]);setReels([]);setReelNextCursor(null);setReelFile(null);setReelCaption("");setReelDuration(0);setReelPreviewUrl("");setStoryFile(null);setStoryCaption("");setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setFriendSuggestions([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
  }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
