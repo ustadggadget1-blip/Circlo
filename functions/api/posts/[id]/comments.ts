@@ -12,10 +12,11 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const viewer=await getAuthUser(request,env); if(!viewer) return json({error:"Sign in to view comments."},401);
  const post=await env.DB.prepare("SELECT author_id,visibility,status,group_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string;group_id:string|null}>();
  if(!post||post.status!=="published") return json({error:"Post not found."},404);
- if(post.author_id!==viewer.id&&post.visibility!=="public"){
-  let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first()):false;
-  if(post.visibility==="group"&&post.group_id)allowed=await canViewGroupPost(env,post.group_id,viewer.id);
-  if(!allowed) return json({error:"You cannot view this post."},403);
+ if(post.visibility==="group"&&post.group_id){
+  if(!(await canViewGroupPost(env,post.group_id,viewer.id)))return json({error:"You cannot view this post."},403);
+ }else if(post.author_id!==viewer.id&&post.visibility!=="public"){
+  const allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first()):false;
+  if(!allowed)return json({error:"You cannot view this post."},403);
  }
  const rows=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key
  FROM post_comments c JOIN profiles p ON p.user_id=c.author_id WHERE c.post_id=? AND c.status='visible'
@@ -34,10 +35,11 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1").bind(user.id,post.author_id,post.author_id,user.id).first();
   if(blocked)return json({error:"You cannot comment on this post."},403);
  }
- if(post.author_id!==user.id&&post.visibility!=="public"){
-  let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,user.id,user.id,post.author_id).first()):false;
-  if(post.visibility==="group"&&post.group_id)allowed=await canViewGroupPost(env,post.group_id,user.id);
-  if(!allowed) return json({error:"You cannot comment on this post."},403);
+ if(post.visibility==="group"&&post.group_id){
+  if(!(await canViewGroupPost(env,post.group_id,user.id)))return json({error:"You cannot comment on this post."},403);
+ }else if(post.author_id!==user.id&&post.visibility!=="public"){
+  const allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,user.id,user.id,post.author_id).first()):false;
+  if(!allowed)return json({error:"You cannot comment on this post."},403);
  }
  let body:{text?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const text=(body.text||"").trim(); if(!text||text.length>2000) return json({error:"Comments must contain 1–2,000 characters."},400);
