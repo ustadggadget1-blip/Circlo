@@ -98,7 +98,8 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       if (usernameTaken) return json({ error: "That username is already taken." }, 409);
       return json({ error: "Account could not be created. If you already have an account, try signing in instead." }, 409);
     }
-    return json({ error: "Account creation failed. Please try again." }, 500);
+    console.error("Circlo account creation failed at stage:", stage, error);
+    return json({ error: "Account creation failed. Please try again.", reference: stage }, 500);
   }
   } catch (error) {
     console.error("Circlo registration request failed at stage:", stage, error);
