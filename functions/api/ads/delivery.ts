@@ -5,7 +5,7 @@ const settleFinishedCampaigns=async(env:any)=>{
  const rows=await env.DB.prepare(`
   SELECT c.id,c.owner_id,c.budget_minor,c.spent_minor,r.id AS reservation_id,w.id AS wallet_id
   FROM ad_campaigns c JOIN ad_budget_reservations r ON r.campaign_id=c.id AND r.status='reserved'
-  JOIN wallets w ON w.user_id=c.owner_id AND w.currency='COIN'
+  JOIN wallets w ON w.user_id=c.owner_id AND w.currency='USD'
   WHERE c.status='active' AND (c.spent_minor>=c.budget_minor OR (c.end_at IS NOT NULL AND datetime(c.end_at)<=datetime('now')))
   LIMIT 50
  `).all<any>();
@@ -20,7 +20,7 @@ const settleFinishedCampaigns=async(env:any)=>{
    `).bind(refund,campaign.id,campaign.id),
    env.DB.prepare(`
     UPDATE wallets SET balance_minor=balance_minor+?,updated_at=CURRENT_TIMESTAMP
-    WHERE id=? AND user_id=? AND currency='COIN' AND changes()>0
+    WHERE id=? AND user_id=? AND currency='USD' AND changes()>0
    `).bind(refund,campaign.wallet_id,campaign.owner_id),
    env.DB.prepare(`
     UPDATE ad_budget_reservations SET status=CASE WHEN ?>0 THEN 'released' ELSE 'settled' END,
@@ -30,12 +30,12 @@ const settleFinishedCampaigns=async(env:any)=>{
    env.DB.prepare(`
     INSERT OR IGNORE INTO wallet_ledger(id,wallet_id,user_id,transaction_type,direction,amount_minor,balance_after_minor,
      currency,reference_type,reference_id,idempotency_key,gross_minor,platform_cut_minor,creator_share_minor,gateway_fee_minor,applied_percentage,metadata_json)
-    SELECT ?,w.id,?,'ad_campaign_release','credit',?,w.balance_minor,'COIN','ad_campaign',?,
+    SELECT ?,w.id,?,'ad_campaign_release','credit',?,w.balance_minor,'USD','ad_campaign',?,
      'ad-campaign-release:'||?, ?,0,0,0,0,?
     FROM wallets w JOIN ad_campaigns c ON c.owner_id=w.user_id
     JOIN ad_budget_reservations r ON r.campaign_id=c.id
     WHERE c.id=? AND c.status='completed' AND c.refunded_minor>0 AND r.status='released'
-     AND r.release_ledger_id=? AND w.currency='COIN'
+     AND r.release_ledger_id=? AND w.currency='USD'
    `).bind(ledgerId,campaign.owner_id,refund,campaign.id,campaign.id,refund,
     JSON.stringify({reason:"Campaign completed; unused media budget released."}),campaign.id,ledgerId),
    env.DB.prepare("UPDATE ads SET status='completed' WHERE campaign_id=? AND status='active' AND EXISTS(SELECT 1 FROM ad_campaigns WHERE id=? AND status='completed')").bind(campaign.id,campaign.id),
@@ -126,7 +126,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
   LEFT JOIN reach_policies rp ON rp.account_type=campaign_owner.account_type
   LEFT JOIN ad_pricing_settings p ON p.currency=c.currency AND p.active=1
   WHERE a.id=? AND a.status='active'
-   AND (a.is_house_ad=1 OR (c.status='active' AND c.currency='COIN'
+   AND (a.is_house_ad=1 OR (c.status='active' AND c.currency='USD'
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND instr(c.placements_json,'"'||?||'"')>0
