@@ -18,6 +18,6 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
  if(reaction!==null&&reaction!=="like"&&reaction!=="love")return json({error:"Choose like, love or null to remove your reaction."},400);
  if(reaction===null)await env.DB.prepare("DELETE FROM reel_reactions WHERE reel_id=? AND user_id=?").bind(params.id,user.id).run();
  else await env.DB.prepare("INSERT INTO reel_reactions(reel_id,user_id,reaction) VALUES(?,?,?) ON CONFLICT(reel_id,user_id) DO UPDATE SET reaction=excluded.reaction,created_at=CURRENT_TIMESTAMP").bind(params.id,user.id,reaction).run();
- const counts=await env.DB.prepare("SELECT COUNT(*) AS total FROM reel_reactions x WHERE x.reel_id=? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=x.user_id) OR (b.blocker_id=x.user_id AND b.blocked_id=?))").bind(params.id,user.id,user.id).first<{total:number}>();
+ const counts=await env.DB.prepare("SELECT COUNT(*) AS total FROM reel_reactions x WHERE x.reel_id=? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=x.user_id) OR (b.blocker_id=x.user_id AND b.blocked_id=?))").bind(params.id,reel.creator_id,reel.creator_id).first<{total:number}>();
  return json({ok:true,reaction:reaction||null,reactionCount:counts?.total||0});
 };
