@@ -11,7 +11,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   env.DB.prepare(`SELECT currency,COUNT(*) AS transactions,COALESCE(SUM(gross_minor),0) AS gross_minor,
    COALESCE(SUM(platform_cut_minor),0) AS platform_cut_minor,COALESCE(SUM(creator_share_minor),0) AS creator_share_minor,
    COALESCE(SUM(gateway_fee_minor),0) AS gateway_fee_minor
-   FROM platform_revenue_entries GROUP BY currency ORDER BY currency`).all()
+   FROM platform_revenue_entries WHERE revenue_type IN('gifts_tips','creator_subscriptions','paid_groups','pay_to_view','boosts_promotions','coin_sales','verification','ad_campaign_fee') GROUP BY currency ORDER BY currency`).all()
  ]);
  return json({settings:settings.results||[],earnings:earnings.results||[]});
 };
