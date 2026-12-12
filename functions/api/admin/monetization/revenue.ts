@@ -1,4 +1,4 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../../../_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
 
 const canManage=async(env:any,id:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area IN('owner','revenue') LIMIT 1").bind(id).first());
 const revenueTypes=["gifts_tips","creator_subscriptions","paid_groups","pay_to_view","boosts_promotions","coin_sales","verification"];
