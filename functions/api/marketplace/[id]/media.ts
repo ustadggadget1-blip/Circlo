@@ -35,8 +35,10 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to remove listing photos."},401);
- let body:{mediaId?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
- const row=await env.DB.prepare("SELECT lm.id,lm.object_key FROM listing_media lm JOIN marketplace_listings l ON l.id=lm.listing_id WHERE lm.id=? AND lm.listing_id=? AND l.seller_id=? AND l.status='active'").bind(body.mediaId||"",params.id,user.id).first<{id:string;object_key:string}>();
+ let body:unknown;try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ if(!body||typeof body!=="object"||Array.isArray(body)||typeof (body as {mediaId?:unknown}).mediaId!=="string"||(body as {mediaId:string}).mediaId.length>100)return json({error:"A valid photo ID is required."},400);
+ const mediaId=(body as {mediaId:string}).mediaId;
+ const row=await env.DB.prepare("SELECT lm.id,lm.object_key FROM listing_media lm JOIN marketplace_listings l ON l.id=lm.listing_id WHERE lm.id=? AND lm.listing_id=? AND l.seller_id=? AND l.status='active'").bind(mediaId,params.id,user.id).first<{id:string;object_key:string}>();
  if(!row)return json({error:"Photo not found."},404);
  await env.DB.prepare("DELETE FROM listing_media WHERE id=?").bind(row.id).run();
  await env.MEDIA.delete(row.object_key);
