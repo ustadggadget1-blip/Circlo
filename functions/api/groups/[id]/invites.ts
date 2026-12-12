@@ -19,7 +19,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   ]);
   if(friendship&&!blocked&&!active&&!pending){
    const inviteId=crypto.randomUUID();
-   statements.push(env.DB.prepare("INSERT INTO group_invites(id,group_id,inviter_id,invitee_id) VALUES(?,?,?,?) ON CONFLICT(group_id,invitee_id) DO UPDATE SET id=excluded.id,inviter_id=excluded.inviter_id,status='pending',created_at=CURRENT_TIMESTAMP,responded_at=NULL WHERE group_invites.status IN ('declined','cancelled')").bind(inviteId,params.id,user.id,inviteeId));
+   statements.push(env.DB.prepare("INSERT INTO group_invites(id,group_id,inviter_id,invitee_id) VALUES(?,?,?,?) ON CONFLICT(group_id,invitee_id) DO UPDATE SET id=excluded.id,inviter_id=excluded.inviter_id,status='pending',created_at=CURRENT_TIMESTAMP,responded_at=NULL WHERE group_invites.status IN ('declined','cancelled','accepted')").bind(inviteId,params.id,user.id,inviteeId));
    statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'group_invite','group',?,?)").bind(crypto.randomUUID(),inviteeId,user.id,params.id,JSON.stringify({inviteId})));
    inviteCount++;
   }
