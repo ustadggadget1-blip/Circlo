@@ -10,7 +10,9 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!allowed) return json({error:"You cannot view this post."},403);
  }
  const rows=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key
- FROM post_comments c JOIN profiles p ON p.user_id=c.author_id WHERE c.post_id=? AND c.status='visible' ORDER BY c.created_at ASC LIMIT 100`).bind(params.id).all();
+ FROM post_comments c JOIN profiles p ON p.user_id=c.author_id WHERE c.post_id=? AND c.status='visible'
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.author_id) OR (b.blocker_id=c.author_id AND b.blocked_id=?))
+ ORDER BY c.created_at ASC LIMIT 100`).bind(params.id,viewer.id,viewer.id).all();
  return json({comments:rows.results||[]});
 };
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
