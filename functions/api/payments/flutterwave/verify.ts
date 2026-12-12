@@ -2,7 +2,6 @@ import { getAuthUser, json, type PagesContext } from "../../_shared/auth";
 import { creditVerifiedWalletTopup } from "../../_shared/flutterwave";
 
 export const onRequestGet = async ({ request, env }: PagesContext): Promise<Response> => {
-  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   const user = await getAuthUser(request, env);
   if (!user) return json({ error: "Sign in to verify this payment." }, 401);
   const url = new URL(request.url);
