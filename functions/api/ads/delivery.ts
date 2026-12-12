@@ -133,7 +133,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
      AND EXISTS(SELECT 1 FROM ad_campaigns c WHERE c.id=? AND c.status='active'
       AND c.spent_minor+${billSql}<=c.budget_minor
       AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e WHERE e.ad_id=? AND e.valid=1 AND date(e.created_at)=date('now')),0)+${billSql}<=c.daily_budget_minor))
-   `).bind(eventId,adId,user.id,Math.round(visiblePercent),Math.round(visibleMs),requestKey,placement,adId,adId,ad.campaign_id,adId,user.id,ad.frequency_cap||3,user.id,requestKey,ad.campaign_id,adId,adId,ad.campaign_id,adId,adId,ad.campaign_id);
+   `).bind(eventId,adId,user.id,Math.round(visiblePercent),Math.round(visibleMs),requestKey,placement,adId,adId,ad.campaign_id,adId,user.id,ad.frequency_cap||3,user.id,requestKey,ad.campaign_id,adId,adId,ad.campaign_id,adId,adId,adId,ad.campaign_id);
  const batch=await env.DB.batch([
   eventStatement,
   env.DB.prepare("UPDATE ad_campaigns SET spent_minor=spent_minor+(SELECT billed_minor FROM ad_events WHERE id=?) WHERE id=? AND status='active' AND changes()>0").bind(eventId,ad.campaign_id),
