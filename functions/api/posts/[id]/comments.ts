@@ -1,12 +1,20 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
 interface Context extends PagesContext { params:{id:string}; }
+async function canViewGroupPost(env:PagesContext["env"],groupId:string,viewerId:string):Promise<boolean>{
+ const group=await env.DB.prepare("SELECT privacy,owner_id,EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=groups.owner_id) OR (b.blocker_id=groups.owner_id AND b.blocked_id=?)) AS owner_blocked FROM groups WHERE id=? AND status='active'").bind(viewerId,viewerId,groupId).first<{privacy:string;owner_id:string;owner_blocked:number}>();
+ if(!group)return false;
+ if(group.privacy==="public"||group.owner_id===viewerId)return true;
+ if(group.owner_blocked)return false;
+ return !!(await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(groupId,viewerId).first());
+}
+
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const viewer=await getAuthUser(request,env); if(!viewer) return json({error:"Sign in to view comments."},401);
  const post=await env.DB.prepare("SELECT author_id,visibility,status,group_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string;group_id:string|null}>();
  if(!post||post.status!=="published") return json({error:"Post not found."},404);
  if(post.author_id!==viewer.id&&post.visibility!=="public"){
   let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first()):false;
-  if(post.visibility==="group"&&post.group_id){const group=await env.DB.prepare("SELECT privacy FROM groups WHERE id=? AND status='active'").bind(post.group_id).first<{privacy:string}>();allowed=group?.privacy==="public"||!!(await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,viewer.id).first());}
+  viewer.id
   if(!allowed) return json({error:"You cannot view this post."},403);
  }
  const rows=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key
@@ -28,7 +36,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  }
  if(post.author_id!==user.id&&post.visibility!=="public"){
   let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,user.id,user.id,post.author_id).first()):false;
-  if(post.visibility==="group"&&post.group_id){const group=await env.DB.prepare("SELECT privacy FROM groups WHERE id=? AND status='active'").bind(post.group_id).first<{privacy:string}>();allowed=group?.privacy==="public"||!!(await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,user.id).first());}
+  viewer.id
   if(!allowed) return json({error:"You cannot comment on this post."},403);
  }
  let body:{text?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
