@@ -16,6 +16,14 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
    if(!member&&group.owner_id!==user.id)return json({error:"Image not found."},404);
   }
  }
+ if(marketplace){
+  const user=await getAuthUser(request,env);if(!user)return json({error:"Image not found."},404);
+  const listing=await env.DB.prepare(`SELECT l.id FROM marketplace_listings l
+   JOIN listing_media lm ON lm.listing_id=l.id
+   WHERE l.id=? AND lm.object_key=? AND l.status='active'
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))`).bind(key.split("-")[1],key,user.id,user.id).first();
+  if(!listing)return json({error:"Image not found."},404);
+ }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
  const headers=new Headers({"Cache-Control":privateGroupCover?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
