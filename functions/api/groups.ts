@@ -36,7 +36,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   const statements=[
    env.DB.prepare("INSERT INTO groups(id,owner_id,name,slug,description,privacy,topic,location_label,tags_json,rules_json) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,user.id,name,slug,description,privacy,topic||null,location||null,JSON.stringify(tags),JSON.stringify(rules)),
    env.DB.prepare("INSERT INTO group_members(group_id,user_id,role,status) VALUES(?,?,'admin','active')").bind(id,user.id),
-   ...eligibleInviteIds.map(inviteeId=>env.DB.prepare("INSERT INTO group_invites(id,group_id,inviter_id,invitee_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,user.id,inviteeId))
+   ...eligibleInviteIds.flatMap(inviteeId=>{const inviteId=crypto.randomUUID();return [env.DB.prepare("INSERT INTO group_invites(id,group_id,inviter_id,invitee_id) VALUES(?,?,?,?)").bind(inviteId,id,user.id,inviteeId),env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'group_invite','group',?,?)").bind(crypto.randomUUID(),inviteeId,user.id,id,JSON.stringify({inviteId}))];})
   ];
   await env.DB.batch(statements);
   return json({ok:true,inviteCount:eligibleInviteIds.length,group:{id,name,slug,description,privacy,topic:topic||null,location_label:location||null,tags_json:JSON.stringify(tags),rules_json:JSON.stringify(rules),membership_status:"active",membership_role:"admin",member_count:1}},201);
