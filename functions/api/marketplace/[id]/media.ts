@@ -40,7 +40,9 @@ export const onRequestDelete=async({request,env,params}:Context):Promise<Respons
  const mediaId=(body as {mediaId:string}).mediaId;
  const row=await env.DB.prepare("SELECT lm.id,lm.object_key FROM listing_media lm JOIN marketplace_listings l ON l.id=lm.listing_id WHERE lm.id=? AND lm.listing_id=? AND l.seller_id=? AND l.status='active'").bind(mediaId,params.id,user.id).first<{id:string;object_key:string}>();
  if(!row)return json({error:"Photo not found."},404);
- await env.DB.prepare("DELETE FROM listing_media WHERE id=?").bind(row.id).run();
- await env.MEDIA.delete(row.object_key);
+ try{await env.MEDIA.delete(row.object_key);}
+ catch{return json({error:"The photo could not be removed from storage. Please try again."},502);}
+ const removed=await env.DB.prepare("DELETE FROM listing_media WHERE id=? AND listing_id=?").bind(row.id,params.id).run();
+ if(!removed.meta?.changes)return json({error:"The photo was removed from storage, but its listing record needs cleanup."},500);
  return json({ok:true});
 };
