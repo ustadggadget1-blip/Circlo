@@ -74,3 +74,11 @@
 .mobile-menu-heading button{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--navy);font-size:24px}
 .mobile-menu-panel>button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--navy);text-align:left;font-size:15px;font-weight:700}
 .mobile-menu-panel>button span{color:var(--muted);font-size:20px}
+
+.legal-form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.legal-form-actions>*{flex:1 1 130px}
+.legal-form fieldset{display:grid;gap:10px;margin:4px 0;padding:12px;border:1px solid var(--line);border-radius:10px}
+.legal-form fieldset legend{padding:0 5px;font-size:13px;font-weight:700}
+.legal-form fieldset label{display:flex;align-items:center;gap:9px;font-weight:600}
+.legal-form fieldset input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--teal)}
+.legal-card .legal-admin-message{margin:10px 0;border:1px solid var(--line)}
