@@ -26,6 +26,12 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
   const r=await env.DB.batch([
    env.DB.prepare("UPDATE ad_campaigns SET status='active',approved_at=CURRENT_TIMESTAMP,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,approval_note=?,start_at=CURRENT_TIMESTAMP,end_at=datetime('now','+'||duration_days||' days'),updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='in_review'").bind(user.id,reason||"Approved",params.id),
    env.DB.prepare("UPDATE ads SET status='active' WHERE campaign_id=? AND status='in_review' AND changes()>0").bind(params.id),
+   env.DB.prepare(`INSERT OR IGNORE INTO platform_revenue_entries(id,revenue_type,source_user_id,recipient_user_id,currency,gross_minor,platform_cut_minor,creator_share_minor,gateway_fee_minor,applied_percentage,reference_type,reference_id,wallet_ledger_id,idempotency_key,metadata_json)
+    SELECT ?, 'ad_campaign_fee',c.owner_id,NULL,c.currency,c.platform_fee_minor,c.platform_fee_minor,0,0,
+     CASE WHEN c.budget_minor>0 THEN c.platform_fee_minor*100.0/c.budget_minor ELSE 0 END,
+     'ad_campaign',c.id,r.reserve_ledger_id,'ad-campaign-platform-fee:'||c.id,?
+    FROM ad_campaigns c JOIN ad_budget_reservations r ON r.campaign_id=c.id AND r.status='reserved'
+    WHERE c.id=? AND c.status='active' AND changes()>0`).bind(crypto.randomUUID(),JSON.stringify({campaign_id:params.id,recognition:"approved_campaign_fee"}),params.id),
    env.DB.prepare("INSERT INTO ad_campaign_audit(id,campaign_id,actor_id,action,before_json,after_json,reason) SELECT ?,?,?, 'approved',?,?,? WHERE changes()>0").bind(auditId,params.id,user.id,JSON.stringify({status:"in_review"}),JSON.stringify({status:"active"}),reason||"Approved")
   ]);
   if(!r[0]?.meta?.changes)return json({error:"Campaign status changed. Refresh the review queue."},409);
