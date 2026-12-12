@@ -34,6 +34,7 @@ export const onRequestGet=async({request,env}:Context):Promise<Response>=>{
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND c.spent_minor<c.budget_minor
+    AND EXISTS(SELECT 1 FROM ad_pricing_settings p WHERE p.currency=c.currency AND p.active=1 AND ((c.objective='traffic' AND p.cpc_minor>0) OR (c.objective<>'traffic' AND p.cpm_minor>0)))
     AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e
       WHERE e.ad_id=a.id AND e.valid=1 AND date(e.created_at)=date('now')),0)<c.daily_budget_minor)
     AND COALESCE((SELECT d.impressions FROM ad_delivery_daily d WHERE d.ad_id=a.id
