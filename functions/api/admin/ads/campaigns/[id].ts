@@ -38,14 +38,14 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
   return json({ok:true,status:"active"});
  }
  const reservation=await env.DB.prepare("SELECT id,user_id,amount_minor,currency FROM ad_budget_reservations WHERE campaign_id=? AND status='reserved'").bind(params.id).first<any>();
- if(!reservation||reservation.currency!=="COIN")return json({error:"The campaign's wallet reservation could not be found. Escalate this campaign for manual review."},409);
+ if(!reservation||reservation.currency!=="USD")return json({error:"The campaign's wallet reservation could not be found. Escalate this campaign for manual review."},409);
  const ledgerId=crypto.randomUUID();
  const r=await env.DB.batch([
   env.DB.prepare(`UPDATE ad_campaigns SET status='rejected',rejection_reason=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,approval_note=?,updated_at=CURRENT_TIMESTAMP
-   WHERE id=? AND status='in_review' AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND currency='COIN')`).bind(reason,user.id,reason,params.id,reservation.user_id),
-  env.DB.prepare("UPDATE wallets SET balance_minor=balance_minor+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND currency='COIN' AND changes()>0").bind(reservation.amount_minor,reservation.user_id),
+   WHERE id=? AND status='in_review' AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND currency='USD')`).bind(reason,user.id,reason,params.id,reservation.user_id),
+  env.DB.prepare("UPDATE wallets SET balance_minor=balance_minor+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND currency='USD' AND changes()>0").bind(reservation.amount_minor,reservation.user_id),
   env.DB.prepare(`INSERT INTO wallet_ledger(id,wallet_id,user_id,transaction_type,direction,amount_minor,balance_after_minor,currency,reference_type,reference_id,idempotency_key,gross_minor,platform_cut_minor,creator_share_minor,gateway_fee_minor,applied_percentage,metadata_json)
-   SELECT ?,id,?,'ad_campaign_refund','credit',?,balance_minor,'COIN','ad_campaign',?, ?, ?,0,0,0,0,? FROM wallets WHERE user_id=? AND changes()>0`)
+   SELECT ?,id,?,'ad_campaign_refund','credit',?,balance_minor,'USD','ad_campaign',?, ?, ?,0,0,0,0,? FROM wallets WHERE user_id=? AND changes()>0`)
    .bind(ledgerId,reservation.user_id,reservation.amount_minor,params.id,"ad-campaign-refund:"+params.id,reservation.amount_minor,JSON.stringify({reason}),reservation.user_id),
   env.DB.prepare("UPDATE ad_budget_reservations SET status='refunded',release_ledger_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='reserved' AND changes()>0").bind(ledgerId,reservation.id),
   env.DB.prepare("UPDATE ads SET status='rejected' WHERE campaign_id=? AND status='in_review' AND changes()>0").bind(params.id),
