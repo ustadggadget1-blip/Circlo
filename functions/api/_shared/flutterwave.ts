@@ -39,7 +39,7 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string)
   if (payment.currency !== "USD" || Math.round(tx.amount * 100) !== Number(payment.amount_minor)) {
     return { ok: false, error: "Verified payment amount or currency does not match the pending wallet top-up." };
   }
-  if (payment.status === "successful") return { ok: true, alreadyProcessed: true };
+  if (payment.status === "successful") {\n    const credited = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE idempotency_key=?").bind(`flutterwave-wallet-topup:${payment.id}`).first();\n    return credited ? { ok: true, alreadyProcessed: true } : { ok: false, error: "Payment is marked successful but its wallet credit needs reconciliation." };\n  }
   if (payment.status !== "pending") return { ok: false, error: "This payment is not pending." };
 
   const ledgerId = crypto.randomUUID();
