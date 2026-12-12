@@ -54,7 +54,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(eventType==="click"){
   const result=await env.DB.prepare(`
-   INSERT INTO ad_events(id,ad_id,user_id,event_type,valid,request_key,placement)
+   INSERT OR IGNORE INTO ad_events(id,ad_id,user_id,event_type,valid,request_key,placement)
    SELECT ?,?,?,'click',1,?,?
    WHERE EXISTS(SELECT 1 FROM ad_events WHERE ad_id=? AND user_id=? AND event_type='impression' AND valid=1)
     AND NOT EXISTS(SELECT 1 FROM ad_events WHERE user_id=? AND request_key=?)
@@ -63,7 +63,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
  }
  const result=await env.DB.batch([
   env.DB.prepare(`
-   INSERT INTO ad_events(id,ad_id,user_id,event_type,valid,visible_percent,visible_ms,request_key,placement)
+   INSERT OR IGNORE INTO ad_events(id,ad_id,user_id,event_type,valid,visible_percent,visible_ms,request_key,placement)
    SELECT ?,?,?,'impression',1,?,?,?,?
    WHERE COALESCE((SELECT impressions FROM ad_delivery_daily
       WHERE ad_id=? AND user_id=? AND delivery_date=date('now')),0)<?
