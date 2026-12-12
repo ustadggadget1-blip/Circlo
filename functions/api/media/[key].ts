@@ -52,8 +52,38 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))`).bind(marketplaceMatch![1],key,user.id,user.id).first();
   if(!listing)return json({error:"Image not found."},404);
  }
- const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
+ const rangeHeader=request.headers.get("Range");
+ const isVideo=!!(storyMatch&&(storyMatch[2]==="mp4"||storyMatch[2]==="webm")||reelMatch);
+ let object;
+ let status=200;
+ let contentRange:string|undefined;
+ let contentLength:number|undefined;
+ if(rangeHeader&&shortMedia&&isVideo){
+  // Safari and other mobile browsers request video byte ranges for seeking and playback.
+  const metadata=await env.MEDIA.head(key);if(!metadata)return json({error:"Media not found."},404);
+  const match=rangeHeader.match(/^bytes=(\\d*)-(\\d*)$/);
+  if(!match||metadata.size===0)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+metadata.size,"Cache-Control":"private, no-store"}});
+  let start:number,end:number;
+  if(match[1]===""){
+   const suffix=Number(match[2]);if(!Number.isSafeInteger(suffix)||suffix<=0)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+metadata.size,"Cache-Control":"private, no-store"}});
+   start=Math.max(0,metadata.size-suffix);end=metadata.size-1;
+  }else{
+   start=Number(match[1]);end=match[2]===""?metadata.size-1:Number(match[2]);
+   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=metadata.size||end<start)return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+metadata.size,"Cache-Control":"private, no-store"}});
+   end=Math.min(end,metadata.size-1);
+  }
+  const length=end-start+1;
+  object=await env.MEDIA.get(key,{range:{offset:start,length}});
+  if(!object)return json({error:"Media not found."},404);
+  status=206;contentRange="bytes "+start+"-"+end+"/"+metadata.size;contentLength=length;
+ }else{
+  object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
+  contentLength=object.size;
+ }
  const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||shortMedia?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
- return new Response(object.body,{headers});
+ headers.set("Accept-Ranges",isVideo?"bytes":"none");
+ if(contentLength!==undefined)headers.set("Content-Length",String(contentLength));
+ if(contentRange){headers.set("Content-Range",contentRange);}
+ return new Response(object.body,{status,headers});
 };
