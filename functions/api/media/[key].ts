@@ -2,7 +2,7 @@ import { getAuthUser, json, type PagesContext } from "../_shared/auth";
 interface Context extends PagesContext{params:{key:string};}
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const key=params.key||"";
- let privateGroupCover=false;\n const storyMatch=key.match(/^story-([0-9a-f-]{36})-[0-9a-f-]{36}\\.(jpg|png|webp|mp4|webm)$/i);\n const reelMatch=key.match(/^reel-([0-9a-f-]{36})-[0-9a-f-]{36}\\.(mp4|webm)$/i);\n const shortMedia=!!storyMatch||!!reelMatch;
+ let privateGroupCover=false;\n const storyMatch=key.match(/^story-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm)$/i);\n const reelMatch=key.match(/^reel-([0-9a-f-]{36})-[0-9a-f-]{36}\.(mp4|webm)$/i);\n const shortMedia=!!storyMatch||!!reelMatch;
  const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  const marketplace=!!marketplaceMatch;
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
