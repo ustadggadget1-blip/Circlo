@@ -23,7 +23,7 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
   const reference=response.headers.get("cf-ray");
   data={error:response.ok?"The server returned an invalid response. Please try again.":`Server error (${response.status}). Please try again.${reference?" Reference: "+reference:""}`};
  }
- if(!response.ok) throw new Error(data.error||`Request failed (${response.status}). Please try again.`);
+ if(!response.ok){const message=data.error||`Request failed (${response.status}). Please try again.`;const reference=typeof data.reference==="string"?data.reference:"";throw new Error(reference?`${message} (Reference: ${reference})`:message);}
  if(!raw||typeof data!=="object"||data===null) throw new Error("The server returned an invalid response. Please try again.");
  return data as T;
 }
