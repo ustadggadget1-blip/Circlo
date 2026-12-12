@@ -127,11 +127,12 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
    AND (a.is_house_ad=1 OR (c.status='active' AND c.currency='COIN'
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
-    AND instr(c.placements_json,'"'||?||'"')>0))
+    AND instr(c.placements_json,'"'||?||'"')>0
+    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=?))))
    AND (a.is_house_ad=0 OR (instr(s.placements_json,'"'||?||'"')>0
     AND (s.start_at IS NULL OR datetime(s.start_at)<=datetime('now'))
     AND (s.end_at IS NULL OR datetime(s.end_at)>datetime('now'))))
- `).bind(adId,placement,placement).first<any>();
+ ).bind(adId,placement,user.id,user.id,placement).first<any>();
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(ad.is_house_ad){
   if(eventType==="click"){
