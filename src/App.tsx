@@ -297,9 +297,10 @@ function App(){
  async function createListing(event:FormEvent){
   event.preventDefault();if(!listingTitle.trim()||!listingPrice.trim()||creatingListing)return;
   const numeric=Number(listingPrice);if(!Number.isFinite(numeric)||numeric<0){setError("Enter a valid listing price.");return;}
-  setCreatingListing(true);
+  const session=accountSession.current;setCreatingListing(true);
   try{
    const data=await api<{listing:Listing}>("/api/marketplace",{method:"POST",body:JSON.stringify({title:listingTitle,description:listingDescription,priceMinor:Math.round(numeric*100),currency:"NGN",category:listingCategory,location:listingLocation})});
+   if(session!==accountSession.current)return;
    let created=data.listing;
    let photoWarning="";
    if(listingPhotos.length){
@@ -315,10 +316,11 @@ function App(){
     }
     if(uploadErrors.length)photoWarning=` ${uploadErrors.length} photo(s) could not be uploaded: ${uploadErrors.join(" ")}`;
    }
+   if(session!==accountSession.current)return;
    setListings(current=>[created,...current]);setListingTitle("");setListingDescription("");setListingPrice("");setListingCategory("");setListingLocation("");setListingPhotos([]);setListingComposerOpen(false);setNotice(photoWarning?"Listing published, but its photo was not uploaded: "+photoWarning:"Your listing is now published.");
   }
-  catch(e){setError(e instanceof Error?e.message:"Listing could not be published.");}
-  finally{setCreatingListing(false);}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Listing could not be published.");}
+  finally{if(session===accountSession.current)setCreatingListing(false);}
  }
  async function requestOrder(listing:Listing){
   try{await api("/api/marketplace/"+encodeURIComponent(listing.id)+"/orders",{method:"POST"});setNotice("Your order request was sent to the seller. Payment has not been taken.");await loadOrders();}
