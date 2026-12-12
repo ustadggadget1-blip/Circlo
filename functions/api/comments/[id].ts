@@ -1,4 +1,4 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
 interface Context extends PagesContext { params:{id:string}; }
 type CommentRow={id:string;author_id:string;body:string;status:string;post_id:string;post_author_id:string;visibility:string;group_id:string|null};
 async function loadComment(env:PagesContext["env"],id:string){
