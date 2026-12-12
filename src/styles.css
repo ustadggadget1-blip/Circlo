@@ -262,3 +262,27 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .menu-page .menu-collapse-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 12px;border:0;border-bottom:1px solid var(--line);background:var(--card);color:var(--navy);font-size:15px;font-weight:650;text-align:left}
 .menu-page .menu-logout{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:18px;border:0;border-radius:10px;background:var(--card);color:var(--danger);font-weight:750}
 @media(min-width:651px){.menu-page{max-width:720px;margin:0 auto;border-radius:12px}}
+
+
+/* Compact Facebook-style Home composer and full-screen post editor. */
+.home-composer-card{width:100%;padding:12px 14px 8px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.home-composer-row{display:flex;align-items:center;gap:10px;min-height:44px}
+.composer-prompt{flex:1;min-width:0;height:42px;padding:0 16px;border:0;border-radius:24px;background:var(--page);color:var(--muted);font-size:15px;text-align:left}
+.composer-photo{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;background:var(--page);color:var(--teal)}
+.composer-photo svg,.home-composer-actions svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.home-composer-divider{height:1px;margin:12px 0 6px;background:var(--line)}
+.home-composer-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.home-composer-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:40px;padding:4px 2px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:650;white-space:nowrap}
+.home-composer-actions button:first-child svg{color:var(--danger)}
+.post-editor-overlay{position:fixed;inset:0;z-index:1200;display:flex;justify-content:center;background:var(--page)}
+.post-editor{display:flex;flex-direction:column;width:100%;max-width:720px;min-height:100dvh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);background:var(--card)}
+.post-editor>header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}
+.post-editor>header strong{font-size:18px;color:var(--navy)}
+.post-editor>header>button:last-child{min-width:64px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--navy);color:white;font-weight:750}
+.post-editor>header>button:disabled{opacity:.45}
+.post-editor-author{display:flex;align-items:center;gap:10px;padding:16px 0}
+.post-editor-author>div{display:flex;flex-direction:column;gap:3px}
+.post-editor-author select{width:max-content;border:0;border-radius:6px;background:var(--page);padding:4px 8px;color:var(--muted);font-size:12px}
+.post-editor textarea{width:100%;min-height:42vh;resize:vertical;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:19px}
+.post-editor>small{align-self:flex-end;color:var(--muted)}
+@media(max-width:380px){.home-composer-card{padding:10px}.home-composer-actions button{gap:4px;font-size:11px}}
