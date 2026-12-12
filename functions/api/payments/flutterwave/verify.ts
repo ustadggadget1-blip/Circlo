@@ -11,7 +11,7 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
   const owned = await env.DB.prepare("SELECT id FROM payments WHERE provider='flutterwave' AND purpose='wallet_topup' AND provider_reference=? AND user_id=?")
     .bind(txRef, user.id).first();
   if (!owned) return json({ error: "Payment reference not found for this account." }, 404);
-  const result = await creditVerifiedWalletTopup(env, transactionId);
+  const result = await creditVerifiedWalletTopup(env, transactionId, txRef);
   if (!result.ok) return json({ error: result.error || "Payment verification failed." }, 409);
   const wallet = await env.DB.prepare("SELECT currency,balance_minor FROM wallets WHERE user_id=?").bind(user.id).first();
   return json({ ok: true, alreadyProcessed: !!result.alreadyProcessed, wallet });
