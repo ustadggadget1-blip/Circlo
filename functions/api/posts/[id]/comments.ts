@@ -14,7 +14,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  if(!post||post.status!=="published") return json({error:"Post not found."},404);
  if(post.author_id!==viewer.id&&post.visibility!=="public"){
   let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first()):false;
-  viewer.id
+  if(post.visibility==="group"&&post.group_id)allowed=await canViewGroupPost(env,post.group_id,viewer.id);
   if(!allowed) return json({error:"You cannot view this post."},403);
  }
  const rows=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key
@@ -36,7 +36,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  }
  if(post.author_id!==user.id&&post.visibility!=="public"){
   let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,user.id,user.id,post.author_id).first()):false;
-  viewer.id
+  if(post.visibility==="group"&&post.group_id)allowed=await canViewGroupPost(env,post.group_id,user.id);
   if(!allowed) return json({error:"You cannot comment on this post."},403);
  }
  let body:{text?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
