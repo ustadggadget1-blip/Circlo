@@ -74,14 +74,19 @@ export const onRequestGet=async({request,env}:Context):Promise<Response>=>{
   `).bind(placement,user.id,user.id).all(),
   env.DB.prepare(`
    SELECT a.id,a.title,a.body,a.media_key,a.destination_url,a.call_to_action,
-    c.daily_frequency_cap AS frequency_cap,c.daily_budget_minor,c.budget_minor,c.spent_minor,
-    c.objective,0 AS is_house_ad
+    MIN(c.daily_frequency_cap,COALESCE(rp.frequency_cap,c.daily_frequency_cap)) AS frequency_cap,
+    c.daily_budget_minor,c.budget_minor,c.spent_minor,c.objective,0 AS is_house_ad
    FROM ads a JOIN ad_campaigns c ON c.id=a.campaign_id
+   JOIN profiles owner_profile ON owner_profile.user_id=c.owner_id
+   LEFT JOIN reach_policies rp ON rp.account_type=owner_profile.account_type
    WHERE a.is_house_ad=0 AND a.status='active' AND c.status='active'
     AND instr(c.placements_json,'"'||?||'"')>0
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND c.spent_minor<c.budget_minor
+    AND (rp.max_campaign_budget_minor IS NULL OR c.budget_minor<=rp.max_campaign_budget_minor)
+    AND (rp.max_audience IS NULL OR c.estimated_reach IS NULL OR c.estimated_reach<=rp.max_audience)
+    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=?))
     AND EXISTS(SELECT 1 FROM ad_pricing_settings p WHERE p.currency=c.currency AND p.active=1 AND ((c.objective='traffic' AND p.cpc_minor>0) OR (c.objective<>'traffic' AND p.cpm_minor>0)))
     AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e
       WHERE e.ad_id=a.id AND e.valid=1 AND date(e.created_at)=date('now')),0)<c.daily_budget_minor)
@@ -89,7 +94,7 @@ export const onRequestGet=async({request,env}:Context):Promise<Response>=>{
       AND d.user_id=? AND d.delivery_date=date('now')),0)<c.daily_frequency_cap
     AND NOT EXISTS(SELECT 1 FROM ad_dismissals x WHERE x.ad_id=a.id AND x.user_id=?)
    ORDER BY c.created_at DESC LIMIT 3
-  `).bind(placement,user.id,user.id).all()
+  `).bind(placement,user.id,user.id,user.id,user.id).all()
  ]);
  const ads=[...(campaigns.results||[]),...(house.results||[])].slice(0,3);
  return json({ads,placement});
