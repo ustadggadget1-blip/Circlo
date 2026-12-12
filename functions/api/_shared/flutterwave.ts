@@ -47,26 +47,23 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string)
   if (payment.status !== "pending") return { ok: false, error: "This payment is not pending." };
 
   const ledgerId = crypto.randomUUID();
-  const statements = await env.DB.batch([
-    env.DB.prepare(`UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP
-      WHERE id=? AND status='pending' AND provider='flutterwave' AND provider_reference=?
-      AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND currency='USD' AND frozen=0)`)
-      .bind(payment.id, tx.tx_ref, payment.user_id),
+  await env.DB.batch([
     env.DB.prepare(`UPDATE wallets SET balance_minor=balance_minor+?,updated_at=CURRENT_TIMESTAMP
-      WHERE user_id=? AND currency='USD' AND frozen=0 AND changes()>0`)
-      .bind(payment.amount_minor, payment.user_id),
+      WHERE user_id=? AND currency='USD' AND frozen=0
+      AND EXISTS(SELECT 1 FROM payments WHERE id=? AND status='pending' AND provider_reference=? AND amount_minor=?)
+      AND NOT EXISTS(SELECT 1 FROM wallet_ledger WHERE idempotency_key=?)`)
+      .bind(payment.amount_minor, payment.user_id, payment.id, tx.tx_ref, payment.amount_minor, ledgerKey),
     env.DB.prepare(`INSERT INTO wallet_ledger(id,wallet_id,user_id,transaction_type,direction,amount_minor,balance_after_minor,currency,reference_type,reference_id,idempotency_key,metadata_json)
       SELECT ?,id,user_id,'wallet_topup','credit',?,balance_minor,'USD','payment',?,?,'{"provider":"flutterwave"}'
       FROM wallets WHERE user_id=? AND currency='USD' AND changes()>0`)
-      .bind(ledgerId, payment.amount_minor, payment.id, ledgerKey, payment.user_id)
+      .bind(ledgerId, payment.amount_minor, payment.id, ledgerKey, payment.user_id),
+    env.DB.prepare(`UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP,wallet_ledger_id=(
+      SELECT id FROM wallet_ledger WHERE idempotency_key=?)
+      WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM wallet_ledger WHERE idempotency_key=?)`)
+      .bind(ledgerKey, payment.id, ledgerKey)
   ]);
-  const walletChanged = Number((statements[1] as any)?.meta?.changes || 0);
-  if (walletChanged === 1) {
-    await env.DB.prepare("UPDATE payments SET wallet_ledger_id=? WHERE id=? AND status='successful' AND wallet_ledger_id IS NULL")
-      .bind(ledgerId, payment.id).run();
-    return { ok: true };
-  }
   const latest = await env.DB.prepare("SELECT status,wallet_ledger_id FROM payments WHERE id=?").bind(payment.id).first<any>();
-  if (latest?.wallet_ledger_id) return { ok: true, alreadyProcessed: true };
-  return { ok: false, error: "Wallet credit could not be completed; the payment remains flagged for reconciliation." };
+  if (latest?.status === "successful" && latest?.wallet_ledger_id) return { ok: true };
+  if (latest?.status === "successful") return { ok: false, error: "Payment is marked successful but its wallet credit needs reconciliation." };
+  return { ok: false, error: "Wallet credit could not be completed; the payment remains pending for retry." };
 };
