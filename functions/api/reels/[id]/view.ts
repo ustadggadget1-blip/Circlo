@@ -14,6 +14,6 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   if(!allowed)return json({error:"Reel not found."},404);
  }
  await env.DB.prepare("INSERT INTO reel_views(reel_id,viewer_id) VALUES(?,?) ON CONFLICT(reel_id,viewer_id) DO UPDATE SET viewed_at=CURRENT_TIMESTAMP").bind(params.id,user.id).run();
- const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM reel_views WHERE reel_id=?").bind(params.id).first<{total:number}>();
+ const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM reel_views v WHERE v.reel_id=? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=v.viewer_id) OR (b.blocker_id=v.viewer_id AND b.blocked_id=?))").bind(params.id,reel.creator_id,story.owner_id).first<{total:number}>();
  return json({ok:true,viewCount:count?.total||0});
 };
