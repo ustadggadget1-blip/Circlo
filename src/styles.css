@@ -402,3 +402,17 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-detail-title>div:first-child{min-width:0;flex:1 1 180px}
 .group-detail-title>button,.group-detail-title>.joined-label{flex:0 0 auto}
 .group-manage-panel{min-width:0}
+
+
+.group-comment-toggle{border:0;background:transparent;color:var(--muted,#65676b);font:inherit;cursor:pointer;padding:0}
+.group-comments-panel{border-top:1px solid var(--border,#e4e6eb);padding:12px 14px 14px}
+.group-comment-row{display:flex;align-items:flex-start;gap:9px;padding:8px 0}
+.group-comment-row>div{min-width:0;background:#f0f2f5;border-radius:14px;padding:8px 11px;flex:1}
+.group-comment-row strong{font-size:13px}
+.group-comment-row p{margin:3px 0 2px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.group-comment-row small{color:var(--muted,#65676b);font-size:11px}
+.group-comment-form{display:flex;gap:8px;margin-top:10px}
+.group-comment-form input{min-width:0;flex:1;border:0;border-radius:22px;background:#f0f2f5;padding:11px 14px;font:inherit}
+.group-comment-form button{border:0;border-radius:20px;padding:0 14px;background:var(--primary,#1877f2);color:white;font-weight:600}
+.group-comment-form button:disabled{opacity:.55}
+@media(max-width:480px){.group-comment-form{gap:6px}.group-comment-form button{padding:0 11px}}
