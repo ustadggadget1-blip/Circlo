@@ -7,7 +7,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in required."},401);
  if(!(await canManage(env,user.id)))return json({error:"Revenue administration access required."},403);
  const [settings,earnings]=await Promise.all([
-  env.DB.prepare("SELECT revenue_type,platform_percentage,active,updated_at FROM platform_revenue_settings ORDER BY revenue_type").all(),
+  env.DB.prepare("SELECT revenue_type,platform_percentage,active,updated_at FROM platform_revenue_settings WHERE revenue_type IN('gifts_tips','creator_subscriptions','paid_groups','pay_to_view','boosts_promotions','coin_sales','verification') ORDER BY revenue_type").all(),
   env.DB.prepare(`SELECT currency,COUNT(*) AS transactions,COALESCE(SUM(gross_minor),0) AS gross_minor,
    COALESCE(SUM(platform_cut_minor),0) AS platform_cut_minor,COALESCE(SUM(creator_share_minor),0) AS creator_share_minor,
    COALESCE(SUM(gateway_fee_minor),0) AS gateway_fee_minor
