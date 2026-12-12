@@ -377,3 +377,8 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-detail-cover>.group-detail-avatar{position:relative;z-index:1;box-shadow:0 2px 10px #102b4330}
 .group-cover-later input{max-width:100%;font-size:11px}
 .group-cover-later small{max-width:100%;overflow-wrap:anywhere;color:var(--muted);font-size:10px}
+
+
+.group-member-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.group-member-actions .quiet-button{padding:6px 8px;font-size:10px}
+@media(max-width:420px){.group-member-row{flex-wrap:wrap}.group-member-actions{width:100%;padding-left:46px;justify-content:flex-start}}
