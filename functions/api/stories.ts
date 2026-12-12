@@ -1,5 +1,18 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "./_shared/auth";
 const TYPES:Record<string,{ext:string;kind:"image"|"video"}>={"image/jpeg":{ext:"jpg",kind:"image"},"image/png":{ext:"png",kind:"image"},"image/webp":{ext:"webp",kind:"image"},"video/mp4":{ext:"mp4",kind:"video"},"video/webm":{ext:"webm",kind:"video"}};
+const cleanupExpiredStories=async(env:PagesContext["env"]):Promise<void>=>{
+ // Opportunistic, bounded cleanup keeps expired uploads from accumulating without
+ // requiring an unsupported Pages Functions cron handler.
+ const expired=await env.DB.prepare("SELECT id,object_key FROM stories WHERE status='active' AND datetime(expires_at)<=CURRENT_TIMESTAMP ORDER BY expires_at ASC LIMIT 20").all<{id:string;object_key:string}>();
+ for(const story of expired.results||[]){
+  try{
+   await env.MEDIA.delete(story.object_key);
+   await env.DB.prepare("UPDATE stories SET status='removed' WHERE id=? AND object_key=? AND status='active' AND datetime(expires_at)<=CURRENT_TIMESTAMP").bind(story.id,story.object_key).run();
+  }catch{
+   // Leave the row eligible for a later retry; expired Stories are excluded from feeds.
+  }
+ }
+};
 const validFile=(bytes:Uint8Array,type:string):boolean=>type==="image/jpeg"?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:type==="image/png"?bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47:type==="image/webp"?bytes[0]===0x52&&bytes[1]===0x49&&bytes[2]===0x46&&bytes[3]===0x46&&bytes[8]===0x57&&bytes[9]===0x45&&bytes[10]===0x42&&bytes[11]===0x50:type==="video/mp4"?bytes.length>12&&String.fromCharCode(...bytes.slice(4,8))==="ftyp":bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3;
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view Stories."},401);
