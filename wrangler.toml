@@ -1,5 +1,5 @@
 name = "circlo"
-pages_build_output_dir = "./dist"
+pages_build_output_dir = "./admin-dist"
 compatibility_date = "2026-12-11"
 
 [vars]
