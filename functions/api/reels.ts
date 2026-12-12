@@ -1,8 +1,21 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "./_shared/auth";
+const cleanupRemovedReels=async(env:PagesContext["env"]):Promise<void>=>{
+ const removed=await env.DB.prepare("SELECT id,object_key FROM reels WHERE status='removed' ORDER BY created_at ASC LIMIT 20").all<{id:string;object_key:string}>();
+ for(const reel of removed.results||[]){
+  try{
+   await env.MEDIA.delete(reel.object_key);
+   await env.DB.prepare("DELETE FROM reels WHERE id=? AND object_key=? AND status='removed'").bind(reel.id,reel.object_key).run();
+  }catch{
+   // Keep the row eligible for another cleanup attempt if object deletion fails.
+  }
+ }
+};
+
 const TYPES:Record<string,{ext:string}>={"video/mp4":{ext:"mp4"},"video/webm":{ext:"webm"}};
 const validFile=(bytes:Uint8Array,type:string):boolean=>type==="video/mp4"?bytes.length>12&&String.fromCharCode(...bytes.slice(4,8))==="ftyp":bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3;
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view Reels."},401);
+ await cleanupRemovedReels(env);
  const url=new URL(request.url),cursor=url.searchParams.get("before");let beforeAt:string|null=null,beforeId:string|null=null;
  if(cursor){const split=cursor.indexOf("~");if(split<1||cursor.length>120)return json({error:"Invalid Reels cursor."},400);beforeAt=cursor.slice(0,split);beforeId=cursor.slice(split+1);if(!beforeId||!/^\d{4}-\d{2}-\d{2} /.test(beforeAt))return json({error:"Invalid Reels cursor."},400);}
  const limit=Math.min(30,Math.max(1,Number(url.searchParams.get("limit"))||20));
@@ -21,6 +34,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to publish a Reel."},401);
+ await cleanupRemovedReels(env);
  if(!(await rateLimit(request,env,"create_reel",5)))return json({error:"You are publishing Reels too quickly. Try again later."},429);
  let form:FormData;try{form=await request.formData();}catch{return json({error:"Choose a video first."},400);}
  const file=form.get("media"),caption=String(form.get("caption")||"").trim(),audience=String(form.get("audience")||"public"),duration=Number(form.get("durationMs"));
