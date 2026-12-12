@@ -21,7 +21,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   const listing=await env.DB.prepare(`SELECT l.id FROM marketplace_listings l
    JOIN listing_media lm ON lm.listing_id=l.id
    WHERE l.id=? AND lm.object_key=? AND l.status='active'
-   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))`).bind(key.split("-")[1],key,user.id,user.id).first();
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))`).bind(marketplaceMatch![1],key,user.id,user.id).first();
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
