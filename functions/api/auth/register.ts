@@ -11,12 +11,16 @@ const ageOn = (birthday: string, now = new Date()): number => {
 };
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
+  let stage = "origin-check";
   try {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
+  stage = "rate-limit";
   if (!(await rateLimit(request, env, "register", 5))) return json({ error: "Too many attempts. Try again in 15 minutes." }, 429);
+  stage = "read-request";
   let body: { email?: string; password?: string; username?: string; displayName?: string; birthday?: string; termsAccepted?: boolean };
   try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
 
+  stage = "validate-input";
   const email = (body.email || "").trim().toLowerCase();
   const password = body.password || "";
   const username = (body.username || "").trim().toLowerCase();
@@ -31,21 +35,27 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   if (age < 13) return json({ error: "You must be at least 13 to use Circlo." }, 403);
   if (body.termsAccepted !== true) return json({ error: "You must agree to the Terms and Privacy Policy." }, 400);
 
+  stage = "check-username";
   const existingUsername = await env.DB.prepare("SELECT 1 AS found FROM profiles WHERE username=? COLLATE NOCASE LIMIT 1").bind(username).first<{found:number}>();
   if (existingUsername) return json({ error: "That username is already taken." }, 409);
+  stage = "prepare-account";
   const userId = crypto.randomUUID();
   const walletId = crypto.randomUUID();
   const sessionId = crypto.randomUUID();
   const sessionToken = randomToken(32);
+  stage = "hash-session";
   const sessionHash = await sha256(sessionToken);
+  stage = "hash-password";
   const passwordHash = await hashPassword(password);
   const sessionExpires = new Date(Date.now() + 30 * 86400000).toISOString();
   const tokenId = crypto.randomUUID();
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  stage = "hash-verification-code";
   const codeHash = await sha256(`${userId}:${tokenId}:${code}`);
   const tokenExpires = new Date(Date.now() + 15 * 60000).toISOString();
 
   try {
+    stage = "database-create-account";
     const currentTerms = await env.DB.prepare("SELECT version FROM policy_versions WHERE document_key='terms' ORDER BY version DESC LIMIT 1").first<{version:number}>();
   const currentPrivacy = await env.DB.prepare("SELECT version FROM policy_versions WHERE document_key='privacy' ORDER BY version DESC LIMIT 1").first<{version:number}>();
   const termsVersion = currentTerms?.version || 1;
@@ -62,6 +72,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       env.DB.prepare("INSERT INTO auth_tokens(id,user_id,purpose,token_hash,expires_at) VALUES(?,?,'email_verification',?,?)").bind(tokenId, userId, codeHash, tokenExpires),
       env.DB.prepare("INSERT INTO auth_email_delivery(id,user_id,purpose,status) VALUES(?,?,'email_verification','queued')").bind(crypto.randomUUID(), userId)
     ]);
+    stage = "send-verification-email";
     let emailSent = false;
     try {
       emailSent = await sendAuthEmail(env, email, "Your Circlo verification code",
@@ -71,6 +82,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     } catch {
       await env.DB.prepare("UPDATE auth_email_delivery SET status='failed',last_error='Cloudflare Email Sending is not configured or delivery failed' WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(userId).run();
     }
+    stage = "record-security-event";
     await recordSecurityEvent(request, env, userId, "account_registered");
     return json({
       ok: true,
@@ -89,7 +101,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     return json({ error: "Account creation failed. Please try again." }, 500);
   }
   } catch (error) {
-    console.error("Circlo registration request failed", error);
-    return json({ error: "Registration service is temporarily unavailable. Please try again." }, 500);
+    console.error("Circlo registration request failed at stage:", stage, error);
+    return json({ error: "Registration service is temporarily unavailable. Please try again.", reference: stage }, 500);
   }
 };
