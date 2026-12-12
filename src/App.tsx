@@ -83,7 +83,8 @@ function SponsoredCard({ad}:{ad:HouseAd}){
  const [registerName,setRegisterName]=useState("");
  const [registerPassword,setRegisterPassword]=useState("");
  const [registerBusy,setRegisterBusy]=useState(false);
- const [posts,setPosts]=useState<Post[]>([]);\n const [sponsoredAds,setSponsoredAds]=useState<HouseAd[]>([]);
+ const [posts,setPosts]=useState<Post[]>([]);
+ const [sponsoredAds,setSponsoredAds]=useState<HouseAd[]>([]);
  const [draft,setDraft]=useState("");
  const [visibility,setVisibility]=useState("public");
  const [loading,setLoading]=useState(false);
@@ -161,7 +162,8 @@ function SponsoredCard({ad}:{ad:HouseAd}){
   catch(e){setError(e instanceof Error?e.message:"Could not load your feed.");}
   finally{setLoading(false);}
  },[]);
- const loadSponsoredAds=useCallback(async()=>{try{const data=await api<{ads:HouseAd[]}>("/api/ads/delivery?placement=home_feed");setSponsoredAds(data.ads||[]);}catch{setSponsoredAds([]);}},[]);\n const loadFriends=useCallback(async()=>{
+ const loadSponsoredAds=useCallback(async()=>{try{const data=await api<{ads:HouseAd[]}>("/api/ads/delivery?placement=home_feed");setSponsoredAds(data.ads||[]);}catch{setSponsoredAds([]);}},[]);
+ const loadFriends=useCallback(async()=>{
   try{const data=await api<{incoming:FriendRow[];outgoing:FriendRow[];friends:FriendRow[]}>("/api/friends/requests");setIncoming(data.incoming||[]);setOutgoing(data.outgoing||[]);setFriends(data.friends||[]);}
   catch(e){setError(e instanceof Error?e.message:"Could not load friends.");}
  },[]);
