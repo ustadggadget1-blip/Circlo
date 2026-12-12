@@ -1,4 +1,4 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
 interface Context extends PagesContext { params:{id:string}; }
 async function canManage(env:PagesContext["env"],groupId:string,userId:string){
  const row=await env.DB.prepare("SELECT role FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(groupId,userId).first<{role:string}>();
