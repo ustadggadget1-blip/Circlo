@@ -32,7 +32,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     headers: { Authorization: `Bearer ${env.FLW_SECRET_KEY}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       tx_ref: txRef,
-      amount,
+      amount: Number(amount),
       currency: "USD",
       redirect_url: `${origin}/ads-manager?payment=flutterwave`,
       customer: { email: user.email, name: user.display_name || user.username },
