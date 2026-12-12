@@ -18,7 +18,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(!(await rateLimit(request,env,"create_listing",10)))return json({error:"Too many listings created. Try again later."},429);
  let body:{title?:string;description?:string;priceMinor?:number;currency?:string;category?:string;condition?:string;location?:string};
  try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
- const title=(body.title||"").trim(),description=(body.description||"").trim(),currency=(body.currency||"NGN").trim().toUpperCase();
+ if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
+ const title=typeof body.title==="string"?body.title.trim():"",description=typeof body.description==="string"?body.description.trim():"",currency=typeof body.currency==="string"?body.currency.trim().toUpperCase():"NGN";
  const price=body.priceMinor;
  if(title.length<3||title.length>120)return json({error:"Listing titles must contain 3–120 characters."},400);
  if(description.length>3000)return json({error:"Description is too long."},400);
@@ -26,7 +27,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(!/^[A-Z]{3}$/.test(currency))return json({error:"Enter a valid three-letter currency code."},400);
  const id=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO marketplace_listings(id,seller_id,title,description,price_minor,currency,category,condition,location_label) VALUES(?,?,?,?,?,?,?,?,?)")
- .bind(id,user.id,title,description,Number(price),currency,(body.category||"").trim().slice(0,60)||null,(body.condition||"").trim().slice(0,30)||null,(body.location||"").trim().slice(0,100)||null).run();
+ .bind(id,user.id,title,description,Number(price),currency,(typeof body.category==="string"?body.category.trim():"").slice(0,60)||null,(typeof body.condition==="string"?body.condition.trim():"").slice(0,30)||null,(typeof body.location==="string"?body.location.trim():"").slice(0,100)||null).run();
  const listing=await env.DB.prepare("SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.created_at,p.username AS seller_username,p.display_name AS seller_name FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id WHERE l.id=?").bind(id).first();
  return json({listing},201);
 };
