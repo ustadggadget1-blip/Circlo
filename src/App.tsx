@@ -34,7 +34,8 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  if(!raw||typeof data!=="object"||data===null) throw new Error("The server returned an invalid response. Please try again.");
  return data as T;
 }
-function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}\nfunction formatMoney(minor:number,currency:string){const code=currency==="NGN"?"NGN":"USD";return new Intl.NumberFormat(code==="NGN"?"en-NG":"en-US",{style:"currency",currency:code,maximumFractionDigits:2}).format((minor||0)/100);}
+function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
+function formatMoney(minor:number,currency:string){const code=currency==="NGN"?"NGN":"USD";return new Intl.NumberFormat(code==="NGN"?"en-NG":"en-US",{style:"currency",currency:code,maximumFractionDigits:2}).format((minor||0)/100);}
 
 function SponsoredCard({ad,placement}:{ad:HouseAd;placement:"home_feed"|"groups"|"marketplace"}){
  const card=useRef<HTMLElement|null>(null);const sent=useRef(false);
