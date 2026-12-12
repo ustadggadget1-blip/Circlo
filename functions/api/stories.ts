@@ -3,13 +3,13 @@ const TYPES:Record<string,{ext:string;kind:"image"|"video"}>={"image/jpeg":{ext:
 const cleanupExpiredStories=async(env:PagesContext["env"]):Promise<void>=>{
  // Opportunistic, bounded cleanup keeps expired uploads from accumulating without
  // requiring an unsupported Pages Functions cron handler.
- const expired=await env.DB.prepare("SELECT id,object_key FROM stories WHERE status='active' AND datetime(expires_at)<=CURRENT_TIMESTAMP ORDER BY expires_at ASC LIMIT 20").all<{id:string;object_key:string}>();
+ const expired=await env.DB.prepare("SELECT id,object_key FROM stories WHERE status='removed' OR (status='active' AND datetime(expires_at)<=CURRENT_TIMESTAMP) ORDER BY expires_at ASC LIMIT 20").all<{id:string;object_key:string}>();
  for(const story of expired.results||[]){
   try{
    await env.MEDIA.delete(story.object_key);
-   await env.DB.prepare("UPDATE stories SET status='removed' WHERE id=? AND object_key=? AND status='active' AND datetime(expires_at)<=CURRENT_TIMESTAMP").bind(story.id,story.object_key).run();
+   await env.DB.prepare("DELETE FROM stories WHERE id=? AND object_key=? AND (status='removed' OR (status='active' AND datetime(expires_at)<=CURRENT_TIMESTAMP))").bind(story.id,story.object_key).run();
   }catch{
-   // Leave the row eligible for a later retry; expired Stories are excluded from feeds.
+   // Keep the row eligible for another cleanup attempt if object deletion fails.
   }
  }
 };
