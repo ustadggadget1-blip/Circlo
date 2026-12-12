@@ -388,3 +388,11 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-invite-panel h3{margin:0;color:var(--navy);font-size:14px}
 .group-invite-panel .group-invite-row{padding:8px 2px}
 .group-invite-panel .group-wizard-actions{margin-top:6px}
+
+
+.group-manage-panel{display:grid;gap:10px}
+.group-manage-panel .section-heading{margin-bottom:2px}
+.group-manage-panel label{display:grid;gap:5px;color:var(--navy);font-size:12px;font-weight:650}
+.group-manage-panel input,.group-manage-panel textarea,.group-manage-panel select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;color:var(--navy);font:inherit;font-size:13px}
+.group-manage-panel textarea{min-height:76px;resize:vertical}
+.group-manage-panel .group-wizard-actions{margin-top:4px}
