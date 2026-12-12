@@ -201,5 +201,5 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
   `).bind(adId,user.id,isClick?0:1,isClick?1:0,isClick?0:1)
  ]);
  const recorded=!!batch[0]?.meta?.changes;
- return json({ok:true,recorded,billedMinor:recorded?charge:0});
+ return json({ok:true,recorded,billedMinor:recorded?Number((await env.DB.prepare('SELECT billed_minor FROM ad_events WHERE id=?').bind(eventId).first<any>())?.billed_minor||0):0});
 };
