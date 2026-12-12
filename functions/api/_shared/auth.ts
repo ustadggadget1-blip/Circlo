@@ -14,7 +14,7 @@ export interface R2Bucket {
  get(key:string):Promise<R2ObjectBody|null>;
  delete(key:string):Promise<void>;
 }
-export interface Env { DB: D1Database; MEDIA: R2Bucket; CLOUDFLARE_EMAIL_API_TOKEN?: string; CLOUDFLARE_ACCOUNT_ID?: string; EMAIL_FROM?: string; }
+export interface Env { DB: D1Database; MEDIA: R2Bucket; CLOUDFLARE_EMAIL_API_TOKEN?: string; CLOUDFLARE_ACCOUNT_ID?: string; EMAIL_FROM?: string; FLW_SECRET_KEY?: string; FLW_SECRET_HASH?: string; }
 export interface PagesContext { request: Request; env: Env; }
 
 const COOKIE = "__Host-circlo_session";
