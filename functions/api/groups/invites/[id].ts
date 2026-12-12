@@ -5,9 +5,11 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to respond to this invitation."},401);
  let body:{action?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  if(!["accept","decline"].includes(body.action||""))return json({error:"Choose accept or decline."},400);
- const invite=await env.DB.prepare("SELECT i.id,i.group_id,g.status AS group_status FROM group_invites i JOIN groups g ON g.id=i.group_id WHERE i.id=? AND i.invitee_id=? AND i.status='pending'").bind(params.id,user.id).first<{id:string;group_id:string;group_status:string}>();
+ const invite=await env.DB.prepare("SELECT i.id,i.group_id,i.inviter_id,g.status AS group_status FROM group_invites i JOIN groups g ON g.id=i.group_id WHERE i.id=? AND i.invitee_id=? AND i.status='pending'").bind(params.id,user.id).first<{id:string;group_id:string;inviter_id:string;group_status:string}>();
  if(!invite||invite.group_status!=="active")return json({error:"This invitation is no longer available."},404);
  if(body.action==="accept"){
+  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,invite.inviter_id,invite.inviter_id,user.id).first();
+  if(blocked)return json({error:"This invitation is no longer available."},404);
   const existing=await env.DB.prepare("SELECT status FROM group_members WHERE group_id=? AND user_id=?").bind(invite.group_id,user.id).first<{status:string}>();
   if(existing?.status==="banned")return json({error:"You cannot join this group."},403);
   await env.DB.batch([
