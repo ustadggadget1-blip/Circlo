@@ -122,17 +122,22 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
   FROM ads a
   LEFT JOIN house_ad_settings s ON s.ad_id=a.id AND a.is_house_ad=1
   LEFT JOIN ad_campaigns c ON c.id=a.campaign_id AND a.is_house_ad=0
+  LEFT JOIN profiles campaign_owner ON campaign_owner.user_id=c.owner_id
+  LEFT JOIN reach_policies rp ON rp.account_type=campaign_owner.account_type
   LEFT JOIN ad_pricing_settings p ON p.currency=c.currency AND p.active=1
   WHERE a.id=? AND a.status='active'
    AND (a.is_house_ad=1 OR (c.status='active' AND c.currency='COIN'
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND instr(c.placements_json,'"'||?||'"')>0
+    AND (rp.max_campaign_budget_minor IS NULL OR c.budget_minor<=rp.max_campaign_budget_minor)
+    AND (rp.max_audience IS NULL OR c.estimated_reach IS NULL OR c.estimated_reach<=rp.max_audience)
+    AND NOT EXISTS(SELECT 1 FROM ad_dismissals x WHERE x.ad_id=a.id AND x.user_id=?)
     AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=?))))
    AND (a.is_house_ad=0 OR (instr(s.placements_json,'"'||?||'"')>0
     AND (s.start_at IS NULL OR datetime(s.start_at)<=datetime('now'))
     AND (s.end_at IS NULL OR datetime(s.end_at)>datetime('now'))))
- `).bind(adId,placement,user.id,user.id,placement).first<any>();
+ `).bind(adId,placement,user.id,user.id,user.id,placement).first<any>();
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(ad.is_house_ad){
   if(eventType==="click"){
