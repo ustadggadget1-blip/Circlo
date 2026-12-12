@@ -96,8 +96,10 @@ function App(){
  const [notice,setNotice]=useState("");
  const [termsUpdateNotice,setTermsUpdateNotice]=useState<{document:string;version:number;title:string}|null>(null);
  const [search,setSearch]=useState("");
- const [searchResults,setSearchResults]=useState<User[]>([]);\n const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{return JSON.parse(window.localStorage.getItem("circlo.search.recents")||"[]").slice(0,8);}catch{return [];}});
- const [incoming,setIncoming]=useState<FriendRow[]>([]);\n const [friendSuggestions,setFriendSuggestions]=useState<FriendRow[]>([]);
+ const [searchResults,setSearchResults]=useState<User[]>([]);
+ const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{return JSON.parse(window.localStorage.getItem("circlo.search.recents")||"[]").slice(0,8);}catch{return [];}});
+ const [incoming,setIncoming]=useState<FriendRow[]>([]);
+ const [friendSuggestions,setFriendSuggestions]=useState<FriendRow[]>([]);
  const [outgoing,setOutgoing]=useState<FriendRow[]>([]);
  const [friends,setFriends]=useState<FriendRow[]>([]);
  const [groups,setGroups]=useState<Group[]>([]); const [groupInvites,setGroupInvites]=useState<GroupInvite[]>([]); const [groupFilter,setGroupFilter]=useState("For you"); const [groupSearch,setGroupSearch]=useState(""); const [selectedGroup,setSelectedGroup]=useState<Group|null>(null); const [groupMembers,setGroupMembers]=useState<GroupMember[]>([]); const [groupRequests,setGroupRequests]=useState<GroupJoinRequest[]>([]); const [groupPosts,setGroupPosts]=useState<GroupPost[]>([]); const [groupPostDraft,setGroupPostDraft]=useState(""); const [expandedGroupPost,setExpandedGroupPost]=useState<string|null>(null); const [groupComments,setGroupComments]=useState<Record<string,GroupComment[]>>({}); const [groupCommentDraft,setGroupCommentDraft]=useState(""); const [groupCommentBusy,setGroupCommentBusy]=useState(false); const [editingGroupComment,setEditingGroupComment]=useState<string|null>(null); const [editingGroupCommentDraft,setEditingGroupCommentDraft]=useState(""); const [groupCommentActionBusy,setGroupCommentActionBusy]=useState(false); const [editingGroupPost,setEditingGroupPost]=useState<string|null>(null); const [editingGroupPostDraft,setEditingGroupPostDraft]=useState(""); const [groupPostActionBusy,setGroupPostActionBusy]=useState(false); const [groupPosting,setGroupPosting]=useState(false); const [groupTab,setGroupTab]=useState("Discussion"); const [groupDetailLoading,setGroupDetailLoading]=useState(false);
