@@ -19,12 +19,12 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  let body:{title?:string;description?:string;priceMinor?:number;currency?:string;category?:string;condition?:string;location?:string};
  try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
- const title=typeof body.title==="string"?body.title.trim():"",description=typeof body.description==="string"?body.description.trim():"",currency=typeof body.currency==="string"?body.currency.trim().toUpperCase():"NGN";
+ const title=typeof body.title==="string"?body.title.trim():"",description=typeof body.description==="string"?body.description.trim():"",currency=typeof body.currency==="string"?body.currency.trim().toUpperCase():"USD";
  const price=body.priceMinor;
  if(title.length<3||title.length>120)return json({error:"Listing titles must contain 3–120 characters."},400);
  if(description.length>3000)return json({error:"Description is too long."},400);
  if(!Number.isSafeInteger(price)||Number(price)<0||Number(price)>100000000000)return json({error:"Enter a valid price in minor currency units."},400);
- if(!/^[A-Z]{3}$/.test(currency))return json({error:"Enter a valid three-letter currency code."},400);
+ if(currency!=="USD")return json({error:"Circlo Marketplace prices must be in US dollars (USD)."},400);
  const id=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO marketplace_listings(id,seller_id,title,description,price_minor,currency,category,condition,location_label) VALUES(?,?,?,?,?,?,?,?,?)")
  .bind(id,user.id,title,description,Number(price),currency,(typeof body.category==="string"?body.category.trim():"").slice(0,60)||null,(typeof body.condition==="string"?body.condition.trim():"").slice(0,30)||null,(typeof body.location==="string"?body.location.trim():"").slice(0,100)||null).run();
