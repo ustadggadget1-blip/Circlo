@@ -136,13 +136,20 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(ad.is_house_ad){
   if(eventType==="click"){
-   const result=await env.DB.prepare(`
-    INSERT OR IGNORE INTO ad_events(id,ad_id,user_id,event_type,valid,request_key,placement)
-    SELECT ?,?,?,'click',1,?,? WHERE EXISTS(
-     SELECT 1 FROM ad_events WHERE ad_id=? AND user_id=? AND event_type='impression' AND valid=1)
-     AND NOT EXISTS(SELECT 1 FROM ad_events WHERE user_id=? AND request_key=?)
-   `).bind(crypto.randomUUID(),adId,user.id,requestKey,placement,adId,user.id,user.id,requestKey).run();
-   return json({ok:true,recorded:!!result.meta?.changes});
+   const result=await env.DB.batch([
+    env.DB.prepare(`
+     INSERT OR IGNORE INTO ad_events(id,ad_id,user_id,event_type,valid,request_key,placement)
+     SELECT ?,?,?,'click',1,?,? WHERE EXISTS(
+      SELECT 1 FROM ad_events WHERE ad_id=? AND user_id=? AND event_type='impression' AND valid=1)
+      AND NOT EXISTS(SELECT 1 FROM ad_events WHERE user_id=? AND request_key=?)
+    `).bind(crypto.randomUUID(),adId,user.id,requestKey,placement,adId,user.id,user.id,requestKey),
+    env.DB.prepare(`
+     INSERT INTO ad_delivery_daily(ad_id,user_id,delivery_date,clicks)
+     SELECT ?,?,date('now'),1 WHERE changes()>0
+     ON CONFLICT(ad_id,user_id,delivery_date) DO UPDATE SET clicks=clicks+1
+    `).bind(adId,user.id)
+   ]);
+   return json({ok:true,recorded:!!result[0]?.meta?.changes});
   }
   const result=await env.DB.batch([
    env.DB.prepare(`
