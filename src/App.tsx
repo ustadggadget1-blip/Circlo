@@ -231,13 +231,14 @@ function App(){
   if(openComments===postId){setOpenComments(null);return;}
   setOpenComments(postId);
   if(comments[postId])return;
-  try{const data=await api<{comments:any[]}>("/api/posts/"+encodeURIComponent(postId)+"/comments");setComments(current=>({...current,[postId]:data.comments||[]}));}
-  catch(e){setError(e instanceof Error?e.message:"Could not load comments.");}
+  const session=accountSession.current;
+  try{const data=await api<{comments:any[]}>("/api/posts/"+encodeURIComponent(postId)+"/comments");if(session===accountSession.current)setComments(current=>({...current,[postId]:data.comments||[]}));}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load comments.");}
  }
  async function addComment(postId:string){
-  const text=(commentDrafts[postId]||"").trim();if(!text)return;
-  try{const data=await api<{comment:any}>("/api/posts/"+encodeURIComponent(postId)+"/comments",{method:"POST",body:JSON.stringify({text})});setComments(current=>({...current,[postId]:[...(current[postId]||[]),data.comment]}));setCommentDrafts(current=>({...current,[postId]:""}));setPosts(current=>current.map(p=>p.id===postId?{...p,comment_count:p.comment_count+1}:p));}
-  catch(e){setError(e instanceof Error?e.message:"Comment could not be added.");}
+  const text=(commentDrafts[postId]||"").trim(),session=accountSession.current;if(!text)return;
+  try{const data=await api<{comment:any}>("/api/posts/"+encodeURIComponent(postId)+"/comments",{method:"POST",body:JSON.stringify({text})});if(session!==accountSession.current)return;setComments(current=>({...current,[postId]:[...(current[postId]||[]),data.comment]}));setCommentDrafts(current=>({...current,[postId]:""}));setPosts(current=>current.map(p=>p.id===postId?{...p,comment_count:p.comment_count+1}:p));}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Comment could not be added.");}
  }
  async function sendRequest(userId:string){
   setBusyIds(current=>[...current,userId]);setError("");setNotice("");
