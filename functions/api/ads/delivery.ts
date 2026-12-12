@@ -132,7 +132,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
    AND (a.is_house_ad=0 OR (instr(s.placements_json,'"'||?||'"')>0
     AND (s.start_at IS NULL OR datetime(s.start_at)<=datetime('now'))
     AND (s.end_at IS NULL OR datetime(s.end_at)>datetime('now'))))
- ).bind(adId,placement,user.id,user.id,placement).first<any>();
+ `).bind(adId,placement,user.id,user.id,placement).first<any>();
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(ad.is_house_ad){
   if(eventType==="click"){
