@@ -19,13 +19,17 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const head=new Uint8Array(bytes.slice(0,12));
  const valid=type==="image/jpeg"?head[0]===0xff&&head[1]===0xd8&&head[2]===0xff:type==="image/png"?head[0]===0x89&&head[1]===0x50&&head[2]===0x4e&&head[3]===0x47:head[0]===0x52&&head[1]===0x49&&head[2]===0x46&&head[3]===0x46&&head[8]===0x57&&head[9]===0x45&&head[10]===0x42&&head[11]===0x50;
  if(!valid)return json({error:"The uploaded file does not match its image type."},415);
- const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM listing_media WHERE listing_id=?").bind(params.id).first<{count:number}>();
- if((count?.count||0)>=8)return json({error:"A listing can have up to 8 photos."},400);
  const key="marketplace-"+params.id+"-"+crypto.randomUUID()+"."+ext;
  await env.MEDIA.put(key,bytes.buffer,{httpMetadata:{contentType:type},customMetadata:{listingId:params.id,ownerId:user.id}});
  const mediaId=crypto.randomUUID();
- try{await env.DB.prepare("INSERT INTO listing_media(id,listing_id,object_key,sort_order) VALUES(?,?,?,?)").bind(mediaId,params.id,key,count?.count||0).run();}
- catch(e){await env.MEDIA.delete(key);throw e;}
+ try{
+  const inserted=await env.DB.prepare(`INSERT INTO listing_media(id,listing_id,object_key,sort_order)
+   SELECT ?,l.id,?,(SELECT COUNT(*) FROM listing_media WHERE listing_id=l.id)
+   FROM marketplace_listings l
+   WHERE l.id=? AND l.seller_id=? AND l.status='active'
+   AND (SELECT COUNT(*) FROM listing_media WHERE listing_id=l.id)<8`).bind(mediaId,key,params.id,user.id).run();
+  if(!inserted.meta?.changes){await env.MEDIA.delete(key);return json({error:"The listing is no longer available or already has 8 photos."},409);}
+ }catch(e){await env.MEDIA.delete(key);throw e;}
  return json({media:{id:mediaId,object_key:key,url:"/api/media/"+encodeURIComponent(key)}},201);
 };
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
