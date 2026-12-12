@@ -241,16 +241,18 @@ function App(){
   catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Comment could not be added.");}
  }
  async function sendRequest(userId:string){
+  const session=accountSession.current;
   setBusyIds(current=>[...current,userId]);setError("");setNotice("");
-  try{await api("/api/friends/requests",{method:"POST",body:JSON.stringify({userId})});setFriendSuggestions(current=>current.filter(row=>row.user_id!==userId));setNotice("Friend request sent.");if(active==="Friends")void loadFriends();}
-  catch(e){setError(e instanceof Error?e.message:"Friend request failed.");}
-  finally{setBusyIds(current=>current.filter(x=>x!==userId));}
+  try{await api("/api/friends/requests",{method:"POST",body:JSON.stringify({userId})});if(session!==accountSession.current)return;setFriendSuggestions(current=>current.filter(row=>row.user_id!==userId));setNotice("Friend request sent.");if(active==="Friends")void loadFriends();}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Friend request failed.");}
+  finally{if(session===accountSession.current)setBusyIds(current=>current.filter(x=>x!==userId));}
  }
  async function updateRequest(row:FriendRow,action:"accept"|"decline"|"cancel"){
+  const session=accountSession.current;
   setBusyIds(current=>[...current,row.id]);
-  try{await api("/api/friends/requests/"+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({action})});await loadFriends();setNotice(action==="accept"?"Friend request accepted.":"Request updated.");}
-  catch(e){setError(e instanceof Error?e.message:"Could not update request.");}
-  finally{setBusyIds(current=>current.filter(x=>x!==row.id));}
+  try{await api("/api/friends/requests/"+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({action})});if(session!==accountSession.current)return;await loadFriends();if(session===accountSession.current)setNotice(action==="accept"?"Friend request accepted.":"Request updated.");}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not update request.");}
+  finally{if(session===accountSession.current)setBusyIds(current=>current.filter(x=>x!==row.id));}
  }
  async function createGroup(event:FormEvent){event.preventDefault();if(!groupName.trim()||creatingSpace)return;setCreatingSpace(true);try{const data=await api<{group:Group;inviteCount:number}>("/api/groups",{method:"POST",body:JSON.stringify({name:groupName,description:groupDescription,privacy:groupPrivacy,topic:groupTopic,location:groupLocation,tags:groupTags.split(",").map(x=>x.trim()).filter(Boolean),rules:groupRules.split("\n").map(x=>x.trim()).filter(Boolean),inviteUserIds:groupInviteIds})});setGroups(current=>[data.group,...current]);let coverMessage="";if(groupCoverFile){try{const form=new FormData();form.append("file",groupCoverFile);const response=await fetch("/api/groups/"+encodeURIComponent(data.group.id)+"/cover",{method:"POST",credentials:"same-origin",body:form});const result=await response.json();if(!response.ok)throw new Error(result.error||"Cover upload failed.");setGroups(current=>current.map(group=>group.id===data.group.id?{...group,cover_key:result.cover_key}:group));}catch(e){coverMessage=e instanceof Error?" The group was created, but its cover photo could not be uploaded: "+e.message:" The group was created, but its cover photo could not be uploaded.";}}setGroupName("");setGroupDescription("");setGroupTopic("");setGroupLocation("");setGroupTags("");setGroupRules("");setGroupInviteIds([]);setGroupCoverFile(null);setGroupWizardOpen(false);setGroupWizardStep(1);setNotice("Your group has been created."+ (data.inviteCount?` ${data.inviteCount} friend invitation(s) sent.`:"")+coverMessage);}catch(e){setError(e instanceof Error?e.message:"Group could not be created.");}finally{setCreatingSpace(false);}}
  async function updateGroupInvite(invite:GroupInvite,action:"accept"|"decline"){if(busyIds.includes(invite.id))return;setBusyIds(current=>[...current,invite.id]);try{await api("/api/groups/invites/"+encodeURIComponent(invite.id),{method:"PATCH",body:JSON.stringify({action})});setGroupInvites(current=>current.filter(row=>row.id!==invite.id));if(action==="accept")await loadGroups();setNotice(action==="accept"?"You joined the group.":"Invitation declined.");}catch(e){setError(e instanceof Error?e.message:"Could not respond to this invitation.");}finally{setBusyIds(current=>current.filter(x=>x!==invite.id));}}
