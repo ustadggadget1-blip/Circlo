@@ -11,6 +11,7 @@ const ageOn = (birthday: string, now = new Date()): number => {
 };
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
+  try {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   if (!(await rateLimit(request, env, "register", 5))) return json({ error: "Too many attempts. Try again in 15 minutes." }, 429);
   let body: { email?: string; password?: string; username?: string; displayName?: string; birthday?: string; termsAccepted?: boolean };
@@ -86,5 +87,9 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       return json({ error: "Account could not be created. If you already have an account, try signing in instead." }, 409);
     }
     return json({ error: "Account creation failed. Please try again." }, 500);
+  }
+  } catch (error) {
+    console.error("Circlo registration request failed", error);
+    return json({ error: "Registration service is temporarily unavailable. Please try again." }, 500);
   }
 };
