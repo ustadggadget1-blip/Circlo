@@ -67,7 +67,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       env.DB.prepare("INSERT INTO profiles(user_id,username,display_name,birthday,terms_accepted_at,accepted_terms_version,accepted_privacy_version) VALUES(?,?,?,?,CURRENT_TIMESTAMP,?,?)").bind(userId, username, displayName, birthday, termsVersion, privacyVersion),
       env.DB.prepare("INSERT INTO policy_acceptances(id,user_id,document_key,version,ip_address,user_agent) VALUES(?,?,'terms',?,?,?)").bind(crypto.randomUUID(),userId,termsVersion,acceptedIp,acceptedAgent),
       env.DB.prepare("INSERT INTO policy_acceptances(id,user_id,document_key,version,ip_address,user_agent) VALUES(?,?,'privacy',?,?,?)").bind(crypto.randomUUID(),userId,privacyVersion,acceptedIp,acceptedAgent),
-      env.DB.prepare("INSERT INTO wallets(id,user_id,currency,balance_minor) VALUES(?,?,'COIN',0)").bind(walletId, userId),
+      env.DB.prepare("INSERT INTO wallets(id,user_id,currency,balance_minor) VALUES(?,?,'USD',0)").bind(walletId, userId),
       env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(sessionId, userId, sessionHash, sessionExpires),
       env.DB.prepare("INSERT INTO auth_tokens(id,user_id,purpose,token_hash,expires_at) VALUES(?,?,'email_verification',?,?)").bind(tokenId, userId, codeHash, tokenExpires),
       env.DB.prepare("INSERT INTO auth_email_delivery(id,user_id,purpose,status) VALUES(?,?,'email_verification','queued')").bind(crypto.randomUUID(), userId)
