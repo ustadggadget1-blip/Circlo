@@ -289,7 +289,7 @@ function App(){
     }
     if(uploadErrors.length)photoWarning=` ${uploadErrors.length} photo(s) could not be uploaded: ${uploadErrors.join(" ")}`;
    }
-   setListings(current=>[created,...current]);setListingTitle("");setListingDescription("");setListingPrice("");setListingCategory("");setListingLocation("");setListingPhotos([]);setNotice(photoWarning?"Listing published, but its photo was not uploaded: "+photoWarning:"Your listing is now published.");
+   setListings(current=>[created,...current]);setListingTitle("");setListingDescription("");setListingPrice("");setListingCategory("");setListingLocation("");setListingPhotos([]);setListingComposerOpen(false);setNotice(photoWarning?"Listing published, but its photo was not uploaded: "+photoWarning:"Your listing is now published.");
   }
   catch(e){setError(e instanceof Error?e.message:"Listing could not be published.");}
   finally{setCreatingListing(false);}
