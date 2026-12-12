@@ -18,11 +18,12 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
  if(!existing)return json({error:"Listing not found."},404);
  let body:{title?:string;description?:string;priceMinor?:number;category?:string;condition?:string;location?:string};
  try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
- const title=(body.title||"").trim(),description=(body.description||"").trim();
+ if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
+ const title=typeof body.title==="string"?body.title.trim():"",description=typeof body.description==="string"?body.description.trim():"";
  if(title.length<3||title.length>120||description.length>3000)return json({error:"Check the listing title and description."},400);
- if(!Number.isSafeInteger(body.priceMinor)||Number(body.priceMinor)<0)return json({error:"Enter a valid price."},400);
+ if(!Number.isSafeInteger(body.priceMinor)||Number(body.priceMinor)<0||Number(body.priceMinor)>100000000000)return json({error:"Enter a valid price."},400);
  await env.DB.prepare("UPDATE marketplace_listings SET title=?,description=?,price_minor=?,category=?,condition=?,location_label=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=?")
- .bind(title,description,Number(body.priceMinor),(body.category||"").trim().slice(0,60)||null,(body.condition||"").trim().slice(0,30)||null,(body.location||"").trim().slice(0,100)||null,params.id,user.id).run();
+ .bind(title,description,Number(body.priceMinor),(typeof body.category==="string"?body.category.trim():"").slice(0,60)||null,(typeof body.condition==="string"?body.condition.trim():"").slice(0,30)||null,(typeof body.location==="string"?body.location.trim():"").slice(0,100)||null,params.id,user.id).run();
  const listing=await env.DB.prepare("SELECT id,seller_id,title,description,price_minor,currency,category,condition,location_label,updated_at FROM marketplace_listings WHERE id=?").bind(params.id).first();
  return json({listing});
 };
