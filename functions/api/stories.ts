@@ -18,7 +18,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view Stories."},401);
  await cleanupExpiredStories(env);
  const rows=await env.DB.prepare(`SELECT s.id,s.owner_id,s.caption,s.audience,s.object_key,'/api/media/'||s.object_key AS media_url,s.mime_type,s.byte_size,s.created_at,s.expires_at,p.username,p.display_name,p.avatar_key,
- (SELECT COUNT(*) FROM story_views v WHERE v.story_id=s.id) AS view_count,
+ (SELECT COUNT(*) FROM story_views v WHERE v.story_id=s.id AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=s.owner_id AND b.blocked_id=v.viewer_id) OR (b.blocker_id=v.viewer_id AND b.blocked_id=s.owner_id))) AS view_count,
  EXISTS(SELECT 1 FROM story_views v WHERE v.story_id=s.id AND v.viewer_id=?) AS viewed
  FROM stories s JOIN profiles p ON p.user_id=s.owner_id
  WHERE s.status='active' AND datetime(s.expires_at)>CURRENT_TIMESTAMP
