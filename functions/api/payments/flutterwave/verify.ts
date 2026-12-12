@@ -3,7 +3,8 @@ import { creditVerifiedWalletTopup } from "../../_shared/flutterwave";
 
 export const onRequestGet = async ({ request, env }: PagesContext): Promise<Response> => {
   const user = await getAuthUser(request, env);
-  if (!user) return json({ error: "Sign in to verify this payment." }, 401);\n  if (!(await rateLimit(request, env, "wallet_topup_verify", 20))) return json({ error: "Too many payment verification attempts. Try again shortly." }, 429);
+  if (!user) return json({ error: "Sign in to verify this payment." }, 401);
+  if (!(await rateLimit(request, env, "wallet_topup_verify", 20))) return json({ error: "Too many payment verification attempts. Try again shortly." }, 429);
   const url = new URL(request.url);
   const transactionId = url.searchParams.get("transaction_id") || "";
   const txRef = url.searchParams.get("tx_ref") || "";
