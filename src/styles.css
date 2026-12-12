@@ -416,3 +416,8 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .group-comment-form button{border:0;border-radius:20px;padding:0 14px;background:var(--primary,#1877f2);color:white;font-weight:600}
 .group-comment-form button:disabled{opacity:.55}
 @media(max-width:480px){.group-comment-form{gap:6px}.group-comment-form button{padding:0 11px}}
+
+
+.group-reaction-button{border:0;background:transparent;color:var(--muted,#65676b);font:inherit;font-weight:600;cursor:pointer;padding:5px 8px;border-radius:8px}
+.group-reaction-button.is-reacted{color:var(--primary,#1877f2);background:#e7f3ff}
+.group-reaction-button:focus-visible,.group-comment-toggle:focus-visible{outline:2px solid var(--primary,#1877f2);outline-offset:2px}
