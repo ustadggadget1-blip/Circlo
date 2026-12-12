@@ -4,7 +4,7 @@ const validFile=(bytes:Uint8Array,type:string):boolean=>type==="video/mp4"?bytes
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view Reels."},401);
  const url=new URL(request.url),cursor=url.searchParams.get("before");let beforeAt:string|null=null,beforeId:string|null=null;
- if(cursor){const split=cursor.indexOf("~");if(split<1||cursor.length>120)return json({error:"Invalid Reels cursor."},400);beforeAt=cursor.slice(0,split);beforeId=cursor.slice(split+1);if(!beforeId||!/^\\d{4}-\\d{2}-\\d{2} /.test(beforeAt))return json({error:"Invalid Reels cursor."},400);}
+ if(cursor){const split=cursor.indexOf("~");if(split<1||cursor.length>120)return json({error:"Invalid Reels cursor."},400);beforeAt=cursor.slice(0,split);beforeId=cursor.slice(split+1);if(!beforeId||!/^\d{4}-\d{2}-\d{2} /.test(beforeAt))return json({error:"Invalid Reels cursor."},400);}
  const limit=Math.min(30,Math.max(1,Number(url.searchParams.get("limit"))||20));
  const rows=await env.DB.prepare(`SELECT r.id,r.creator_id,r.caption,r.audience,r.object_key,r.mime_type,r.byte_size,r.duration_ms,r.created_at,p.username,p.display_name,p.avatar_key,
  (SELECT COUNT(*) FROM reel_views v WHERE v.reel_id=r.id) AS view_count,
