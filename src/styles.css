@@ -247,3 +247,18 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .mobile-menu-panel{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
 @media(min-width:651px){.top-tabs{display:none}}
+
+
+/* Full-page Menu and consistent shortcut icons. */
+.menu-page{width:100%;min-height:calc(100dvh - 104px);padding:14px 16px 24px;background:var(--page)}
+.menu-page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:12px}
+.menu-page-header h1{margin:0;color:var(--navy);font-size:24px;font-weight:800}
+.menu-page-header>div{display:flex;gap:8px}
+.menu-page .menu-profile-row{padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.menu-page>h3{margin:20px 0 10px;color:var(--navy);font-size:17px}
+.menu-page .menu-shortcuts{gap:10px;margin:0 0 16px}
+.menu-page .menu-shortcuts button{min-height:68px;background:var(--card)}
+.menu-page .menu-shortcuts button svg{width:24px;height:24px;flex:0 0 24px;color:var(--teal);stroke-width:2}
+.menu-page .menu-collapse-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 12px;border:0;border-bottom:1px solid var(--line);background:var(--card);color:var(--navy);font-size:15px;font-weight:650;text-align:left}
+.menu-page .menu-logout{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:18px;border:0;border-radius:10px;background:var(--card);color:var(--danger);font-weight:750}
+@media(min-width:651px){.menu-page{max-width:720px;margin:0 auto;border-radius:12px}}
