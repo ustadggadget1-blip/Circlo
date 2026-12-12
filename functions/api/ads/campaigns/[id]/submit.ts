@@ -18,6 +18,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!pricing)return json({error:"Advertising is not open yet. USD pricing has not been configured by Circlo."},409);
  if(campaign.currency!=="USD"||campaign.budget_minor<pricing.min_budget_minor||campaign.duration_days<pricing.min_duration_days||campaign.duration_days>pricing.max_duration_days)return json({error:"This draft does not meet the current minimum budget or campaign duration rules. Edit it or create a new campaign."},400);
  const policy=await env.DB.prepare("SELECT max_campaign_budget_minor,max_audience,frequency_cap FROM reach_policies WHERE account_type=?").bind(profile?.account_type||"personal").first<any>();
+ if(!policy)return json({error:"Advertising is not open yet. Reach limits have not been configured for your account type."},409);
  if(policy?.max_campaign_budget_minor!==null&&policy?.max_campaign_budget_minor!==undefined&&campaign.budget_minor>policy.max_campaign_budget_minor)return json({error:"This campaign exceeds the maximum budget for your account type."},400);
  const fee=Math.round(campaign.budget_minor*pricing.platform_fee_percentage/100),tax=Math.round(campaign.budget_minor*pricing.tax_percentage/100);
  const total=campaign.budget_minor+fee+tax;
