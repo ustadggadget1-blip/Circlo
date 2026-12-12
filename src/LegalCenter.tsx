@@ -4,6 +4,7 @@ import { helpFaq, legalDocuments } from "./legalContent";
 import type { LegalSection } from "./legalContent";
 import "./legal.css";
 import LegalAdmin from "./LegalAdmin";
+import AdsManager from "./AdsManager";
 import { formatCircloDate } from "./date";
 
 type LegalUser = { id:string; email?:string; username:string; display_name:string };
@@ -65,6 +66,7 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  async function deleteAccount(){setBusy(true);setActionNotice("");try{const result=await request<{message:string}>("/api/auth/delete",{method:"POST",body:JSON.stringify({password:deletePassword,confirm:true})});setActionNotice(result.message||"Your account deletion request has been received.");setDeletePassword("");setConfirmDelete(false);}catch(e){setActionNotice(e instanceof Error?e.message:"Could not delete your account.");}finally{setBusy(false);}}
  async function saveAdPreference(value:boolean){setPersonalisedAds(value);try{await request("/api/privacy/preferences",{method:"PUT",body:JSON.stringify({personalisedAds:value})});setActionNotice("Your advertising preference was saved.");}catch(e){setPersonalisedAds(!value);setActionNotice(e instanceof Error?e.message:"Could not save your preference.");}}
  const isAdmin=path.startsWith("/admin/");
+ if(path==="/ads-manager")return <AdsManager close={close}/>;
  const title=remoteDoc?.title||doc?.title||(isSupport?"Help and Support":isSettings?"Settings":isAdmin?"Admin tools":"Legal");
  const sections:LegalSection[]=remoteDoc?.content?.sections||doc?.sections||[];
  const summary:string[]=remoteDoc?.content?.summary||doc?.summary||[];
