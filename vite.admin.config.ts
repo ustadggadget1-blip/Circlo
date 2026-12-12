@@ -9,7 +9,7 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        index: fileURLToPath(new URL("./index.html", import.meta.url))
+        index: fileURLToPath(new URL("./admin.html", import.meta.url))
       }
     }
   }
