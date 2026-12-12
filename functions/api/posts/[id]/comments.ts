@@ -22,6 +22,10 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const post=await env.DB.prepare("SELECT author_id,visibility,status,comments_enabled,group_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string;comments_enabled:number;group_id:string|null}>();
  if(!post||post.status!=="published") return json({error:"Post not found."},404);
  if(!post.comments_enabled) return json({error:"Comments are disabled for this post."},403);
+ if(post.author_id!==user.id){
+  const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1").bind(user.id,post.author_id,post.author_id,user.id).first();
+  if(blocked)return json({error:"You cannot comment on this post."},403);
+ }
  if(post.author_id!==user.id&&post.visibility!=="public"){
   let allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,user.id,user.id,post.author_id).first()):false;
   if(post.visibility==="group"&&post.group_id){const group=await env.DB.prepare("SELECT privacy FROM groups WHERE id=? AND status='active'").bind(post.group_id).first<{privacy:string}>();allowed=group?.privacy==="public"||!!(await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,user.id).first());}
@@ -30,7 +34,14 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  let body:{text?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const text=(body.text||"").trim(); if(!text||text.length>2000) return json({error:"Comments must contain 1–2,000 characters."},400);
  const id=crypto.randomUUID();
- if(body.parentId){const parent=await env.DB.prepare("SELECT id FROM post_comments WHERE id=? AND post_id=? AND status='visible'").bind(body.parentId,params.id).first();if(!parent)return json({error:"Reply target not found."},404);}
+ if(body.parentId){
+  const parent=await env.DB.prepare("SELECT author_id FROM post_comments WHERE id=? AND post_id=? AND status='visible'").bind(body.parentId,params.id).first<{author_id:string}>();
+  if(!parent)return json({error:"Reply target not found."},404);
+  if(parent.author_id!==user.id){
+   const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?) LIMIT 1").bind(user.id,parent.author_id,parent.author_id,user.id).first();
+   if(blocked)return json({error:"You cannot reply to this comment."},403);
+  }
+ }
  const statements=[env.DB.prepare("INSERT INTO post_comments(id,post_id,author_id,parent_id,body) VALUES(?,?,?,?,?)").bind(id,params.id,user.id,body.parentId||null,text)];
  if(post.author_id!==user.id) statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_comment','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,params.id,JSON.stringify({commentId:id})));
  await env.DB.batch(statements);
