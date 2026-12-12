@@ -1,12 +1,12 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
 interface Context extends PagesContext { params:{id:string}; }
 async function groupAccess(env:PagesContext["env"],groupId:string,userId:string){
- return env.DB.prepare("SELECT g.id,g.owner_id,g.privacy,gm.status FROM groups g LEFT JOIN group_members gm ON gm.group_id=g.id AND gm.user_id=? WHERE g.id=? AND g.status='active'").bind(userId,groupId).first<{id:string;owner_id:string;privacy:string;status:string|null}>();
+ return env.DB.prepare("SELECT g.id,g.owner_id,g.privacy,gm.status,EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=g.owner_id) OR (b.blocker_id=g.owner_id AND b.blocked_id=?)) AS owner_blocked FROM groups g LEFT JOIN group_members gm ON gm.group_id=g.id AND gm.user_id=? WHERE g.id=? AND g.status='active'").bind(userId,userId,userId,groupId).first<{id:string;owner_id:string;privacy:string;status:string|null;owner_blocked:number}>();
 }
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view group discussions."},401);
  const group=await groupAccess(env,params.id,user.id);if(!group)return json({error:"Group not found."},404);
- if(group.privacy==="private"&&group.status!=="active"&&group.owner_id!==user.id)return json({error:"You must be an approved member to view this discussion."},403);
+ if(group.privacy==="private"&&group.owner_id!==user.id&&(group.status!=="active"||group.owner_blocked))return json({error:"You must be an approved member to view this discussion."},403);
  const rows=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,
  (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
   AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
@@ -23,7 +23,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to post in this group."},401);
  if(!(await rateLimit(request,env,"create_group_post",12)))return json({error:"You are posting too quickly. Try again later."},429);
- const group=await groupAccess(env,params.id,user.id);if(!group||group.status!=="active"&&group.owner_id!==user.id)return json({error:"Only approved group members can publish here."},403);
+ const group=await groupAccess(env,params.id,user.id);if(!group||group.status!=="active"&&group.owner_id!==user.id||(group.privacy==="private"&&group.owner_id!==user.id&&group.owner_blocked))return json({error:"Only approved group members can publish here."},403);
  let body:{text?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const text=(body.text||"").trim();if(!text||text.length>5000)return json({error:"Posts must contain 1–5,000 characters."},400);
  const id=crypto.randomUUID();
