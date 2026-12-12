@@ -14,6 +14,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(name.length<3||name.length>80)return json({error:"Group name must be 3–80 characters."},400);
  if(description.length>1000)return json({error:"Description is too long."},400);
  if(!["public","private"].includes(privacy))return json({error:"Choose public or private privacy."},400);
+ const duplicate=await env.DB.prepare("SELECT id FROM groups WHERE owner_id=? AND name=? COLLATE NOCASE AND created_at>=datetime('now','-10 minutes') LIMIT 1").bind(user.id,name).first<{id:string}>();if(duplicate)return json({error:"You recently created a group with this name. Please wait or choose another name."},409);
  const slug=name.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)+"-"+crypto.randomUUID().slice(0,6),id=crypto.randomUUID();
  try{await env.DB.batch([env.DB.prepare("INSERT INTO groups(id,owner_id,name,slug,description,privacy) VALUES(?,?,?,?,?,?)").bind(id,user.id,name,slug,description,privacy),env.DB.prepare("INSERT INTO group_members(group_id,user_id,role,status) VALUES(?,?,'admin','active')").bind(id,user.id)]);return json({ok:true,group:{id,name,slug,description,privacy,membership_status:"active",membership_role:"admin",member_count:1}},201);}catch{return json({error:"Group could not be created. Please try again."},500);}
 };
