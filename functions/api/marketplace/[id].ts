@@ -33,9 +33,12 @@ export const onRequestDelete=async({request,env,params}:Context):Promise<Respons
  const photos=await env.DB.prepare("SELECT object_key FROM listing_media WHERE listing_id=?").bind(params.id).all<{object_key:string}>();
  const result=await env.DB.prepare("UPDATE marketplace_listings SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND seller_id=? AND status='active'").bind(params.id,user.id).run();
  if(!result.meta?.changes)return json({error:"Listing not found."},404);
- await env.DB.prepare("DELETE FROM listing_media WHERE listing_id=?").bind(params.id).run();
  let photosCleaned=true;
- try{await Promise.all((photos.results||[]).map(photo=>env.MEDIA.delete(photo.object_key)));}
- catch{photosCleaned=false;}
+ const cleanup=await Promise.allSettled((photos.results||[]).map(photo=>env.MEDIA.delete(photo.object_key)));
+ if(cleanup.some(result=>result.status==="rejected"))photosCleaned=false;
+ if(photosCleaned){
+  try{await env.DB.prepare("DELETE FROM listing_media WHERE listing_id=?").bind(params.id).run();}
+  catch{photosCleaned=false;}
+ }
  return json({ok:true,photosCleaned});
 };
