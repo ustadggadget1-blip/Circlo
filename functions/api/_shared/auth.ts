@@ -19,7 +19,9 @@ export interface PagesContext { request: Request; env: Env; }
 
 const COOKIE = "__Host-circlo_session";
 const SESSION_DAYS = 30;
-const PBKDF2_ITERATIONS = 310000;
+// Cloudflare Workers currently rejects PBKDF2 iteration counts above 100,000.
+// Store the count in each hash so parameters remain explicit and can be migrated later.
+const PBKDF2_ITERATIONS = 100000;
 
 const base64 = (bytes: Uint8Array): string => {
   let binary = "";
@@ -62,7 +64,7 @@ const equalBytes = (a: Uint8Array, b: Uint8Array): boolean => {
 export const verifyPassword = async (password: string, encoded: string): Promise<boolean> => {
   const [algorithm, roundsText, saltText, hashText] = encoded.split("$");
   const rounds = Number(roundsText);
-  if (algorithm !== "pbkdf2" || !Number.isInteger(rounds) || rounds < 100000 || rounds > 1000000 || !saltText || !hashText) return false;
+  if (algorithm !== "pbkdf2" || !Number.isInteger(rounds) || rounds < 100000 || rounds > 100000 || !saltText || !hashText) return false;
   try {
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64(saltText), iterations: rounds, hash: "SHA-256" }, key, 256);
