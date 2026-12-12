@@ -21,7 +21,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const pending = await env.DB.prepare("SELECT id FROM payments WHERE provider='flutterwave' AND purpose='wallet_topup' AND provider_reference=?")
     .bind(txRef).first();
   if (!pending) return json({ ok: true, ignored: true });
-  const result = await creditVerifiedWalletTopup(env, String(data.id));
+  const result = await creditVerifiedWalletTopup(env, String(data.id), txRef);
   if (!result.ok) return json({ error: result.error || "Payment could not be verified." }, 409);
   return json({ ok: true, alreadyProcessed: !!result.alreadyProcessed });
 };
