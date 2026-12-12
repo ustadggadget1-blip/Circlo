@@ -1,0 +1,27 @@
+import { json, type PagesContext } from "../../_shared/auth";
+import { creditVerifiedWalletTopup } from "../../_shared/flutterwave";
+
+const constantTimeEqual = (a: string, b: string): boolean => {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+};
+
+export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
+  const expected = env.FLW_SECRET_HASH;
+  const received = request.headers.get("verif-hash") || "";
+  if (!expected || !received || !constantTimeEqual(expected, received)) return json({ error: "Invalid webhook signature." }, 401);
+  let payload: any;
+  try { payload = await request.json(); } catch { return json({ error: "Invalid webhook payload." }, 400); }
+  const data = payload?.data;
+  if (payload?.event !== "charge.completed" || !data?.id) return json({ ok: true, ignored: true });
+  const txRef = typeof data.tx_ref === "string" ? data.tx_ref : "";
+  if (!txRef) return json({ error: "Missing transaction reference." }, 400);
+  const pending = await env.DB.prepare("SELECT id FROM payments WHERE provider='flutterwave' AND purpose='wallet_topup' AND provider_reference=?")
+    .bind(txRef).first();
+  if (!pending) return json({ ok: true, ignored: true });
+  const result = await creditVerifiedWalletTopup(env, String(data.id));
+  if (!result.ok) return json({ error: result.error || "Payment could not be verified." }, 409);
+  return json({ ok: true, alreadyProcessed: !!result.alreadyProcessed });
+};
