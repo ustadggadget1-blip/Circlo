@@ -1,6 +1,6 @@
 import type { Env } from "./auth";
 
-export interface VerifiedFlutterwavePayment {
+interface VerifiedFlutterwavePayment {
   id: string;
   tx_ref: string;
   status: string;
@@ -8,9 +8,9 @@ export interface VerifiedFlutterwavePayment {
   currency: string;
 }
 
-export const verifyFlutterwaveTransaction = async (env: Env, transactionId: string): Promise<VerifiedFlutterwavePayment | null> => {
+const verifyFlutterwaveTransaction = async (env: Env, transactionId: string): Promise<VerifiedFlutterwavePayment | null> => {
   const secret = env.FLW_SECRET_KEY;
-  if (!secret || !/^\d+$/.test(transactionId)) return null;
+  if (!secret || !/^\\d+$/.test(transactionId)) return null;
   const response = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`, {
     headers: { Authorization: `Bearer ${secret}`, Accept: "application/json" }
   });
@@ -39,29 +39,34 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string)
   if (payment.currency !== "USD" || Math.round(tx.amount * 100) !== Number(payment.amount_minor)) {
     return { ok: false, error: "Verified payment amount or currency does not match the pending wallet top-up." };
   }
-  if (payment.status === "successful") {\n    const credited = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE idempotency_key=?").bind(`flutterwave-wallet-topup:${payment.id}`).first();\n    return credited ? { ok: true, alreadyProcessed: true } : { ok: false, error: "Payment is marked successful but its wallet credit needs reconciliation." };\n  }
+  const ledgerKey = `flutterwave-wallet-topup:${payment.id}`;
+  if (payment.status === "successful") {
+    const credited = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE idempotency_key=?").bind(ledgerKey).first();
+    return credited ? { ok: true, alreadyProcessed: true } : { ok: false, error: "Payment is marked successful but its wallet credit needs reconciliation." };
+  }
   if (payment.status !== "pending") return { ok: false, error: "This payment is not pending." };
 
   const ledgerId = crypto.randomUUID();
   const statements = await env.DB.batch([
     env.DB.prepare(`UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP
-      WHERE id=? AND status='pending' AND provider='flutterwave' AND provider_reference=?`)
-      .bind(payment.id, tx.tx_ref),
+      WHERE id=? AND status='pending' AND provider='flutterwave' AND provider_reference=?
+      AND EXISTS(SELECT 1 FROM wallets WHERE user_id=? AND currency='USD' AND frozen=0)`)
+      .bind(payment.id, tx.tx_ref, payment.user_id),
     env.DB.prepare(`UPDATE wallets SET balance_minor=balance_minor+?,updated_at=CURRENT_TIMESTAMP
       WHERE user_id=? AND currency='USD' AND frozen=0 AND changes()>0`)
       .bind(payment.amount_minor, payment.user_id),
     env.DB.prepare(`INSERT INTO wallet_ledger(id,wallet_id,user_id,transaction_type,direction,amount_minor,balance_after_minor,currency,reference_type,reference_id,idempotency_key,metadata_json)
       SELECT ?,id,user_id,'wallet_topup','credit',?,balance_minor,'USD','payment',?,?,'{"provider":"flutterwave"}'
       FROM wallets WHERE user_id=? AND currency='USD' AND changes()>0`)
-      .bind(ledgerId, payment.amount_minor, payment.id, `flutterwave-wallet-topup:${payment.id}`, payment.user_id)
+      .bind(ledgerId, payment.amount_minor, payment.id, ledgerKey, payment.user_id)
   ]);
-  const credited = Number((statements[1] as any)?.meta?.changes || 0);
-  if (credited === 1) {
+  const walletChanged = Number((statements[1] as any)?.meta?.changes || 0);
+  if (walletChanged === 1) {
     await env.DB.prepare("UPDATE payments SET wallet_ledger_id=? WHERE id=? AND status='successful' AND wallet_ledger_id IS NULL")
       .bind(ledgerId, payment.id).run();
     return { ok: true };
   }
   const latest = await env.DB.prepare("SELECT status,wallet_ledger_id FROM payments WHERE id=?").bind(payment.id).first<any>();
   if (latest?.wallet_ledger_id) return { ok: true, alreadyProcessed: true };
-  return { ok: false, error: "Wallet credit could not be completed; payment remains flagged for reconciliation." };
+  return { ok: false, error: "Wallet credit could not be completed; the payment remains flagged for reconciliation." };
 };
