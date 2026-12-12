@@ -12,7 +12,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!group)return json({error:"Image not found."},404);
   if(group.privacy==="private"){
    const user=await getAuthUser(request,env);if(!user)return json({error:"Image not found."},404);
-   const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(group.id,user.id).first();
+   const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members gm WHERE gm.group_id=? AND gm.user_id=? AND gm.status='active' AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=gm.user_id) OR (b.blocker_id=gm.user_id AND b.blocked_id=?))").bind(group.id,user.id,user.id,user.id).first();
    if(!member&&group.owner_id!==user.id)return json({error:"Image not found."},404);
   }
  }
