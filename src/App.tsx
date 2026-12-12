@@ -325,36 +325,16 @@ function App(){
   finally{if(session===accountSession.current)setCreatingListing(false);}
  }
  async function requestOrder(listing:Listing){
-  try{await api("/api/marketplace/"+encodeURIComponent(listing.id)+"/orders",{method:"POST"});setNotice("Your order request was sent to the seller. Payment has not been taken.");await loadOrders();}
-  catch(e){setError(e instanceof Error?e.message:"Could not send order request.");}
+  const session=accountSession.current;
+  try{await api("/api/marketplace/"+encodeURIComponent(listing.id)+"/orders",{method:"POST"});if(session!==accountSession.current)return;setNotice("Your order request was sent to the seller. Payment has not been taken.");await loadOrders();}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not send order request.");}
  }
  async function updateMarketOrder(order:MarketOrder,action:"accept"|"reject"|"complete"|"cancel"){
-  if(orderBusy.includes(order.id))return;setOrderBusy(current=>[...current,order.id]);
-  try{const result=await api<{order:{id:string;status:string}}>("/api/marketplace/orders/"+encodeURIComponent(order.id),{method:"PATCH",body:JSON.stringify({action})});setOrders(current=>current.map(row=>row.id===order.id?{...row,status:result.order.status}:row));setNotice("Order updated: "+result.order.status+".");}
-  catch(e){setError(e instanceof Error?e.message:"Could not update this order.");}
-  finally{setOrderBusy(current=>current.filter(id=>id!==order.id));}
- }
- async function markRead(){
   const session=accountSession.current;
-  try{await api("/api/notifications",{method:"PATCH"});if(session!==accountSession.current)return;setNotifications(current=>current.map(n=>({...n,read_at:n.read_at||new Date().toISOString()})));setUnread(0);}
-  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not update notifications.");}
- }
- async function publishShortMedia(kind:"story"|"reel"){
-  const file=kind==="story"?storyFile:reelFile;if(!file||shortPublishing)return;
-  if(kind==="reel"&&(reelDuration<1000||reelDuration>90000)){setError("Choose a video between 1 and 90 seconds.");return;}
-  setShortPublishing(true);setError("");setNotice("");
-  try{
-   const form=new FormData();form.append("media",file);form.append("caption",kind==="story"?storyCaption:reelCaption);form.append("audience",kind==="story"?storyAudience:reelAudience);if(kind==="reel")form.append("durationMs",String(Math.round(reelDuration)));
-   const response=await fetch(kind==="story"?"/api/stories":"/api/reels",{method:"POST",credentials:"same-origin",body:form});
-   const data=await response.json().catch(()=>({error:"The server returned an invalid response."}));if(!response.ok)throw new Error(data.error||"Could not publish.");
-   if(kind==="story"){setStoryFile(null);setStoryCaption("");await loadStories();setNotice("Your Story is live for 24 hours.");}
-   else{setReelFile(null);setReelPreviewUrl("");setReelCaption("");setReelDuration(0);await loadReels();setNotice("Your Reel has been published.");}
-  }catch(e){setError(e instanceof Error?e.message:"Could not publish media.");}finally{setShortPublishing(false);}
- }
- async function removeShortMedia(kind:"story"|"reel",id:string){
-  if(!window.confirm("Remove this "+(kind==="story"?"Story":"Reel")+"?"))return;
-  try{await api("/api/"+(kind==="story"?"stories":"reels")+"/"+encodeURIComponent(id),{method:"DELETE"});if(kind==="story")setStories(v=>v.filter(x=>x.id!==id));else setReels(v=>v.filter(x=>x.id!==id));}
-  catch(e){setError(e instanceof Error?e.message:"Could not remove media.");}
+  if(orderBusy.includes(order.id))return;setOrderBusy(current=>[...current,order.id]);
+  try{const result=await api<{order:{id:string;status:string}}>("/api/marketplace/orders/"+encodeURIComponent(order.id),{method:"PATCH",body:JSON.stringify({action})});if(session!==accountSession.current)return;setOrders(current=>current.map(row=>row.id===order.id?{...row,status:result.order.status}:row));setNotice("Order updated: "+result.order.status+".");}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not update this order.");}
+  finally{if(session===accountSession.current)setOrderBusy(current=>current.filter(id=>id!==order.id));}
  }
  async function reactToReel(reel:Reel){
   const next=reel.my_reaction==="like"?"love":reel.my_reaction==="love"?null:"like";
