@@ -17,8 +17,14 @@ const navItems:{label:Section;icon:string}[]=[{label:"Home",icon:"⌂"},{label:"
 
 async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
- const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
- if(!response.ok) throw new Error(data.error||"Request failed. Please try again.");
+ const raw=await response.text();
+ let data:any={};
+ try{data=raw?JSON.parse(raw):{};}catch{
+  const reference=response.headers.get("cf-ray");
+  data={error:response.ok?"The server returned an invalid response. Please try again.":`Server error (${response.status}). Please try again.${reference?" Reference: "+reference:""}`};
+ }
+ if(!response.ok) throw new Error(data.error||`Request failed (${response.status}). Please try again.`);
+ if(!raw||typeof data!=="object"||data===null) throw new Error("The server returned an invalid response. Please try again.");
  return data as T;
 }
 function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
