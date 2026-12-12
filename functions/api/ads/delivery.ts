@@ -116,7 +116,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
  if(eventType==="impression"&&(!Number.isFinite(visiblePercent)||visiblePercent<50||visiblePercent>100||!Number.isFinite(visibleMs)||visibleMs<1000||visibleMs>60000))
   return json({error:"An impression must be at least 50% visible for one second."},400);
  const ad=await env.DB.prepare(`
-  SELECT a.id,a.is_house_ad,s.frequency_cap,s.daily_cap,
+  SELECT a.id,a.is_house_ad,CASE WHEN a.is_house_ad=1 THEN s.frequency_cap ELSE MIN(c.daily_frequency_cap,COALESCE(rp.frequency_cap,c.daily_frequency_cap)) END AS frequency_cap,s.daily_cap,
    c.id AS campaign_id,c.objective,c.budget_minor,c.spent_minor,c.daily_budget_minor,
    p.cpm_minor,p.cpc_minor
   FROM ads a
@@ -137,7 +137,8 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
    AND (a.is_house_ad=0 OR (instr(s.placements_json,'"'||?||'"')>0
     AND (s.start_at IS NULL OR datetime(s.start_at)<=datetime('now'))
     AND (s.end_at IS NULL OR datetime(s.end_at)>datetime('now'))))
- `).bind(adId,placement,user.id,user.id,user.id,placement).first<any>();
+   AND NOT EXISTS(SELECT 1 FROM ad_dismissals x WHERE x.ad_id=a.id AND x.user_id=?)
+ `).bind(adId,placement,user.id,user.id,user.id,placement,user.id).first<any>();
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(ad.is_house_ad){
   if(eventType==="click"){
