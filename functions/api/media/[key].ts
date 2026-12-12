@@ -2,11 +2,11 @@ import { getAuthUser, json, type PagesContext } from "../_shared/auth";
 interface Context extends PagesContext{params:{key:string};}
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const key=params.key||"";
- let privateGroupCover=false;
+ let privateGroupCover=false;\n const storyMatch=key.match(/^story-([0-9a-f-]{36})-[0-9a-f-]{36}\\.(jpg|png|webp|mp4|webm)$/i);\n const reelMatch=key.match(/^reel-([0-9a-f-]{36})-[0-9a-f-]{36}\\.(mp4|webm)$/i);\n const shortMedia=!!storyMatch||!!reelMatch;
  const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  const marketplace=!!marketplaceMatch;
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
- if(!marketplace&&!groupMatch)return json({error:"Image not found."},404);
+ if(!marketplace&&!groupMatch&&!shortMedia)return json({error:"Media not found."},404);
  if(groupMatch){
   privateGroupCover=true;
   const group=await env.DB.prepare("SELECT id,owner_id,privacy FROM groups WHERE id=? AND cover_key=? AND status='active'").bind(groupMatch[1],key).first<{id:string;owner_id:string;privacy:string}>();
@@ -26,7 +26,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
- const headers=new Headers({"Cache-Control":privateGroupCover||marketplace?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
+ const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||shortMedia?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
  return new Response(object.body,{headers});
 };
