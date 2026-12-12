@@ -20,8 +20,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  `).bind(params.id,user.id).first<any>();
  if(!campaign)return json({error:"Campaign not found."},404);
  if(!["active","paused","in_review"].includes(campaign.status))return json({error:"Only submitted campaigns that are active, paused or awaiting review can be stopped."},409);
- if(campaign.reservation_status!=="reserved"||campaign.currency==="NGN"||!campaign.wallet_id)return json({error:"The COIN reservation or wallet is unavailable. Please contact support; no balance was changed."},409);
- const refund=Math.max(0,Math.min(Number(campaign.budget_minor),Number(campaign.budget_minor)-Number(campaign.spent_minor)));
+ if(campaign.reservation_status!=="reserved"||campaign.currency!=="COIN"||!campaign.wallet_id)return json({error:"The COIN reservation or wallet is unavailable. Please contact support; no balance was changed."},409);
+ const refund=campaign.status==="in_review"?Number(campaign.amount_minor):Math.max(0,Math.min(Number(campaign.budget_minor),Number(campaign.budget_minor)-Number(campaign.spent_minor)));
  const auditId=crypto.randomUUID(),ledgerId=crypto.randomUUID();
  const result=await env.DB.batch([
   env.DB.prepare(`
@@ -62,5 +62,5 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  ]);
  if(!result[0]?.meta?.changes)return json({error:"Campaign was already changed or stopped. Refresh your campaigns; no duplicate refund was issued."},409);
  const updated=await env.DB.prepare("SELECT status,spent_minor,refunded_minor,reserved_minor,currency FROM ad_campaigns WHERE id=? AND owner_id=?").bind(params.id,user.id).first();
- return json({ok:true,campaign:updated,refundedMinor:refund,currency:"COIN",note:"Unused media budget released. Platform fee and tax are not refundable."});
+ return json({ok:true,campaign:updated,refundedMinor:refund,currency:"COIN",note:"Awaiting-review campaigns receive the full reservation back. For approved campaigns, unused media budget is released; platform fee and tax are not refundable."});
 };
