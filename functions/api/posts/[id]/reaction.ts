@@ -24,6 +24,7 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
  if(reaction!==null&&!allowed.includes(reaction||"")) return json({error:"Unsupported reaction."},400);
  if(reaction===null) await env.DB.prepare("DELETE FROM post_reactions WHERE post_id=? AND user_id=?").bind(params.id,user.id).run();
  else await env.DB.prepare("INSERT INTO post_reactions(post_id,user_id,reaction) VALUES(?,?,?) ON CONFLICT(post_id,user_id) DO UPDATE SET reaction=excluded.reaction,created_at=CURRENT_TIMESTAMP").bind(params.id,user.id,reaction).run();
- const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM post_reactions WHERE post_id=?").bind(params.id).first<{total:number}>();
+ const count=await env.DB.prepare(`SELECT COUNT(*) AS total FROM post_reactions r WHERE r.post_id=?
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))`).bind(params.id,user.id,user.id).first<{total:number}>();
  return json({ok:true,reaction:reaction||null,reactionCount:count?.total||0});
 };
