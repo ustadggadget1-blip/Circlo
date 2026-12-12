@@ -1,0 +1,33 @@
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext { params:{id:string}; }
+async function groupAccess(env:PagesContext["env"],groupId:string,userId:string){
+ return env.DB.prepare("SELECT g.id,g.owner_id,g.privacy,gm.status FROM groups g LEFT JOIN group_members gm ON gm.group_id=g.id AND gm.user_id=? WHERE g.id=? AND g.status='active'").bind(userId,groupId).first<{id:string;owner_id:string;privacy:string;status:string|null}>();
+}
+export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view group discussions."},401);
+ const group=await groupAccess(env,params.id,user.id);if(!group)return json({error:"Group not found."},404);
+ if(group.privacy==="private"&&group.status!=="active"&&group.owner_id!==user.id)return json({error:"You must be an approved member to view this discussion."},403);
+ const rows=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,
+ (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id) AS reaction_count,
+ (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible') AS comment_count,
+ (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
+ FROM posts p JOIN profiles pr ON pr.user_id=p.author_id
+ WHERE p.group_id=? AND p.visibility='group' AND p.status='published'
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
+ ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,params.id,user.id,user.id).all();
+ return json({posts:rows.results||[]});
+};
+export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to post in this group."},401);
+ if(!(await rateLimit(request,env,"create_group_post",12)))return json({error:"You are posting too quickly. Try again later."},429);
+ const group=await groupAccess(env,params.id,user.id);if(!group||group.status!=="active"&&group.owner_id!==user.id)return json({error:"Only approved group members can publish here."},403);
+ let body:{text?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const text=(body.text||"").trim();if(!text||text.length>5000)return json({error:"Posts must contain 1–5,000 characters."},400);
+ const id=crypto.randomUUID();
+ try{
+  await env.DB.prepare("INSERT INTO posts(id,author_id,body,visibility,group_id,status) VALUES(?,?,?,'group',?,'published')").bind(id,user.id,text,params.id).run();
+  const post=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.id=?`).bind(id).first();
+  return json({post},201);
+ }catch{return json({error:"Your group post could not be published. Please try again."},500);}
+};
