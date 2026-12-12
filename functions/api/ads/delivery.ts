@@ -108,30 +108,32 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
  }
  if(!ad.campaign_id||!ad.cpm_minor&&!ad.cpc_minor)return json({error:"Campaign pricing is not configured."},409);
  const isClick=eventType==="click";
- const cpcCharge=isClick&&ad.objective==="traffic"?Number(ad.cpc_minor):0;
- const priorImpressions=Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM ad_events WHERE ad_id=? AND event_type='impression' AND valid=1").bind(adId).first<any>())?.n||0);
- const cpmCharge=!isClick&&ad.objective!=="traffic"
-  ?Math.floor((priorImpressions+1)*Number(ad.cpm_minor||0)/1000)-Math.floor(priorImpressions*Number(ad.cpm_minor||0)/1000):0;
- const charge=isClick?cpcCharge:cpmCharge;
  const eventId=crypto.randomUUID();
+ const cpcSql="(SELECT p.cpc_minor FROM ad_campaigns c JOIN ad_pricing_settings p ON p.currency=c.currency AND p.active=1 WHERE c.id=?)";
+ const cpmDeltaSql="(SELECT CASE WHEN c.objective='traffic' THEN 0 ELSE CAST(((SELECT COUNT(*) FROM ad_events e WHERE e.ad_id=? AND e.event_type='impression' AND e.valid=1)+1)*p.cpm_minor/1000 AS INTEGER)-CAST((SELECT COUNT(*) FROM ad_events e WHERE e.ad_id=? AND e.event_type='impression' AND e.valid=1)*p.cpm_minor/1000 AS INTEGER) END FROM ad_campaigns c JOIN ad_pricing_settings p ON p.currency=c.currency AND p.active=1 WHERE c.id=?)";
+ const billSql=isClick
+  ?`CASE WHEN (SELECT objective FROM ad_campaigns WHERE id=?)='traffic' THEN ${cpcSql} ELSE 0 END`
+  :cpmDeltaSql;
  const eventStatement=isClick
   ?env.DB.prepare(`
     INSERT OR IGNORE INTO ad_events(id,ad_id,user_id,event_type,valid,request_key,placement,billed_minor)
-    SELECT ?,?,?,'click',1,?,?,?
+    SELECT ?,?,?,'click',1,?,?,${billSql}
     WHERE EXISTS(SELECT 1 FROM ad_events WHERE ad_id=? AND user_id=? AND event_type='impression' AND valid=1)
      AND NOT EXISTS(SELECT 1 FROM ad_events WHERE user_id=? AND request_key=?)
      AND NOT EXISTS(SELECT 1 FROM ad_events WHERE ad_id=? AND user_id=? AND event_type='click' AND valid=1 AND date(created_at)=date('now'))
-     AND EXISTS(SELECT 1 FROM ad_campaigns c WHERE c.id=? AND c.status='active' AND c.spent_minor+?<=c.budget_minor
-      AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e WHERE e.ad_id=? AND e.valid=1 AND date(e.created_at)=date('now')),0)+?<=c.daily_budget_minor))
-   `).bind(eventId,adId,user.id,requestKey,placement,charge,adId,user.id,user.id,requestKey,adId,user.id,ad.campaign_id,charge,adId,charge)
+     AND EXISTS(SELECT 1 FROM ad_campaigns c WHERE c.id=? AND c.status='active'
+      AND c.spent_minor+${billSql}<=c.budget_minor
+      AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e WHERE e.ad_id=? AND e.valid=1 AND date(e.created_at)=date('now')),0)+${billSql}<=c.daily_budget_minor))
+   `).bind(eventId,adId,user.id,requestKey,placement,ad.campaign_id,ad.campaign_id,adId,user.id,user.id,requestKey,adId,user.id,ad.campaign_id,ad.campaign_id,ad.campaign_id,ad.campaign_id,ad.campaign_id,adId,ad.campaign_id,ad.campaign_id)
   :env.DB.prepare(`
     INSERT OR IGNORE INTO ad_events(id,ad_id,user_id,event_type,valid,visible_percent,visible_ms,request_key,placement,billed_minor)
-    SELECT ?,?,?,'impression',1,?,?,?,?,?
+    SELECT ?,?,?,'impression',1,?,?,?,${billSql}
     WHERE COALESCE((SELECT impressions FROM ad_delivery_daily WHERE ad_id=? AND user_id=? AND delivery_date=date('now')),0)<?
      AND NOT EXISTS(SELECT 1 FROM ad_events WHERE user_id=? AND request_key=?)
-     AND EXISTS(SELECT 1 FROM ad_campaigns c WHERE c.id=? AND c.status='active' AND c.spent_minor+?<=c.budget_minor
-      AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e WHERE e.ad_id=? AND e.valid=1 AND date(e.created_at)=date('now')),0)+?<=c.daily_budget_minor))
-   `).bind(eventId,adId,user.id,Math.round(visiblePercent),Math.round(visibleMs),requestKey,placement,charge,adId,user.id,ad.frequency_cap||3,user.id,requestKey,ad.campaign_id,charge,adId,charge);
+     AND EXISTS(SELECT 1 FROM ad_campaigns c WHERE c.id=? AND c.status='active'
+      AND c.spent_minor+${billSql}<=c.budget_minor
+      AND (c.daily_budget_minor IS NULL OR COALESCE((SELECT SUM(e.billed_minor) FROM ad_events e WHERE e.ad_id=? AND e.valid=1 AND date(e.created_at)=date('now')),0)+${billSql}<=c.daily_budget_minor))
+   `).bind(eventId,adId,user.id,Math.round(visiblePercent),Math.round(visibleMs),requestKey,placement,adId,user.id,ad.frequency_cap||3,user.id,requestKey,ad.campaign_id,adId,adId,ad.campaign_id,adId,adId,ad.campaign_id);
  const batch=await env.DB.batch([
   eventStatement,
   env.DB.prepare("UPDATE ad_campaigns SET spent_minor=spent_minor+(SELECT billed_minor FROM ad_events WHERE id=?) WHERE id=? AND status='active' AND changes()>0").bind(eventId,ad.campaign_id),
