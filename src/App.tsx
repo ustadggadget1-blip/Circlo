@@ -88,6 +88,7 @@ function App(){
  const [registerBusy,setRegisterBusy]=useState(false);
  const [posts,setPosts]=useState<Post[]>([]);
  const shortMediaSession=useRef(0);
+ const accountSession=useRef(0);
  const [stories,setStories]=useState<Story[]>([]); const [reels,setReels]=useState<Reel[]>([]); const [reelNextCursor,setReelNextCursor]=useState<string|null>(null); const [reelMoreLoading,setReelMoreLoading]=useState(false); const [shortTab,setShortTab]=useState<"stories"|"reels">("stories"); const [storiesLoading,setStoriesLoading]=useState(false); const [reelsLoading,setReelsLoading]=useState(false); const [storyFile,setStoryFile]=useState<File|null>(null); const [storyCaption,setStoryCaption]=useState(""); const [storyAudience,setStoryAudience]=useState("friends"); const [reelFile,setReelFile]=useState<File|null>(null); const [reelPreviewUrl,setReelPreviewUrl]=useState(""); const [reelCaption,setReelCaption]=useState(""); const [reelAudience,setReelAudience]=useState("public"); const [reelDuration,setReelDuration]=useState(0); const [shortPublishing,setShortPublishing]=useState(false);
  const [sponsoredAds,setSponsoredAds]=useState<HouseAd[]>([]);
  const [groupSponsoredAds,setGroupSponsoredAds]=useState<HouseAd[]>([]);
@@ -148,7 +149,7 @@ function App(){
  async function signOut(){
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}
   catch{setError("Could not sign out because the server could not be reached. Please try again.");return;}
-  shortMediaSession.current+=1;conversationSession.current+=1;setLoadingMessages(false);setStoriesLoading(false);setReelsLoading(false);setReelMoreLoading(false);setUser(null);setPosts([]);setStories([]);setReels([]);setReelNextCursor(null);setReelFile(null);setReelCaption("");setReelDuration(0);setReelPreviewUrl("");setStoryFile(null);setStoryCaption("");setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setFriendSuggestions([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
+  accountSession.current+=1;shortMediaSession.current+=1;conversationSession.current+=1;setLoadingMessages(false);setStoriesLoading(false);setReelsLoading(false);setReelMoreLoading(false);setUser(null);setPosts([]);setStories([]);setReels([]);setReelNextCursor(null);setReelFile(null);setReelCaption("");setReelDuration(0);setReelPreviewUrl("");setStoryFile(null);setStoryCaption("");setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setFriendSuggestions([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
  }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
@@ -173,24 +174,26 @@ function App(){
  async function requestPasswordReset(event:FormEvent){event.preventDefault();try{const data=await api<{message:string}>("/api/auth/forgot-password",{method:"POST",body:JSON.stringify({email:forgotEmail.trim()})});setNotice(data.message);setLoginError("");}catch{setNotice("If an account matches that email, password reset instructions will be sent.");}}
  async function saveNewPassword(event:FormEvent){event.preventDefault();if(resetNewPassword!==resetConfirmPassword){setLoginError("Passwords do not match.");return;}try{const data=await api<{message:string}>("/api/auth/reset-password",{method:"POST",body:JSON.stringify({token:resetToken,password:resetNewPassword})});setNotice(data.message);setLoginError("");setUser(null);setAuthView("signin");window.history.replaceState({},"",window.location.pathname);}catch(e){setLoginError(e instanceof Error?e.message:"Password reset failed. Request a new link.");}}
  const loadFeed=useCallback(async()=>{
-  setLoading(true);setError("");
-  try{const data=await api<{posts:Post[]}>("/api/feed?limit=25");setPosts(data.posts||[]);}
-  catch(e){setError(e instanceof Error?e.message:"Could not load your feed.");}
-  finally{setLoading(false);}
+  const session=accountSession.current;setLoading(true);setError("");
+  try{const data=await api<{posts:Post[]}>("/api/feed?limit=25");if(session===accountSession.current)setPosts(data.posts||[]);}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load your feed.");}
+  finally{if(session===accountSession.current)setLoading(false);}
  },[]);
- const loadSponsoredAds=useCallback(async(placement:"home_feed"|"groups"|"marketplace")=>{try{const data=await api<{ads:HouseAd[]}>("/api/ads/delivery?placement="+placement);if(placement==="home_feed")setSponsoredAds(data.ads||[]);else if(placement==="groups")setGroupSponsoredAds(data.ads||[]);else setMarketplaceSponsoredAds(data.ads||[]);}catch{if(placement==="home_feed")setSponsoredAds([]);else if(placement==="groups")setGroupSponsoredAds([]);else setMarketplaceSponsoredAds([]);}},[]);
+ const loadSponsoredAds=useCallback(async(placement:"home_feed"|"groups"|"marketplace")=>{const session=accountSession.current;try{const data=await api<{ads:HouseAd[]}>("/api/ads/delivery?placement="+placement);if(session!==accountSession.current)return;if(placement==="home_feed")setSponsoredAds(data.ads||[]);else if(placement==="groups")setGroupSponsoredAds(data.ads||[]);else setMarketplaceSponsoredAds(data.ads||[]);}catch{if(session!==accountSession.current)return;if(placement==="home_feed")setSponsoredAds([]);else if(placement==="groups")setGroupSponsoredAds([]);else setMarketplaceSponsoredAds([]);}},[]);
  const loadFriends=useCallback(async()=>{
-  try{const data=await api<{incoming:FriendRow[];outgoing:FriendRow[];friends:FriendRow[];suggestions:FriendRow[]}>("/api/friends/requests");setIncoming(data.incoming||[]);setOutgoing(data.outgoing||[]);setFriends(data.friends||[]);setFriendSuggestions(data.suggestions||[]);}
-  catch(e){setError(e instanceof Error?e.message:"Could not load friends.");}
+  const session=accountSession.current;
+  try{const data=await api<{incoming:FriendRow[];outgoing:FriendRow[];friends:FriendRow[];suggestions:FriendRow[]}>("/api/friends/requests");if(session!==accountSession.current)return;setIncoming(data.incoming||[]);setOutgoing(data.outgoing||[]);setFriends(data.friends||[]);setFriendSuggestions(data.suggestions||[]);}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load friends.");}
  },[]);
- const loadGroups=useCallback(async()=>{try{const data=await api<{groups:Group[]}>("/api/groups");setGroups(data.groups||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load groups.");}},[]);
-  const loadGroupInvites=useCallback(async()=>{try{const data=await api<{invites:GroupInvite[]}>("/api/groups/invites");setGroupInvites(data.invites||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load group invitations.");}},[]);
- const loadConversations=useCallback(async()=>{try{const data=await api<{conversations:Conversation[]}>("/api/conversations");setConversations(data.conversations||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load conversations.");}},[]);
- const loadListings=useCallback(async()=>{try{const data=await api<{listings:Listing[]}>("/api/marketplace");setListings(data.listings||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load Marketplace listings.");}},[]);
- const loadOrders=useCallback(async()=>{setLoadingOrders(true);try{const data=await api<{orders:MarketOrder[]}>("/api/marketplace/orders");setOrders(data.orders||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load your orders.");}finally{setLoadingOrders(false);}},[]);
+ const loadGroups=useCallback(async()=>{const session=accountSession.current;try{const data=await api<{groups:Group[]}>("/api/groups");if(session===accountSession.current)setGroups(data.groups||[]);}catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load groups.");}},[]);
+  const loadGroupInvites=useCallback(async()=>{const session=accountSession.current;try{const data=await api<{invites:GroupInvite[]}>("/api/groups/invites");if(session===accountSession.current)setGroupInvites(data.invites||[]);}catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load group invitations.");}},[]);
+ const loadConversations=useCallback(async()=>{const session=accountSession.current;try{const data=await api<{conversations:Conversation[]}>("/api/conversations");if(session===accountSession.current)setConversations(data.conversations||[]);}catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load conversations.");}},[]);
+ const loadListings=useCallback(async()=>{const session=accountSession.current;try{const data=await api<{listings:Listing[]}>("/api/marketplace");if(session===accountSession.current)setListings(data.listings||[]);}catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load Marketplace listings.");}},[]);
+ const loadOrders=useCallback(async()=>{const session=accountSession.current;setLoadingOrders(true);try{const data=await api<{orders:MarketOrder[]}>("/api/marketplace/orders");if(session===accountSession.current)setOrders(data.orders||[]);}catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load your orders.");}finally{if(session===accountSession.current)setLoadingOrders(false);}},[]);
  const loadNotifications=useCallback(async()=>{
-  try{const data=await api<{notifications:Notice[];unreadCount:number}>("/api/notifications");setNotifications(data.notifications||[]);setUnread(data.unreadCount||0);}
-  catch(e){setError(e instanceof Error?e.message:"Could not load notifications.");}
+  const session=accountSession.current;
+  try{const data=await api<{notifications:Notice[];unreadCount:number}>("/api/notifications");if(session===accountSession.current){setNotifications(data.notifications||[]);setUnread(data.unreadCount||0);}}
+  catch(e){if(session===accountSession.current)setError(e instanceof Error?e.message:"Could not load notifications.");}
  },[]);
  useEffect(()=>{void loadMe();},[loadMe]);
  useEffect(()=>{if(!user)return;api<{notice:{document:string;version:number;title:string}|null}>("/api/legal/notice").then(result=>setTermsUpdateNotice(result.notice)).catch(()=>setTermsUpdateNotice(null));},[user?.id]);
