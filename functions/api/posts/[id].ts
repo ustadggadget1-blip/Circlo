@@ -1,4 +1,5 @@
 import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
+import { moderateUserText, saveModerationEvent } from "../_shared/moderation";
 interface Context extends PagesContext { params:{id:string}; }
 export const onRequestPut=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
@@ -9,7 +10,11 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
  if(post.visibility!=="group")return json({error:"This endpoint only edits group posts."},400);
  let body:{text?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const text=(body.text||"").trim();if(!text||text.length>5000)return json({error:"Posts must contain 1–5,000 characters."},400);
- await env.DB.prepare("UPDATE posts SET body=?,edited_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_id=? AND status='published'").bind(text,params.id,user.id).run();
+ const decision=await moderateUserText(env,text);
+ const publish=decision.status==="allowed"||decision.status==="disabled";
+ await env.DB.prepare("UPDATE posts SET body=?,status=?,edited_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_id=? AND status='published'").bind(text,publish?"published":"hidden",params.id,user.id).run();
+ await saveModerationEvent(env,{targetType:"post",targetId:params.id,authorId:user.id,text,decision});
+ if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"Your edited post was held because the safety checker detected potentially harmful content.":"Your edited post is hidden until a moderator can review it."},202);
  return json({ok:true,body:text,edited_at:new Date().toISOString()});
 };
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
