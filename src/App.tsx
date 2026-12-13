@@ -319,10 +319,7 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"Listing could not be published.");}
   finally{setCreatingListing(false);}
  }
- async function requestOrder(listing:Listing){
-  try{await api("/api/marketplace/"+encodeURIComponent(listing.id)+"/orders",{method:"POST"});setNotice("Your order request was sent to the seller. Payment has not been taken.");await loadOrders();}
-  catch(e){setError(e instanceof Error?e.message:"Could not send order request.");}
- }
+
  async function updateMarketOrder(order:MarketOrder,action:"accept"|"reject"|"complete"|"cancel"){
   if(orderBusy.includes(order.id))return;setOrderBusy(current=>[...current,order.id]);
   try{const result=await api<{order:{id:string;status:string}}>("/api/marketplace/orders/"+encodeURIComponent(order.id),{method:"PATCH",body:JSON.stringify({action})});setOrders(current=>current.map(row=>row.id===order.id?{...row,status:result.order.status}:row));setNotice("Order updated: "+result.order.status+".");}
