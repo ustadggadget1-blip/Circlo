@@ -276,7 +276,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .home-composer-actions button:first-child svg{color:var(--danger)}
 .post-editor-overlay{position:fixed;inset:0;z-index:1200;display:flex;justify-content:center;background:var(--page)}
 .post-editor{display:flex;flex-direction:column;width:100%;max-width:720px;min-height:100dvh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);background:var(--card)}
-.post-editor>header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}
+.post-editor>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}.post-editor>header>button:first-child{justify-self:start}.post-editor>header>button:last-child{justify-self:end}
 .post-editor>header strong{font-size:18px;color:var(--navy)}
 .post-editor>header>button:last-child{min-width:64px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--navy);color:white;font-weight:750}
 .post-editor>header>button:disabled{opacity:.45}
