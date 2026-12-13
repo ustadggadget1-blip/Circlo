@@ -25,7 +25,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   avatar_url:row.avatar_key?"/api/admin/users/"+encodeURIComponent(row.id)+"/avatar":null,
   last_ip_encrypted:undefined
  })));
- return json({users});
+ const owner=!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area='owner' LIMIT 1").bind(admin.id).first());
+ return json({users,owner});
 };
 export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
