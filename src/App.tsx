@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import LegalCenter from "./LegalCenter";
+import CircloAI from "./CircloAI";
 
 type Section = "Home" | "Friends" | "Groups" | "Messages" | "Reels" | "Marketplace" | "Notifications" | "Settings" | "Legal";
 type User = { id:string; email?:string; username:string; display_name:string; avatar_key?:string|null; bio?:string|null; verified?:number|boolean; verification_badge?:string; verification_badge_color?:string };
@@ -369,6 +370,7 @@ function App(){
   </section>}
   {composerOpen&&<div className="post-editor-overlay" role="dialog" aria-modal="true" aria-label="Create post"><form className="post-editor" onSubmit={publish}><header><button className="header-icon-button" aria-label="Close" onClick={()=>setComposerOpen(false)}>‹</button><strong>Create post</strong><button type="submit" disabled={!draft.trim()||posting}>{posting?"Posting…":"Post"}</button></header><div className="post-editor-author"><span className="user-avatar">{initials(user.display_name||user.username)}</span><div><strong>{user.display_name||user.username}</strong><select aria-label="Post audience" value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Public</option><option value="friends">Friends</option><option value="private">Only me</option></select></div></div><textarea autoFocus maxLength={5000} placeholder="What’s on your mind?" value={draft} onChange={e=>setDraft(e.target.value)}/><small>{draft.length}/5000</small></form></div>}{createSheetOpen&&<div className="mobile-menu-overlay" role="dialog" aria-modal="true" aria-label="Create" onClick={()=>setCreateSheetOpen(false)}><div className="mobile-menu-panel create-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><div className="mobile-menu-heading"><strong>Create</strong><button onClick={()=>setCreateSheetOpen(false)} aria-label="Close create menu">×</button></div>{["Post","Story","Reel","Live video","Group","Marketplace listing"].map(label=><button key={label} onClick={()=>{setCreateSheetOpen(false);if(label==="Post"){go("Home");setComposerOpen(true);}else if(label==="Group")go("Groups");else if(label==="Marketplace listing")go("Marketplace");else setNotice(label+" creation is not available yet.");}}><span className="create-row-icon"><AppIcon name={label==="Post"?"message-circle":label==="Story"?"camera":label==="Reel"?"clapperboard":label==="Live video"?"video":label==="Group"?"users":"store"}/></span><span className="create-row-copy"><strong>{label}</strong><small>{({"Post":"Share something with your friends","Story":"Share a photo or text for 24 hours","Reel":"Share a short video","Live video":"Broadcast live to your friends","Group":"Bring people together","Marketplace listing":"Sell something"} as Record<string,string>)[label]}</small></span><span>›</span></button>)}</div></div>}
 
+  <CircloAI />
  </div>;
 }
 export default App;
