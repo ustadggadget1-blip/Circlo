@@ -2,7 +2,7 @@ import {useEffect,useState} from "react";
 type Props={path:string};
 async function api<T>(url:string,options:RequestInit={}):Promise<T>{const r=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({error:"Unreadable response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d as T;}
 const money=(minor:number,currency="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency}).format(Number(minor||0)/100);
-const labels:Record<string,string>={gifts_tips:"Gifts and tips",creator_subscriptions:"Creator subscriptions",paid_groups:"Paid groups",pay_to_view:"Pay-to-view content",boosts_promotions:"Boosts and promotions",coin_sales:"Coin pack sales (after gateway fees)",verification:"Paid verification"};
+const labels:Record<string,string>={gifts_tips:"Gifts and tips",creator_subscriptions:"Creator subscriptions",paid_groups:"Paid groups",pay_to_view:"Pay-to-view content",boosts_promotions:"Boosts and promotions",coin_sales:"Coin pack sales (after gateway fees)",verification:"Paid verification",memberships:"Memberships",subscriptions:"Subscriptions"};
 type RevenueRow={revenue_type:string;platform_percentage:number;active:number;updated_at:string};
 type ReachRow={account_type:string;organic_daily_cap:number|null;max_campaign_budget_minor:number|null;max_audience:number|null;frequency_cap:number};
 type HouseAd={id:string;title:string;body:string;destination_url:string|null;call_to_action:string;status:string;placements_json:string;frequency_cap:number;daily_cap:number|null;start_at:string|null;end_at:string|null};
