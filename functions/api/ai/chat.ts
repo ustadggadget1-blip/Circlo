@@ -177,12 +177,13 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   const modelMessages:any[]=[{role:"system",content:system},...priorMessages];
   const currentPrompt=question||(image?"Please inspect this image carefully and explain what it shows.":"");
   if(image){
-   // Cloudflare's current vision chat format carries the image in the user message.
-   modelMessages.push({role:"user",content:[{type:"text",text:currentPrompt+"\\n\\nInspect the image itself and answer the member's exact request. If no specific question was asked, briefly describe what is visible and ask what they want to know."},{type:"image_url",image_url:{url:image}}]});
+   // Llama 3.2 Vision on Workers AI requires the image as a separate
+   // base64/data-URI input alongside the conversation messages.
+   modelMessages.push({role:"user",content:currentPrompt+"\\n\\nInspect the attached image itself and answer the member's exact request. If no specific question was asked, briefly describe what is visible and ask what they want to know."});
   }else{
    modelMessages.push({role:"user",content:currentPrompt});
   }
-  const result=await env.AI.run(image?VISION_MODEL:MODEL,{messages:modelMessages,max_tokens:maxTokens,temperature});
+  const result=await env.AI.run(image?VISION_MODEL:MODEL,{messages:modelMessages,...(image?{image}:{}),max_tokens:maxTokens,temperature});
   const answer=responseText(result);if(!answer)throw new Error("Circlo AI could not prepare an answer. Please try again.");
   const assistantId=crypto.randomUUID();
   if(saveHistory){
