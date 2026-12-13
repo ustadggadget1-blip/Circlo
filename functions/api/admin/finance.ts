@@ -58,9 +58,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   }
   if(action==="approve_payout"){
    if(p.status!=="pending")return json({error:"This payout is not pending."},409);
-   await env.DB.prepare("UPDATE payout_requests SET status='processing',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(admin.id,id).run();
-   const current=await env.DB.prepare("SELECT status FROM payout_requests WHERE id=?").bind(id).first<any>();
-   if(current?.status!=="processing")return json({error:"Payout was already claimed by another admin."},409);
+   const claim:any=await env.DB.prepare("UPDATE payout_requests SET status='processing',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(admin.id,id).run();
+   if(Number(claim?.meta?.changes??claim?.changes??0)!==1)return json({error:"Payout was already claimed by another admin."},409);
    try{
     const account=await decryptPayoutAccount(env,p.account_ciphertext);
     const transfer=await createPayoutTransfer(env,{accountBank:p.bank_code,accountNumber:account,accountName:p.account_name,amountMinor:p.destination_amount_minor,currency:p.destination_currency,reference:p.provider_reference,country:p.country_code,callbackUrl:new URL(request.url).origin+"/api/payments/flutterwave/transfers-webhook"});
@@ -100,7 +99,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   const w=await env.DB.prepare("SELECT * FROM admin_withdrawals WHERE id=?").bind(id).first<any>();if(!w)return json({error:"Withdrawal not found."},404);
   if(action==="send_withdrawal"){
    if(w.status!=="pending")return json({error:"Only pending withdrawals can be sent."},409);
-   await env.DB.prepare("UPDATE admin_withdrawals SET status='processing',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(id).run();
+   const claim:any=await env.DB.prepare("UPDATE admin_withdrawals SET status='processing',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(id).run();
+   if(Number(claim?.meta?.changes??claim?.changes??0)!==1)return json({error:"Withdrawal was already claimed or processed."},409);
    try{const account=await decryptPayoutAccount(env,w.account_ciphertext);const transfer=await createPayoutTransfer(env,{accountBank:w.bank_code,accountNumber:account,accountName:w.account_name,amountMinor:w.destination_amount_minor,currency:w.destination_currency,reference:w.provider_reference,country:w.country_code,callbackUrl:new URL(request.url).origin+"/api/payments/flutterwave/transfers-webhook"});await env.DB.prepare("UPDATE admin_withdrawals SET provider_transfer_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='processing'").bind(transfer.id,id).run();if(transfer.status==="SUCCESSFUL")await env.DB.prepare("UPDATE admin_withdrawals SET status='paid',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();if(transfer.status==="FAILED")await env.DB.prepare("UPDATE admin_withdrawals SET status='failed',failure_reason='Flutterwave reported transfer failure',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();return json({ok:true,status:transfer.status==="SUCCESSFUL"?"paid":transfer.status==="FAILED"?"failed":"processing",transfer});}catch(e){await env.DB.prepare("UPDATE admin_withdrawals SET failure_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='processing'").bind("Submission outcome uncertain: "+(e instanceof Error?e.message:"provider error"),id).run();return json({error:"Transfer outcome is uncertain; reconcile before retrying.",status:"processing"},502);}
   }
   if(w.status!=="processing"||!w.provider_transfer_id)return json({error:"No submitted transfer to reconcile."},409);
