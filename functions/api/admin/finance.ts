@@ -23,6 +23,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const type=new URL(request.url).searchParams.get("type")||"payments";
  if(type==="payments"){const rows=await env.DB.prepare("SELECT p.id,p.user_id,p.provider,p.provider_reference,p.purpose,p.amount_minor,p.currency,p.status,p.verified_at,p.created_at,u.email,pr.username FROM payments p JOIN users u ON u.id=p.user_id LEFT JOIN profiles pr ON pr.user_id=p.user_id ORDER BY p.created_at DESC LIMIT 250").all();return json({payments:rows.results||[]});}
  if(type==="ledger"){const rows=await env.DB.prepare("SELECT l.id,l.user_id,l.transaction_type,l.direction,l.amount_minor,l.balance_after_minor,l.currency,l.reference_type,l.reference_id,l.created_at,p.username,u.email FROM wallet_ledger l JOIN users u ON u.id=l.user_id LEFT JOIN profiles p ON p.user_id=l.user_id ORDER BY l.created_at DESC LIMIT 300").all();return json({ledger:rows.results||[]});}
+ if(type==="refunds"){const rows=await env.DB.prepare("SELECT r.id,r.payment_id,r.provider_refund_id,r.provider_reference,r.provider_amount_minor,r.wallet_debit_minor,r.currency,r.status,r.reason,r.failure_reason,r.created_at,p.provider_transaction_id,p.provider_currency,p.provider_reference AS payment_reference,u.email,pr.username FROM payment_refunds r JOIN payments p ON p.id=r.payment_id JOIN users u ON u.id=r.user_id LEFT JOIN profiles pr ON pr.user_id=r.user_id ORDER BY r.created_at DESC LIMIT 250").all();return json({refunds:rows.results||[]});}
  if(type==="payouts"){const rows=await env.DB.prepare("SELECT r.id,r.user_id,r.source_amount_minor,r.transfer_source_minor,r.service_fee_minor,r.destination_amount_minor,r.destination_currency,r.country_code,r.payout_method,r.bank_name,r.account_name,r.status,r.provider_reference,r.provider_transfer_id,r.failure_reason,r.created_at,u.email,p.username FROM payout_requests r JOIN users u ON u.id=r.user_id LEFT JOIN profiles p ON p.user_id=r.user_id ORDER BY r.created_at DESC LIMIT 300").all();return json({payouts:rows.results||[]});}
  if(type==="pricing"){const rows=await env.DB.prepare("SELECT price_key,label,amount_minor,currency,billing_period,active,updated_at FROM finance_pricing ORDER BY price_key").all();const currencies=await env.DB.prepare("SELECT currency,currency_name,countries_json,active FROM payout_currency_settings ORDER BY currency_name").all();return json({pricing:rows.results||[],currencies:currencies.results||[]});}
  if(type==="withdrawals"){const rows=await env.DB.prepare("SELECT id,source_amount_minor,destination_amount_minor,destination_currency,country_code,bank_name,account_name,status,provider_reference,provider_transfer_id,failure_reason,created_at FROM admin_withdrawals ORDER BY created_at DESC LIMIT 200").all();return json({withdrawals:rows.results||[],availableMinor:await platformAvailable(env),owner:await isOwner(env,user.id)});}
@@ -101,6 +102,48 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   if(w.status!=="processing"||!w.provider_transfer_id)return json({error:"No submitted transfer to reconcile."},409);
   const transfer=await getPayoutTransfer(env,w.provider_transfer_id);const status=transfer.status==="SUCCESSFUL"?"paid":["FAILED","REVERSED"].includes(transfer.status)?"failed":"processing";
   await env.DB.prepare("UPDATE admin_withdrawals SET status=?,failure_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='processing'").bind(status,status==="failed"?transfer.status:null,id).run();return json({ok:true,status,providerStatus:transfer.status});
+ }
+ if(action==="refund_payment"){
+  const paymentId=String(b?.paymentId||"");
+  const p=await env.DB.prepare("SELECT id,user_id,provider_transaction_id,provider_amount_minor,provider_currency,amount_minor,currency,status,provider_reference FROM payments WHERE id=? AND provider='flutterwave' AND purpose='wallet_topup'").bind(paymentId).first<any>();
+  if(!p)return json({error:"Successful Flutterwave wallet payment not found."},404);
+  if(p.status!=="successful"||!p.provider_transaction_id||!/^\\d+$/.test(String(p.provider_transaction_id)))return json({error:"Only verified successful payments with a stored provider transaction ID can be refunded."},409);
+  const existing=await env.DB.prepare("SELECT id FROM payment_refunds WHERE payment_id=?").bind(paymentId).first();if(existing)return json({error:"A refund has already been initiated for this payment."},409);
+  const wallet=await env.DB.prepare("SELECT id,balance_minor,frozen FROM wallets WHERE user_id=? AND currency='USD'").bind(p.user_id).first<any>();
+  if(!wallet||wallet.frozen||Number(wallet.balance_minor)<Number(p.amount_minor))return json({error:"The customer's available USD wallet balance is insufficient to reverse this top-up. No refund was sent."},409);
+  const refundId=crypto.randomUUID(),reference="CIRR-"+crypto.randomUUID().replace(/-/g,"").slice(0,24).toUpperCase(),ledgerId=crypto.randomUUID(),key="payment-refund:"+paymentId;
+  await env.DB.batch([
+   env.DB.prepare("UPDATE wallets SET balance_minor=balance_minor-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND frozen=0 AND balance_minor>=?").bind(p.amount_minor,wallet.id,p.amount_minor),
+   env.DB.prepare(`INSERT INTO wallet_ledger(id,wallet_id,user_id,transaction_type,direction,amount_minor,balance_after_minor,currency,reference_type,reference_id,idempotency_key,metadata_json)
+    SELECT ?,id,user_id,'payment_refund_reserve','debit',?,balance_minor,'USD','payment',?,?,'{"provider":"flutterwave"}' FROM wallets WHERE id=? AND changes()>0`).bind(ledgerId,p.amount_minor,paymentId,key,wallet.id),
+   env.DB.prepare(`INSERT INTO payment_refunds(id,payment_id,user_id,provider_reference,provider_amount_minor,wallet_debit_minor,currency,status,reason,created_by)
+    SELECT ?,?,?,?,?,?,?,'processing',?,? WHERE EXISTS(SELECT 1 FROM wallet_ledger WHERE idempotency_key=?)`).bind(refundId,paymentId,p.user_id,reference,p.provider_amount_minor||p.amount_minor,p.amount_minor,p.provider_currency||"USD",reason,admin.id,key),
+   env.DB.prepare("UPDATE payments SET status='refund_pending' WHERE id=? AND status='successful' AND EXISTS(SELECT 1 FROM payment_refunds WHERE id=?)").bind(paymentId,refundId),
+   env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,after_json,reason) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,"payment_refund_reserved","payment",paymentId,JSON.stringify({refundId,walletDebitMinor:p.amount_minor,providerAmountMinor:p.provider_amount_minor,providerCurrency:p.provider_currency}),reason)
+  ]);
+  const row=await env.DB.prepare("SELECT id FROM payment_refunds WHERE id=?").bind(refundId).first();if(!row)return json({error:"Could not reserve the customer's wallet balance for refund."},409);
+  let response:Response;try{response=await fetch("https://api.flutterwave.com/v3/transactions/"+encodeURIComponent(String(p.provider_transaction_id))+"/refund",{method:"POST",headers:{Authorization:"Bearer "+env.FLW_SECRET_KEY,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({amount:Number((Number(p.provider_amount_minor||p.amount_minor)/100).toFixed(2)),comments:"Circlo wallet top-up refund "+reference})});}catch{await env.DB.prepare("UPDATE payment_refunds SET status='reconciliation_required',failure_reason='Provider response was not received; verify manually before retrying.',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(refundId).run();return json({error:"Refund submission outcome is uncertain. Wallet funds remain reserved; reconcile the refund before retrying.",refundId},502);}
+  const payload=await response.json().catch(()=>null) as any;
+  if(!response.ok||payload?.status!=="success"||!payload?.data?.id){await env.DB.prepare("UPDATE payment_refunds SET status='reconciliation_required',failure_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(payload?.message||"Provider rejected or returned an unreadable refund response.",refundId).run();return json({error:"Flutterwave did not confirm the refund request. Funds remain reserved for reconciliation.",refundId},502);}
+  await env.DB.prepare("UPDATE payment_refunds SET provider_refund_id=?,status='processing',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(String(payload.data.id),refundId).run();
+  return json({ok:true,refundId,providerRefundId:String(payload.data.id),status:"processing"});
+ }
+ if(action==="sync_refund"){
+  const refundId=String(b?.id||"");const r=await env.DB.prepare("SELECT * FROM payment_refunds WHERE id=?").bind(refundId).first<any>();if(!r||!r.provider_refund_id)return json({error:"Refund record or provider refund ID not found."},404);
+  let response:Response;try{response=await fetch("https://api.flutterwave.com/v3/refunds/"+encodeURIComponent(r.provider_refund_id),{headers:{Authorization:"Bearer "+env.FLW_SECRET_KEY,Accept:"application/json"}});}catch{return json({error:"Could not reach Flutterwave to check refund status."},502);}
+  const payload=await response.json().catch(()=>null) as any;if(!response.ok||!payload?.id&&!payload?.data?.id)return json({error:payload?.message||"Flutterwave refund status could not be verified."},502);
+  const status=String(payload?.status||payload?.data?.status||"").toLowerCase();
+  const completed=["completed-bank-transfer","completed-momo","completed-mpgs","completed-offline","completed-preauth","successful","succeeded"].includes(status);
+  const failed=["failed","cancelled"].includes(status);
+  if(completed){await env.DB.batch([env.DB.prepare("UPDATE payment_refunds SET status='completed',failure_reason=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN('processing','reconciliation_required')").bind(refundId),env.DB.prepare("UPDATE payments SET status='refunded' WHERE id=? AND status='refund_pending'").bind(r.payment_id)]);return json({ok:true,status:"completed"});}
+  if(failed){const key="payment-refund-reversal:"+r.payment_id;await env.DB.batch([
+   env.DB.prepare("UPDATE payment_refunds SET status='failed',failure_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN('processing','reconciliation_required')").bind("Flutterwave refund status: "+status,refundId),
+   env.DB.prepare("UPDATE wallets SET balance_minor=balance_minor+?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND currency='USD' AND NOT EXISTS(SELECT 1 FROM wallet_ledger WHERE idempotency_key=?)").bind(r.wallet_debit_minor,r.user_id,key),
+   env.DB.prepare(`INSERT INTO wallet_ledger(id,wallet_id,user_id,transaction_type,direction,amount_minor,balance_after_minor,currency,reference_type,reference_id,idempotency_key,metadata_json)
+    SELECT ?,id,user_id,'payment_refund_reversal','credit',?,balance_minor,'USD','payment',?,?,'{"reason":"provider_refund_failed"}' FROM wallets WHERE user_id=? AND currency='USD' AND changes()>0`).bind(crypto.randomUUID(),r.wallet_debit_minor,r.payment_id,key,r.user_id),
+   env.DB.prepare("UPDATE payments SET status='successful' WHERE id=? AND status='refund_pending'").bind(r.payment_id)
+  ]);return json({ok:true,status:"failed",walletRestored:true});}
+  return json({ok:true,status:"processing",providerStatus:status});
  }
  if(action==="save_currency"){
   if(!(await isOwner(env,admin.id)))return json({error:"Only the owner can change supported payout destinations."},403);
