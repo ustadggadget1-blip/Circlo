@@ -20,7 +20,7 @@ export default function SecurityAdmin(){
  const [incidents,setIncidents]=useState<Incident[]>([]),[events,setEvents]=useState<SecurityEvent[]>([]),[ipBlocks,setIpBlocks]=useState<IpBlock[]>([]);
  const [metrics,setMetrics]=useState<Metrics>({activeIncidents:0,highPriority:0,errorsLast24Hours:0,deniedAdminAccessLast24Hours:0,incidentsLast24Hours:0});
  const [status,setStatus]=useState("all"),[source,setSource]=useState("all"),[q,setQ]=useState(""),[reason,setReason]=useState("");
- const [ipAddress,setIpAddress]=useState(""),[blockHours,setBlockHours]=useState("1"),[ipEncryptionAvailable,setIpEncryptionAvailable]=useState(false);
+ const [ipAddress,setIpAddress]=useState(""),[blockHours,setBlockHours]=useState("1"),[ipReason,setIpReason]=useState(""),[ipEncryptionAvailable,setIpEncryptionAvailable]=useState(false);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[tab,setTab]=useState<"incidents"|"events">("incidents");
  const [mfa,setMfa]=useState({enabled:false,pending:false,encryptionConfigured:false}),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaReason,setMfaReason]=useState(""),[recoveryCodes,setRecoveryCodes]=useState<string[]>([]),[offset,setOffset]=useState(0),[hasMoreIncidents,setHasMoreIncidents]=useState(false),[hasMoreEvents,setHasMoreEvents]=useState(false);
  async function load(){
@@ -55,10 +55,10 @@ export default function SecurityAdmin(){
   finally{setBusy("");}
  }
  async function createIpBlock(){
-  if(!ipAddress.trim()||reason.trim().length<8){setError("Enter an IP address and an audit reason of at least 8 characters.");return;}
+  if(!ipAddress.trim()||ipReason.trim().length<8){setError("Enter an IP address and an audit reason of at least 8 characters.");return;}
   if(!window.confirm("Temporarily block "+ipAddress.trim()+" for "+blockHours+" hour(s)? This may affect other people sharing the same network."))return;
   setBusy("ip-block");setError("");setNotice("");
-  try{await api("/api/admin/security",{method:"PATCH",body:JSON.stringify({action:"block_ip",ip:ipAddress.trim(),hours:Number(blockHours),reason})});setIpAddress("");setReason("");setNotice("Temporary IP block created.");await load();}
+  try{await api("/api/admin/security",{method:"PATCH",body:JSON.stringify({action:"block_ip",ip:ipAddress.trim(),hours:Number(blockHours),reason:ipReason})});setIpAddress("");setIpReason("");setNotice("Temporary IP block created.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Could not create IP block.");}
   finally{setBusy("");}
  }
@@ -66,7 +66,7 @@ export default function SecurityAdmin(){
   if(reason.trim().length<8){setError("Enter an audit reason of at least 8 characters.");return;}
   if(!window.confirm("Remove this temporary IP block now?"))return;
   setBusy(item.id);setError("");setNotice("");
-  try{await api("/api/admin/security",{method:"PATCH",body:JSON.stringify({action:"unblock_ip",id:item.id,reason})});setReason("");setNotice("IP block revoked.");await load();}
+  try{await api("/api/admin/security",{method:"PATCH",body:JSON.stringify({action:"unblock_ip",id:item.id,reason:ipReason})});setIpReason("");setNotice("IP block revoked.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Could not revoke IP block.");}
   finally{setBusy("");}
  }
@@ -107,8 +107,8 @@ export default function SecurityAdmin(){
    {!ipEncryptionAvailable&&<p className="security-mfa-warning">IP encryption key is unavailable. Configure the owner MFA encryption secret before creating IP blocks or viewing encrypted addresses.</p>}
    <label className="security-reason">IP address<input inputMode="text" autoCapitalize="off" autoCorrect="off" value={ipAddress} onChange={e=>setIpAddress(e.target.value.trim())} placeholder="IPv4 or IPv6 address"/></label>
    <label className="security-reason">Temporary duration<select value={blockHours} onChange={e=>setBlockHours(e.target.value)}><option value="1">1 hour</option><option value="6">6 hours</option><option value="24">24 hours</option></select></label>
-   <p className="security-mfa-help">Use the investigation reason field below. Current owner connection IP cannot be blocked from the same session. CIDR ranges and permanent blocks are not supported.</p>
-   <button className="security-mfa-danger" disabled={busy==="ip-block"||!ipEncryptionAvailable||!ipAddress.trim()} onClick={()=>void createIpBlock()}>Create temporary IP block</button>
+   <label className="security-reason">Reason for temporary block or unblock<textarea rows={2} value={ipReason} onChange={e=>setIpReason(e.target.value)} placeholder="Describe the suspicious activity and why this block is necessary (at least 8 characters)."/></label><p className="security-mfa-help">Current owner connection IP cannot be blocked from the same session. CIDR ranges and permanent blocks are not supported.</p>
+   <button className="security-mfa-danger" disabled={busy==="ip-block"||!ipEncryptionAvailable||!ipAddress.trim()||ipReason.trim().length<8} onClick={()=>void createIpBlock()}>Create temporary IP block</button>
    <h4>Active temporary blocks ({ipBlocks.length})</h4>
    {ipBlocks.length===0?<p>No active temporary IP blocks.</p>:<div className="security-ip-list">{ipBlocks.map(item=><article className="security-ip-item" key={item.id}><div><strong>{item.ip_address||"Encrypted address unavailable"}</strong><p>{item.reason}</p><small>Expires: {item.expires_at} · Created: {item.created_at}</small></div><button className="secondary" disabled={!!busy} onClick={()=>void revokeIpBlock(item)}>Unblock</button></article>)}</div>}
   </section>
