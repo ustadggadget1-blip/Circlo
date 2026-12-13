@@ -1,4 +1,4 @@
-import { getAuthUser, json, sendAuthEmail, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, sameOrigin, sendAuthEmail, type PagesContext } from "../../_shared/auth";
 const isAdmin=async(env:any,userId:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area IN('owner','support') LIMIT 1").bind(userId).first());
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in required."},401);if(!(await isAdmin(env,user.id)))return json({error:"You do not have permission to view support tickets."},403);
@@ -7,6 +7,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  return json({tickets,messages});
 };
 export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in required."},401);if(!(await isAdmin(env,user.id)))return json({error:"You do not have permission to update support tickets."},403);
  let body:any;try{body=await request.json();}catch{return json({error:"Invalid request."},400);}
  const id=String(body.id||""),status=String(body.status||"");if(!id||!["New","In progress","Resolved"].includes(status))return json({error:"Choose a valid ticket and status."},400);
