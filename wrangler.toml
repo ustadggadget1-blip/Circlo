@@ -1,6 +1,9 @@
 name = "circlo"
 compatibility_date = "2026-12-11"
 
+[ai]
+binding = "AI"
+
 [vars]
 CLOUDFLARE_ACCOUNT_ID = "0f3ee82dba21fe35103d069a1e038804"
 

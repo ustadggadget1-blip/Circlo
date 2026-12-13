@@ -215,3 +215,7 @@
 .security-pagination span{color:var(--muted);font-size:11px;font-weight:700;text-align:center}
 .security-pagination button{min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font-size:12px;font-weight:750}
 .security-pagination button:disabled{opacity:.4}
+
+/* AI moderation queue uses existing admin design tokens. */
+.ops-admin .ops-content-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.ops-admin .ops-record-info small{color:var(--muted);font-size:11px}

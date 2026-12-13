@@ -1,4 +1,5 @@
 import { getAuthUser, json, rateLimit, recordSecurityEvent, sameOrigin, type PagesContext } from "./_shared/auth";
+import { moderateUserText, saveModerationEvent } from "./_shared/moderation";
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
@@ -11,13 +12,15 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const visibility = body.visibility || "public";
   if (!text || text.length > 5000) return json({ error: "Posts must contain 1–5,000 characters." }, 400);
   if (!["public","friends","private"].includes(visibility)) return json({ error: "Invalid post visibility." }, 400);
+  const decision = await moderateUserText(env,text);
+  const publish = decision.status === "allowed" || decision.status === "disabled";
   const id = crypto.randomUUID();
   try {
     // The cap is checked inside the INSERT statement so concurrent requests cannot
     // race past the account-type limit. A missing policy or NULL cap means unlimited.
     const inserted = await env.DB.prepare(`
       INSERT INTO posts(id,author_id,body,visibility,status)
-      SELECT ?,?,?,?,'published'
+      SELECT ?,?,?,?,?
       FROM profiles pr
       WHERE pr.user_id=?
         AND NOT EXISTS(
@@ -27,7 +30,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
             AND (SELECT COUNT(*) FROM posts p
               WHERE p.author_id=pr.user_id AND date(p.created_at)=date('now'))>=rp.organic_daily_cap
         )
-    `).bind(id,user.id,text,visibility,user.id).run();
+    `).bind(id,user.id,text,visibility,publish?'published':'hidden',user.id).run();
     if (!inserted.meta.changes) {
       const profile = await env.DB.prepare("SELECT account_type FROM profiles WHERE user_id=?").bind(user.id).first<any>();
       if (!profile) return json({ error: "Complete your profile before publishing." }, 400);
@@ -37,6 +40,8 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       }
       return json({ error: "Your post could not be published. Please try again." }, 500);
     }
+    await saveModerationEvent(env,{targetType:"post",targetId:id,authorId:user.id,text,decision});
+    if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"This post was held because the safety checker detected potentially harmful content.":"This post is hidden until a moderator can review it."},202);
     await recordSecurityEvent(request,env,user.id,"post_created");
     const post = await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
       pr.username,pr.display_name,pr.avatar_key,pr.account_type,pr.verified,CASE WHEN pr.verification_badge='paid' AND pr.verification_expires_at IS NOT NULL AND pr.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE pr.verification_badge END AS verification_badge,pr.verification_badge_color,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction
