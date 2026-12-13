@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 type Command = "revoke_sessions" | "incident_status" | "unblock_ip";
 type Preview = { previewId:string; confirmationToken:string; command:Command; summary:Record<string,string|number>; reason:string; expiresAt:string };
