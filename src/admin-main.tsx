@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import ReactDOM from "react-dom/client";
 import LegalAdmin from "./LegalAdmin";
 import PeopleAdmin from "./PeopleAdmin";
+import OperationsAdmin from "./OperationsAdmin";
 import "./styles.css";
 import "./legal.css";
 import "./auth-checkbox.css";
@@ -11,12 +12,12 @@ type AdminUser = { id:string; email:string; username:string; display_name:string
 type NavItem = { label:string; path:string; icon:string; implemented?:boolean };
 const groups:{title:string;items:NavItem[]}[] = [
  {title:"Overview",items:[{label:"Dashboard",path:"/admin",icon:"⌂",implemented:true}]},
- {title:"People",items:[{label:"Users",path:"/admin/users",icon:"♙",implemented:true},{label:"Creator applications",path:"/admin/creators",icon:"✦"},{label:"Support tickets",path:"/admin/support",icon:"▤",implemented:true}]},
- {title:"Content",items:[{label:"Reports queue",path:"/admin/reports",icon:"⚑",implemented:true},{label:"Posts and reels",path:"/admin/content/posts",icon:"▧"},{label:"Groups",path:"/admin/content/groups",icon:"♧"},{label:"Marketplace listings",path:"/admin/content/marketplace",icon:"▣"}]},
- {title:"Money",items:[{label:"Revenue",path:"/admin/revenue",icon:"＄",implemented:true},{label:"Wallets and ledger",path:"/admin/wallets",icon:"◫"},{label:"Coin packs and gifts",path:"/admin/store",icon:"◇"},{label:"Payout requests",path:"/admin/payouts",icon:"⇧"},{label:"Refunds",path:"/admin/refunds",icon:"↶"}]},
+ {title:"People",items:[{label:"Users",path:"/admin/users",icon:"♙",implemented:true},{label:"Creator applications",path:"/admin/creators",icon:"✦",implemented:true},{label:"Support tickets",path:"/admin/support",icon:"▤",implemented:true}]},
+ {title:"Content",items:[{label:"Reports queue",path:"/admin/reports",icon:"⚑",implemented:true},{label:"Posts and reels",path:"/admin/content/posts",icon:"▧",implemented:true},{label:"Groups",path:"/admin/content/groups",icon:"♧",implemented:true},{label:"Marketplace listings",path:"/admin/content/marketplace",icon:"▣",implemented:true}]},
+ {title:"Money",items:[{label:"Revenue",path:"/admin/revenue",icon:"＄",implemented:true},{label:"Wallets and ledger",path:"/admin/wallets",icon:"◫",implemented:true},{label:"Coin packs and gifts",path:"/admin/store",icon:"◇",implemented:true},{label:"Payout requests",path:"/admin/payouts",icon:"⇧"},{label:"Refunds",path:"/admin/refunds",icon:"↶"}]},
  {title:"Ads",items:[{label:"Campaign review",path:"/admin/ads-campaigns",icon:"◉",implemented:true},{label:"All ads",path:"/admin/ads",icon:"▤"},{label:"House ads",path:"/admin/house-ads",icon:"▣",implemented:true},{label:"Pricing and reach",path:"/admin/ads-settings",icon:"⌁",implemented:true}]},
  {title:"Communication",items:[{label:"Announcements",path:"/admin/announcements",icon:"◌"},{label:"Legal policies",path:"/admin/legal",icon:"§",implemented:true},{label:"Support email",path:"/admin/settings/support-email",icon:"✉",implemented:true}]},
- {title:"System",items:[{label:"Settings",path:"/admin/settings",icon:"⚙"},{label:"Staff and roles",path:"/admin/staff",icon:"♧"},{label:"Audit log",path:"/admin/audit",icon:"≡",implemented:true}]}
+ {title:"System",items:[{label:"Settings",path:"/admin/settings",icon:"⚙",implemented:true},{label:"Staff and roles",path:"/admin/staff",icon:"♧",implemented:true},{label:"Audit log",path:"/admin/audit",icon:"≡",implemented:true}]}
 ];
 const allItems=groups.flatMap(g=>g.items);
 const titles:Record<string,string>={};
@@ -86,7 +87,7 @@ function AdminApp(){
    {drawer&&<div className="admin-drawer-layer" onClick={()=>setDrawer(false)}><aside className="admin-drawer" onClick={e=>e.stopPropagation()}><div className="admin-drawer-head"><strong>Circlo Admin</strong><button onClick={()=>setDrawer(false)}>×</button></div>{groups.map(group=><section className="admin-nav-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=><button key={item.path} className={"admin-nav-item "+(path===item.path?"active":"")} onClick={()=>navigate(item.path)}><span className="admin-nav-icon">{item.icon}</span><span>{item.label}</span></button>)}</section>)}</aside></div>}
    <main className="admin-main">
     <div className="admin-mobile-title"><button onClick={()=>history.length>1?history.back():navigate("/admin")}>←</button><div><h1>{title}</h1>{path!=="/admin"&&<p><button onClick={()=>navigate("/admin")}>Dashboard</button> / {title}</p>}</div></div>
-    {path==="/admin"?<Dashboard navigate={navigate}/>:path==="/admin/users"||path==="/admin/reports"||path==="/admin/audit"?<PeopleAdmin path={path}/>:current?.implemented?<LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/>:<section className="admin-coming-soon"><h2>{title}</h2><p>This section is listed in the new navigation, but its data and server-authorized actions are not implemented in the current admin API yet. It is intentionally not displaying sample or invented records.</p><button onClick={()=>navigate("/admin")}>Back to dashboard</button></section>}
+    {path==="/admin"?<Dashboard navigate={navigate}/>:path==="/admin/users"||path==="/admin/reports"||path==="/admin/audit"?<PeopleAdmin path={path}/>:[path==="/admin/creators"||path==="/admin/content/posts"||path==="/admin/content/groups"||path==="/admin/content/marketplace"||path==="/admin/wallets"||path==="/admin/store"||path==="/admin/staff"||path==="/admin/settings"]?<OperationsAdmin path={path}/>:current?.implemented?<LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/>:<section className="admin-coming-soon"><h2>{title}</h2><p>This section is listed in the new navigation, but its data and server-authorized actions are not implemented in the current admin API yet. It is intentionally not displaying sample or invented records.</p><button onClick={()=>navigate("/admin")}>Back to dashboard</button></section>}
    </main>
   </div>
  </div>;
