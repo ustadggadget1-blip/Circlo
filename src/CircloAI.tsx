@@ -12,8 +12,8 @@ async function sendMessage(message: string, conversationId: string): Promise<{ a
   if (!response.ok) throw new Error(data.error || "Circlo AI could not answer.");
   return data;
 }
-export default function CircloAI() {
-  const [open, setOpen] = useState(false);
+export default function CircloAI({ embedded = false }: { embedded?: boolean }) {
+  const [open, setOpen] = useState(embedded);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string>(() => crypto.randomUUID());
@@ -35,12 +35,12 @@ export default function CircloAI() {
       setError(e instanceof Error ? e.message : "Circlo AI is temporarily unavailable.");
     } finally { setBusy(false); }
   }
-  return <div className="circlo-ai-root">
-    {open && <section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
+  return <div className={"circlo-ai-root "+(embedded ? "circlo-ai-embedded" : "")}>
+    {(embedded || open) && <section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
       <header className="circlo-ai-head">
         <span className="circlo-ai-avatar">✦</span>
         <span className="circlo-ai-title"><strong>Circlo AI</strong><small>Ask me about Circlo or anything else</small></span>
-        <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>
+        {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
       </header>
       <div className="circlo-ai-history" ref={history} aria-live="polite">
         {messages.length === 0 && <div className="circlo-ai-welcome"><strong>Hello! I’m Circlo AI.</strong><p>I can help explain Circlo, guide you through its features, and answer general questions. What would you like to know?</p></div>}
@@ -54,8 +54,8 @@ export default function CircloAI() {
         <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message">{busy ? "…" : "➤"}</button>
       </form>
     </section>}
-    <button className={"circlo-ai-launch "+(open ? "is-open" : "")} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? "Close Circlo AI chat" : "Open Circlo AI chat"}>
+    {!embedded && <button className={"circlo-ai-launch "+(open ? "is-open" : "")} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? "Close Circlo AI chat" : "Open Circlo AI chat"}>
       {open ? "×" : <><span>✦</span><b>Circlo AI</b></>}
-    </button>
+    </button>}
   </div>;
 }
