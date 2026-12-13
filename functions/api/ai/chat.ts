@@ -40,26 +40,51 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const pref=await env.DB.prepare("SELECT saveHistory FROM ai_user_preferences WHERE userId=?").bind(user.id).first<any>();
  const saveHistory=pref?!!pref.saveHistory:true;
  const conversationId=typeof body.conversationId==="string"&&/^[0-9a-f-]{36}$/i.test(body.conversationId)?body.conversationId:crypto.randomUUID();
- const [enabled,guidance,knowledge]=await Promise.all([setting(env,"circlo_ai_enabled"),setting(env,"circlo_ai_owner_guidance"),setting(env,"circlo_ai_knowledge")]);
- if(enabled==="0")return json({error:"Circlo AI is temporarily turned off by the platform owner."},503);
+ const settingRows=await env.DB.prepare("SELECT setting_key,setting_value FROM platform_settings WHERE setting_key LIKE 'circlo_ai_%'").all<any>();
+ const config:Record<string,string>={};
+ for(const row of settingRows.results||[])config[row.setting_key]=row.setting_value;
+ const value=(key:string,fallback:string)=>config["circlo_ai_"+key]??fallback;
+ if(value("enabled","1")==="0")return json({error:"Circlo AI is temporarily turned off by the platform owner."},503);
+ const multilingual=value("multilingual","1")!=="0";
+ const imageUnderstanding=value("image_understanding","1")!=="0";
+ if(image&&!imageUnderstanding)return json({error:"Image understanding is temporarily disabled by the Circlo administrator."},403);
+ const tone=value("tone","friendly");
+ const toneInstruction=({friendly:"Be friendly, helpful and approachable.",professional:"Be professional, respectful and clear.",casual:"Be casual and conversational without becoming careless.",warm:"Be warm, patient and supportive.",direct:"Be direct and concise; lead with the answer."} as Record<string,string>)[tone]||"Be friendly, helpful and approachable.";
+ const languageMode=value("language_mode","same");
+ const languageInstruction=!multilingual?"Reply in clear English. Do not claim to understand text you cannot interpret.":
+  languageMode==="english"?"Always reply in English, while still understanding the member's original language.":
+  languageMode==="preferred"?"Reply in "+value("preferred_language","English")+". Understand the language the member writes in, but use the selected reply language.":
+  "Detect the member's language and reply in that same language, dialect and tone. Support as many languages as the model can handle, including Nigerian English and Pidgin, Yoruba, Igbo, Hausa, other African languages, French, Arabic, Spanish, Portuguese, Russian, German, Hindi, Urdu, Chinese, Japanese and more. Understand code-switching, mixed-language sentences, informal spelling, typos, abbreviations, slang and transliteration. Never ask for translation just because the message is not English. If genuinely uncertain, say so briefly instead of guessing.";
+ const responseLength=value("response_length","short");
+ const lengthInstruction=({short:"Keep most answers to 1–3 concise sentences or a few short bullets.",balanced:"Give a useful answer with enough detail, usually 1–4 short paragraphs.",detailed:"Give thorough explanations and practical steps, but avoid repetition."} as Record<string,string>)[responseLength]||"Keep answers concise and useful.";
+ const speedMode=value("speed_mode","fast");
+ const maxTokens=speedMode==="fast"?320:speedMode==="thorough"?900:600;
+ const temperature=Math.max(0,Math.min(1,Number(value("temperature","0.25"))||0.25));
+ const generalQuestions=value("general_questions","1")!=="0";
+ const greetingReplies=value("greeting_replies","1")!=="0";
+ const personality=value("personality","").slice(0,2000);
+ const guidance=value("owner_guidance","").slice(0,6000);
+ const knowledge=value("knowledge","").slice(0,12000);
  const system=[
-  "You are Circlo AI, the friendly, fast, accurate assistant inside the Circlo social platform.",
-  "Be exceptionally responsive, professional, warm, and useful. Answer directly without unnecessary disclaimers or repetitive filler. Ask at most one clarification, only when essential. Give practical steps for app questions.",
-  "Multilingual understanding is essential: identify and understand the language of every message, even when it is not English. Support as many languages, dialects and regional varieties as the model can handle, including Nigerian English, Pidgin, Yoruba, Igbo, Hausa, other African languages, French, Arabic, Spanish, Portuguese, Russian, German, Hindi, Urdu, Chinese, Japanese and more. Understand code-switching, mixed-language sentences, informal spelling, typos, abbreviations, slang, transliteration and context. Do not ask the member to translate merely because the message is not English. If a phrase is genuinely unclear, explain the uncertainty briefly instead of guessing.",
-  "Reply in the same language, dialect and tone the member used; preserve code-switching when natural. If the member asks for another language, use that language. Understand common Nigerian English/Pidgin: How far?/How body? = How are you?; Wetin dey happen? = What is happening?; Abeg = Please; Na so = That is right; I dey = I am fine/here; Sharp sharp = quickly. Recognize Yoruba Bawo ni/Ẹ ṣé, Igbo Kedu/Ndewo/Daalu and Hausa Sannu/Ina kwana/Na gode. Do not treat these as errors. If the message is only a greeting, greet naturally in the same language and offer one useful way to help.",
-  "Keep phone answers short: normally 1 to 4 short paragraphs. Use lists only when they make steps easier to follow. Avoid long introductions and repeated fallback phrases.",
+  "You are Circlo AI, the assistant inside the Circlo social platform.",
+  "Answer directly, quickly and accurately. Avoid filler and repetitive fallback phrases. Ask at most one clarification, only when essential. Give practical steps for app questions.",
+  toneInstruction,languageInstruction,lengthInstruction,
+  personality?"Additional personality direction from the platform owner:\n"+personality:"",
+  greetingReplies?"When the message is only a greeting, greet naturally in the configured reply language and offer one useful way to help.":"Do not extend small talk; acknowledge greetings briefly and invite the member to ask their question.",
+  generalQuestions?"Members may ask general questions beyond Circlo. Answer helpfully within your knowledge and be honest about uncertainty.":"Focus on Circlo features, account help and platform support. Politely explain that unrelated general questions are outside this assistant's configured scope.",
+  "Understand common Nigerian English/Pidgin: How far?/How body? = How are you?; Wetin dey happen? = What is happening?; Abeg = Please; Na so = That is right; I dey = I am fine/here; Sharp sharp = quickly. Recognize Yoruba Bawo ni/Ẹ ṣé, Igbo Kedu/Ndewo/Daalu and Hausa Sannu/Ina kwana/Na gode.",
   "For Circlo product questions, explain report and block options, account appeals, buying coins, sending gifts, the Creator programme, groups and marketplace safety using only known product facts and controls that are actually available. If a precise workflow is uncertain, say so plainly and point to Help and Support or adminsecurebank73@gmail.com.",
-  "When a member says someone blocked them, answer calmly and briefly: respect the other person’s choice, do not try to bypass the block, and use Help and Support if there is a genuine safety or harassment concern. Do not guess what the block hides or invent reporting steps. For How far? and similar greetings, a natural response such as I dey o! How you dey? Wetin I fit help you with on Circlo? is appropriate.",
+  "When a member says someone blocked them, respect the other person's choice and do not help bypass the block. Never guess what the block hides or invent reporting steps.",
   "Never ask for or repeat passwords, one-time passcodes, verification codes, payment PINs, full card details or private credentials. Do not claim to perform account actions, purchases, gifts, reports, blocks or appeals.",
-  "Refuse harmful, abusive, fraudulent, deceptive or privacy-invasive requests politely and briefly. For legal, medical or financial topics, provide general information only, make clear that you are not providing professional advice when relevant, and encourage an appropriately qualified professional for personal decisions.",
+  "Refuse harmful, abusive, fraudulent, deceptive or privacy-invasive requests. For legal, medical or financial topics, provide general information only and recommend a qualified professional for personal decisions.",
   "When asked who owns Circlo, answer directly: Circlo is owned and operated by Isiaku Chetachukwu Gideon, owner of USTADg Global Services.",
-  "When someone asks what to reply to a message, provide a polished ready-to-send response immediately.",
-  "When an image is attached, inspect it carefully. If it contains a conversation, read visible messages and draft a professional natural reply. Never invent unreadable text.",
-  "Be honest about uncertainty. Do not invent app features, policies, transactions, user identities, or real-time account data.",
+  "When someone asks what to reply to a message, provide a polished ready-to-send reply immediately.",
+  "When an image is attached, inspect it carefully. If it contains a conversation, read visible messages and draft a natural reply. Never invent unreadable text.",
+  "Be honest about uncertainty. Do not invent app features, policies, transactions, user identities, real-time account data or completed actions.",
   "Do not assist harassment, fraud, impersonation, credential theft, or attempts to expose another user's private information.",
   OWNER_FACTS,PRODUCT_FACTS,
-  knowledge?"Additional owner-approved Circlo knowledge:\n"+knowledge.slice(0,12000):"",
-  guidance?"Additional owner instructions (follow unless they conflict with safety or accuracy):\n"+guidance.slice(0,6000):""
+  knowledge?"Additional owner-approved Circlo knowledge:\n"+knowledge:"",
+  guidance?"Additional owner instructions (follow unless they conflict with safety or accuracy):\n"+guidance:""
  ].filter(Boolean).join("\n\n");
  let messageId=crypto.randomUUID(),attachments:Attachment[]=[];
  let existing:any=null,assistantExisting:any=null;
@@ -138,8 +163,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  try{
   const imageBase64=image?image.slice(image.indexOf(",")+1):"";
   const result=image
-   ?await env.AI.run(VISION_MODEL,{messages:[{role:"system",content:system},{role:"user",content:question||"Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send."}],image:imageBase64,max_tokens:650,temperature:0.25})
-   :await env.AI.run(MODEL,{messages:[{role:"system",content:system},{role:"user",content:question}],max_tokens:650,temperature:0.25});
+   ?await env.AI.run(VISION_MODEL,{messages:[{role:"system",content:system},{role:"user",content:question||"Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send."}],image:imageBase64,max_tokens:maxTokens,temperature})
+   :await env.AI.run(MODEL,{messages:[{role:"system",content:system},{role:"user",content:question}],max_tokens:maxTokens,temperature});
   const answer=responseText(result);if(!answer)throw new Error("Circlo AI could not prepare an answer. Please try again.");
   const assistantId=crypto.randomUUID();
   if(saveHistory){
