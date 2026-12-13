@@ -187,3 +187,17 @@
 .security-event p{margin:0;overflow-wrap:anywhere}
 @media(min-width:761px){.security-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.security-filter{grid-template-columns:minmax(180px,1fr) 180px 200px auto}.security-filter input{grid-column:auto}}
 @media(max-width:420px){.security-head{align-items:flex-start}.security-card dl{grid-template-columns:1fr}.security-actions button{flex:1 1 44%}}
+
+
+/* Owner authenticator MFA controls */
+.security-mfa{display:grid;gap:11px;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.security-mfa-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.security-mfa-head h3{margin:0;font-size:15px}.security-mfa-head p,.security-mfa-help{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.security-mfa-enabled,.security-mfa-disabled{flex:0 0 auto;padding:5px 9px;border-radius:20px;background:var(--page);font-size:10px;font-weight:800;text-transform:uppercase}
+.security-mfa-enabled{background:#eaf7f1;color:#176443}.security-mfa-disabled{background:#fff4e8;color:#8a4d12}
+.security-mfa-warning{margin:0;padding:11px;border-radius:9px;background:var(--page);color:var(--muted);font-size:12px;line-height:1.5}
+.security-mfa-secret{display:block;padding:13px;border:1px dashed var(--line);border-radius:9px;background:var(--page);color:var(--navy);font-size:14px;font-weight:800;letter-spacing:.12em;overflow-wrap:anywhere}
+.security-mfa-copy,.security-mfa-enable,.security-mfa-danger{min-height:42px;padding:0 13px;border:0;border-radius:9px;background:var(--navy);color:#fff;font-size:12px;font-weight:750}
+.security-mfa-copy{justify-self:start;border:1px solid var(--line);background:var(--page);color:var(--navy)}
+.security-mfa-danger{background:#fff0ef;color:#a12d25;border:1px solid #f0c4c4}
+.security-mfa button:disabled{opacity:.5}
