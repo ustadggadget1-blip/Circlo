@@ -688,7 +688,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .profile-edit-sheet input,.profile-edit-sheet textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--navy);font:inherit;font-size:13px}
 .profile-edit-sheet textarea{min-height:100px;resize:vertical}
 .profile-edit-sheet>button[type=submit]{min-height:42px;border:0;border-radius:12px;background:var(--navy);color:var(--card);font-size:13px;font-weight:750}
-@media(max-width:650px){.profile-page{border-radius:12px}.profile-cover-area{height:145px}.profile-identity{padding-right:14px;padding-left:14px}.profile-tabs button{min-height:44px;padding:0 10px}.profile-posts{padding:10px}}
+@media(max-width:650px){.profile-page{border-radius:12px}.profile-cover-area{height:145px}.profile-identity{padding-right:14px;padding-left:14px}.profile-tabs button{min-height:44px;padding:0 10px}.profile-posts{padding:0 16px 16px}}
 
 
 /* Recent and grouped search results */
