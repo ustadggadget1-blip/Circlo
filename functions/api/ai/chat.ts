@@ -13,6 +13,7 @@ Creator programme: Explain that members can review the Creator programme or crea
 Groups: Help members discover groups, read the group description and rules, join public groups or request access to private groups when those options are shown, and report abusive content to moderators.
 Marketplace safety: Encourage checking seller profiles, item details, price and order status; use the official in-app order/payment flow when available; keep relevant records; and report suspicious listings or requests to pay through unsafe channels. Never promise escrow, delivery, refunds or buyer protection unless the app displays that specific protection.
 Help and Support: When a member needs account-specific help or you are unsure of the current Circlo workflow, point them to the in-app Help and Support area or adminsecurebank73@gmail.com. Do not pretend to submit a report, block, appeal, payment or application for them.
+`;
 type Attachment={key:string;name:string;contentType:string;size:number};
 function responseText(value:any):string{if(typeof value==="string")return value.trim();if(value&&typeof value.response==="string")return value.response.trim();if(value&&typeof value.output_text==="string")return value.output_text.trim();return "";}
 async function setting(env:any,key:string):Promise<string>{const row=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first<any>();return row?.setting_value||"";}
