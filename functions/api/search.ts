@@ -5,10 +5,25 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const url=new URL(request.url);const q=(url.searchParams.get("q")||"").trim().replace(/[\\%_]/g,"");
  if(q.length<2||q.length>50)return json({users:[]});
  const pattern=`%${q}%`;
- const rows=await env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.account_type,CASE WHEN p.verification_badge='paid' AND p.verification_expires_at IS NOT NULL AND p.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE p.verification_badge END AS verification_badge,p.verification_badge_color
- FROM users u JOIN profiles p ON p.user_id=u.id
- WHERE u.status='active' AND u.id<>? AND (p.username LIKE ? COLLATE NOCASE OR p.display_name LIKE ? COLLATE NOCASE)
- AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
- ORDER BY CASE WHEN p.username=? COLLATE NOCASE THEN 0 ELSE 1 END,p.display_name LIMIT 25`).bind(user.id,pattern,pattern,user.id,user.id,q).all();
- return json({users:rows.results||[]});
+ const [people,groups,posts,marketplace]=await Promise.all([
+  env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.account_type,CASE WHEN p.verification_badge='paid' AND p.verification_expires_at IS NOT NULL AND p.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE p.verification_badge END AS verification_badge,p.verification_badge_color
+   FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.status='active' AND u.id<>? AND (p.username LIKE ? COLLATE NOCASE OR p.display_name LIKE ? COLLATE NOCASE)
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
+   ORDER BY CASE WHEN p.username=? COLLATE NOCASE THEN 0 ELSE 1 END,p.display_name LIMIT 12`).bind(user.id,pattern,pattern,user.id,user.id,q).all(),
+  env.DB.prepare(`SELECT g.id,g.name,g.description,g.topic,g.privacy,g.cover_key,g.owner_id,p.username AS owner_username,p.display_name AS owner_name
+   FROM groups g JOIN profiles p ON p.user_id=g.owner_id WHERE g.status='active' AND (g.name LIKE ? COLLATE NOCASE OR g.description LIKE ? COLLATE NOCASE OR g.topic LIKE ? COLLATE NOCASE)
+   AND (g.privacy='public' OR g.owner_id=? OR EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=g.id AND gm.user_id=? AND gm.status='active'))
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=g.owner_id) OR (b.blocker_id=g.owner_id AND b.blocked_id=?))
+   ORDER BY g.created_at DESC LIMIT 8`).bind(pattern,pattern,pattern,user.id,user.id,user.id,user.id).all(),
+  env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.author_id,pr.username,pr.display_name
+   FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.status='published' AND p.body LIKE ? COLLATE NOCASE
+   AND (p.author_id=? OR p.visibility='public' OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?)))) OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
+   ORDER BY p.created_at DESC LIMIT 8`).bind(pattern,user.id,user.id,user.id,user.id,user.id,user.id).all(),
+  env.DB.prepare(`SELECT l.id,l.title,l.description,l.price_minor,l.currency,l.category,l.location_label,l.created_at
+   FROM marketplace_listings l WHERE l.status='active' AND (l.title LIKE ? COLLATE NOCASE OR l.description LIKE ? COLLATE NOCASE OR l.category LIKE ? COLLATE NOCASE)
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))
+   ORDER BY l.created_at DESC LIMIT 8`).bind(pattern,pattern,pattern,user.id,user.id).all()
+ ]);
+ return json({users:people.results||[],groups:groups.results||[],posts:posts.results||[],marketplace:marketplace.results||[]});
 };
