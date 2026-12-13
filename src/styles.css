@@ -531,3 +531,43 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
   .circlo-ai-embedded .circlo-ai-compose{gap:7px;padding:10px}
   .circlo-ai-embedded .circlo-ai-compose textarea{min-width:0;font-size:14px}
 }
+
+
+/* Keep the return-to-inbox action unmistakably visible in the embedded assistant. */
+.circlo-ai-embedded .circlo-ai-head > .circlo-ai-back-visible{
+  display:inline-flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  position:relative !important;
+  z-index:2 !important;
+  width:auto !important;
+  min-width:150px !important;
+  min-height:38px !important;
+  height:auto !important;
+  flex:0 0 auto !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:7px !important;
+  padding:8px 12px !important;
+  border:1px solid #ffffff70 !important;
+  border-radius:10px !important;
+  background:var(--navy) !important;
+  color:#fff !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  line-height:1.25 !important;
+  white-space:nowrap !important;
+  cursor:pointer !important;
+}
+@media(max-width:650px){
+  .circlo-ai-embedded .circlo-ai-head > .circlo-ai-back-visible{
+    order:0 !important;
+    flex:0 0 100% !important;
+    width:max-content !important;
+    min-width:160px !important;
+    max-width:100% !important;
+    min-height:40px !important;
+    justify-content:flex-start !important;
+    margin:0 0 2px !important;
+  }
+}
