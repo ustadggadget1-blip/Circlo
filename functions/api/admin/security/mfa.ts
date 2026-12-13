@@ -1,6 +1,6 @@
 import {
   decryptAdminTotpSecret, encryptAdminTotpSecret, generateTotpSecret,
-  getAuthUser, json, rateLimit, sameOrigin, verifyAdminTotp, type PagesContext
+  getAuthUser, json, randomToken, rateLimit, sameOrigin, sha256, verifyAdminTotp, type PagesContext
 } from "../../_shared/auth";
 
 async function guard(request: Request, env: any) {
@@ -61,8 +61,10 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     const secret = await decryptAdminTotpSecret(env, String(row.pending_secret_encrypted));
     const step = await verifyAdminTotp(secret, code);
     if (step === null) return json({ error: "That authenticator code is invalid or expired. Check your phone time and try again." }, 401);
-    const enabled = await env.DB.prepare(`UPDATE admin_security_settings SET totp_secret_encrypted=pending_secret_encrypted,pending_secret_encrypted=NULL,pending_expires_at=NULL,totp_enabled=1,last_used_step=?,enabled_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND pending_secret_encrypted=? AND pending_expires_at>CURRENT_TIMESTAMP RETURNING user_id`)
-      .bind(step, g.user!.id, row.pending_secret_encrypted).first<{ user_id: string }>();
+    const recoveryCodes = Array.from({ length: 10 }, () => randomToken(12).toUpperCase());
+    const recoveryHashes = await Promise.all(recoveryCodes.map(code => sha256(code)));
+    const enabled = await env.DB.prepare(`UPDATE admin_security_settings SET totp_secret_encrypted=pending_secret_encrypted,pending_secret_encrypted=NULL,pending_expires_at=NULL,totp_enabled=1,last_used_step=?,recovery_codes_json=?,enabled_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND pending_secret_encrypted=? AND pending_expires_at>CURRENT_TIMESTAMP RETURNING user_id`)
+      .bind(step, JSON.stringify(recoveryHashes), g.user!.id, row.pending_secret_encrypted).first<{ user_id: string }>();
     if (!enabled) return json({ error: "MFA setup expired or changed. Start setup again." }, 409);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)")
@@ -70,7 +72,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,metadata_json) VALUES(?,?,?,?)")
         .bind(crypto.randomUUID(), g.user!.id, "owner_mfa_enabled", JSON.stringify({ method: "totp" }))
     ]);
-    return json({ ok: true, enabled: true });
+    return json({ ok: true, enabled: true, recoveryCodes });
   }
 
   if (action === "disable") {
@@ -86,7 +88,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       .bind(step, g.user!.id, step).first<{ user_id: string }>();
     if (!consumed) return json({ error: "That authenticator code has already been used." }, 401);
     await env.DB.batch([
-      env.DB.prepare("UPDATE admin_security_settings SET totp_enabled=0,totp_secret_encrypted=NULL,pending_secret_encrypted=NULL,pending_expires_at=NULL,last_used_step=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1")
+      env.DB.prepare("UPDATE admin_security_settings SET totp_enabled=0,totp_secret_encrypted=NULL,pending_secret_encrypted=NULL,pending_expires_at=NULL,last_used_step=NULL,recovery_codes_json='[]',updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1")
         .bind(g.user!.id),
       env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)")
         .bind(crypto.randomUUID(), g.user!.id, "owner_mfa_disabled", "admin_security", g.user!.id, JSON.stringify({ totp_enabled: 1 }), JSON.stringify({ totp_enabled: 0 }), reason),
