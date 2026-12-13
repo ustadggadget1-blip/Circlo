@@ -10,7 +10,7 @@ CREATE TABLE security_ip_blocks(
  expires_at TEXT NOT NULL,
  created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
- revoked_by TEXT REFERENCES users(id),
+ revoked_by TEXT REFERENCES users(id) ON DELETE SET NULL,
  revoked_at TEXT,
  revoke_reason TEXT
 );
