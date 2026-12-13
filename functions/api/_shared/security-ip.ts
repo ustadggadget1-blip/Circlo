@@ -8,3 +8,13 @@ export async function decryptSecurityIp(env:Env,encoded:string|null|undefined):P
 export function normalizeIpAddress(ip:string):string{if(/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip))return ip.split(".").map(part=>String(Number(part))).join(".");try{return new URL("http://["+ip+"]/").hostname.replace(/^\[|\]$/g,"").toLowerCase();}catch{return ip.toLowerCase();}}
 export const hashSecurityIp=(ip:string)=>sha256("circlo-ip-block-v1:"+normalizeIpAddress(ip));
 export function isValidIpAddress(ip:string):boolean{if(ip.length>45)return false;if(/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip))return ip.split(".").every(part=>Number(part)>=0&&Number(part)<=255);if(!ip.includes(":")||!/^[0-9a-fA-F:]+$/.test(ip))return false;try{const parsed=new URL("http://["+ip+"]/");return parsed.hostname.startsWith("[")&&parsed.hostname.endsWith("]");}catch{return false;}}
+
+/** Record an authentication event with short-lived encrypted client IP evidence. */
+export async function recordSecurityEventWithIp(request:Request,env:Env,userId:string|null,eventType:string):Promise<void>{
+ const ip=request.headers.get("CF-Connecting-IP")||"";
+ const agent=request.headers.get("User-Agent")||"";
+ const encrypted=ip?await encryptSecurityIp(env,ip):null;
+ const expiresAt=encrypted?new Date(Date.now()+90*86400000).toISOString():null;
+ await env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,ip_hash,ip_encrypted,ip_encrypted_expires_at,user_agent_hash) VALUES(?,?,?,?,?,?,?)")
+  .bind(crypto.randomUUID(),userId,eventType,ip?await sha256(ip):null,encrypted,expiresAt,agent?await sha256(agent):null).run();
+}
