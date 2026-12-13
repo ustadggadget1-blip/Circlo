@@ -44,6 +44,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  }
  let body:{text?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const text=(body.text||"").trim(); if(!text||text.length>2000) return json({error:"Comments must contain 1–2,000 characters."},400);
+ const decision=await moderateUserText(env,text);
+ const publish=decision.status==="allowed"||decision.status==="disabled";
  const id=crypto.randomUUID();
  if(body.parentId){
   const parent=await env.DB.prepare("SELECT author_id FROM post_comments WHERE id=? AND post_id=? AND status='visible'").bind(body.parentId,params.id).first<{author_id:string}>();
@@ -53,9 +55,11 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
    if(blocked)return json({error:"You cannot reply to this comment."},403);
   }
  }
- const statements=[env.DB.prepare("INSERT INTO post_comments(id,post_id,author_id,parent_id,body) VALUES(?,?,?,?,?)").bind(id,params.id,user.id,body.parentId||null,text)];
- if(post.author_id!==user.id) statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_comment','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,params.id,JSON.stringify({commentId:id})));
+ const statements=[env.DB.prepare("INSERT INTO post_comments(id,post_id,author_id,parent_id,body,status) VALUES(?,?,?,?,?,?)").bind(id,params.id,user.id,body.parentId||null,text,publish?"visible":"hidden")];
+ if(publish&&post.author_id!==user.id) statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_comment','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,params.id,JSON.stringify({commentId:id})));
  await env.DB.batch(statements);
+ await saveModerationEvent(env,{targetType:"comment",targetId:id,authorId:user.id,text,decision});
+ if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"This comment was held because the safety checker detected potentially harmful content.":"This comment is hidden until a moderator can review it."},202);
  const comment=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key FROM post_comments c JOIN profiles p ON p.user_id=c.author_id WHERE c.id=?`).bind(id).first();
  return json({comment},201);
 };
