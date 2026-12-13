@@ -134,7 +134,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
     .bind((question||"Image question").slice(0,72)||"Image question",conversationId,user.id).run();
   }
   if(!existing){
-   const limit=Math.max(1,Math.min(10000,Number(await setting(env,"circlo_ai_daily_limit"))||50));
+   const limit=Math.max(1,Math.min(10000,Number(value("daily_limit","50"))||50));
    const date=new Date().toISOString().slice(0,10);
    await env.DB.prepare("INSERT OR IGNORE INTO ai_daily_usage(userId,usageDate,messages) VALUES(?,?,0)").bind(user.id,date).run();
    const usage=await env.DB.prepare("SELECT messages FROM ai_daily_usage WHERE userId=? AND usageDate=?").bind(user.id,date).first<any>();
@@ -145,7 +145,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
    await env.DB.prepare("UPDATE ai_daily_usage SET messages=messages+1 WHERE userId=? AND usageDate=?").bind(user.id,date).run();
   }
  }else{
-  const limit=Math.max(1,Math.min(10000,Number(await setting(env,"circlo_ai_daily_limit"))||50));
+  const limit=Math.max(1,Math.min(10000,Number(value("daily_limit","50"))||50));
   const date=new Date().toISOString().slice(0,10);
   await env.DB.prepare("INSERT OR IGNORE INTO ai_daily_usage(userId,usageDate,messages) VALUES(?,?,0)").bind(user.id,date).run();
   const usage=await env.DB.prepare("SELECT messages FROM ai_daily_usage WHERE userId=? AND usageDate=?").bind(user.id,date).first<any>();
