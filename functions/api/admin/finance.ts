@@ -102,6 +102,15 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   const transfer=await getPayoutTransfer(env,w.provider_transfer_id);const status=transfer.status==="SUCCESSFUL"?"paid":["FAILED","REVERSED"].includes(transfer.status)?"failed":"processing";
   await env.DB.prepare("UPDATE admin_withdrawals SET status=?,failure_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='processing'").bind(status,status==="failed"?transfer.status:null,id).run();return json({ok:true,status,providerStatus:transfer.status});
  }
+ if(action==="save_currency"){
+  if(!(await isOwner(env,admin.id)))return json({error:"Only the owner can change supported payout destinations."},403);
+  const currency=String(b?.currency||"").toUpperCase(),name=String(b?.currencyName||"").trim().slice(0,80),countries=Array.isArray(b?.countries)?b.countries.map((x:any)=>String(x).toUpperCase()).filter((x:string)=>/^[A-Z]{2}$/.test(x)||x==="SEPA"):[],active=b?.active===false?0:1;
+  if(!/^[A-Z]{3}$/.test(currency)||name.length<2||countries.length===0||countries.length>100)return json({error:"Provide an ISO currency, name and one or more two-letter country codes."},400);
+  const before=await env.DB.prepare("SELECT * FROM payout_currency_settings WHERE currency=?").bind(currency).first<any>();
+  await env.DB.prepare("INSERT INTO payout_currency_settings(currency,currency_name,active,countries_json,updated_by,updated_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(currency) DO UPDATE SET currency_name=excluded.currency_name,active=excluded.active,countries_json=excluded.countries_json,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP").bind(currency,name,active,JSON.stringify([...new Set(countries)]),admin.id).run();
+  await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,"payout_currency_updated","payout_currency",currency,JSON.stringify(before||{}),JSON.stringify({currency,currency_name:name,active,countries}),reason).run();
+  return json({ok:true});
+ }
  if(action==="save_pricing"){
   const key=String(b?.priceKey||""),amount=Number(b?.amountMinor),active=b?.active===false?0:1;
   if(!/^[a-z0-9_]{3,80}$/.test(key)||!Number.isSafeInteger(amount)||amount<0)return json({error:"Enter a valid price and active state."},400);
