@@ -112,7 +112,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   const paymentId=String(b?.paymentId||"");
   const p=await env.DB.prepare("SELECT id,user_id,provider_transaction_id,provider_amount_minor,provider_currency,amount_minor,currency,status,provider_reference FROM payments WHERE id=? AND provider='flutterwave' AND purpose='wallet_topup'").bind(paymentId).first<any>();
   if(!p)return json({error:"Successful Flutterwave wallet payment not found."},404);
-  if(p.status!=="successful"||!p.provider_transaction_id||!/^\\d+$/.test(String(p.provider_transaction_id)))return json({error:"Only verified successful payments with a stored provider transaction ID can be refunded."},409);
+  if(p.status!=="successful"||!p.provider_transaction_id||!/^\d+$/.test(String(p.provider_transaction_id)))return json({error:"Only verified successful payments with a stored provider transaction ID can be refunded."},409);
   const existing=await env.DB.prepare("SELECT id FROM payment_refunds WHERE payment_id=?").bind(paymentId).first();if(existing)return json({error:"A refund has already been initiated for this payment."},409);
   const wallet=await env.DB.prepare("SELECT id,balance_minor,frozen FROM wallets WHERE user_id=? AND currency='USD'").bind(p.user_id).first<any>();
   if(!wallet||wallet.frozen||Number(wallet.balance_minor)<Number(p.amount_minor))return json({error:"The customer's available USD wallet balance is insufficient to reverse this top-up. No refund was sent."},409);
