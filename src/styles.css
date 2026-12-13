@@ -666,9 +666,9 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .profile-tabs::-webkit-scrollbar{display:none}
 .profile-tabs button{flex:1 0 auto;min-height:46px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-size:12px;font-weight:700}
 .profile-tabs button.selected{border-bottom-color:var(--teal);color:var(--navy)}
-.profile-posts{display:grid;gap:12px;padding:12px}
+.profile-posts{display:grid;gap:12px;padding:0 16px 16px}
 .profile-posts .post-card{margin:0}
-.profile-empty-card{margin:12px;padding:20px;text-align:center;color:var(--muted)}
+.profile-empty-card{margin:0;padding:20px;text-align:center;color:var(--muted)}
 .profile-about{display:grid;gap:10px;margin:12px}
 .profile-about h3{margin:0;color:var(--navy);font-size:16px}
 .profile-about p{margin:0;color:var(--navy-strong);font-size:13px;line-height:1.6}
