@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
-async function sendMessage(message: string, conversationId: string): Promise<{ answer: string; conversationId: string }> {
+type ImageAttachment = { dataUrl: string; name: string };
+async function sendMessage(message: string, conversationId: string, image?: string): Promise<{ answer: string; conversationId: string }> {
   const response = await fetch("/api/ai/chat", {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, conversationId })
+    body: JSON.stringify({ message, conversationId, image })
   });
   const data = await response.json().catch(() => ({ error: "Circlo AI returned an unreadable response." }));
   if (!response.ok) throw new Error(data.error || "Circlo AI could not answer.");
@@ -15,6 +16,7 @@ async function sendMessage(message: string, conversationId: string): Promise<{ a
 export default function CircloAI({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
   const [open, setOpen] = useState(embedded);
   const [draft, setDraft] = useState("");
+  const [attachment, setAttachment] = useState<ImageAttachment | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string>(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
@@ -23,11 +25,13 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const question = draft.trim();
-    if (!question || busy) return;
-    setDraft(""); setError(""); setBusy(true);
-    setMessages(items => [...items, { role: "user", content: question }]);
+    if ((!question && !attachment) || busy) return;
+    const submittedAttachment = attachment;
+    const userText = question || "Please read this image and help me understand it.";
+    setDraft(""); setAttachment(null); setError(""); setBusy(true);
+    setMessages(items => [...items, { role: "user", content: (submittedAttachment ? "📷 Image attached: " + submittedAttachment.name + "\n" : "") + userText }]);
     try {
-      const result = await sendMessage(question, conversationId);
+      const result = await sendMessage(userText, conversationId, submittedAttachment?.dataUrl);
       setConversationId(result.conversationId || conversationId);
       setMessages(items => [...items, { role: "assistant" as const, content: result.answer }].slice(-40));
       requestAnimationFrame(() => history.current?.scrollTo({ top: history.current.scrollHeight, behavior: "smooth" }));
@@ -44,15 +48,18 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
         {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
       </header>
       <div className="circlo-ai-history" ref={history} aria-live="polite">
-        {messages.length === 0 && <div className="circlo-ai-welcome"><strong>Hello! I’m Circlo AI.</strong><p>I can help explain Circlo, guide you through its features, and answer general questions. What would you like to know?</p></div>}
+        {messages.length === 0 && <div className="circlo-ai-welcome"><strong>Hello! I’m Circlo AI.</strong><p>Your Circlo guide and everyday assistant. Ask about the platform, account appeals, safety, or anything else. Paste a message or attach a screenshot and I’ll help you write a clear, thoughtful reply.</p></div>}
         {messages.map((m, i) => <div key={i} className={"circlo-ai-bubble "+(m.role === "user" ? "is-user" : "is-ai")}><small>{m.role === "user" ? "You" : "Circlo AI"}</small><p>{m.content}</p></div>)}
         {busy && <div className="circlo-ai-bubble is-ai"><small>Circlo AI</small><p className="circlo-ai-thinking">Thinking…</p></div>}
         {error && <p className="circlo-ai-error" role="alert">{error}</p>}
       </div>
       <p className="circlo-ai-privacy">Chats may be reviewed by Circlo administrators to improve support and safety. Do not share passwords, OTPs, payment PINs or other secrets.</p>
       <form className="circlo-ai-compose" onSubmit={submit}>
-        <textarea aria-label="Message Circlo AI" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Message Circlo AI…" maxLength={4000} rows={1} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(e as any); } }} />
-        <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message">{busy ? "…" : "➤"}</button>
+        {attachment && <div className="circlo-ai-attachment"><img src={attachment.dataUrl} alt="Selected message screenshot"/><span>{attachment.name}</span><button type="button" onClick={() => setAttachment(null)} aria-label="Remove image">×</button></div>}
+        <div className="circlo-ai-compose-row"><label className="circlo-ai-attach" title="Attach a screenshot or image">＋<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Attach message screenshot" onChange={e => { const file=e.target.files?.[0]; if(!file)return; if(file.size>3*1024*1024){setError("Please choose an image smaller than 3 MB.");e.currentTarget.value="";return;} const reader=new FileReader(); reader.onload=()=>{if(typeof reader.result==="string"){setAttachment({dataUrl:reader.result,name:file.name});setError("");}}; reader.onerror=()=>setError("Could not read that image. Please try another one.");reader.readAsDataURL(file);e.currentTarget.value="";}}/></label>
+        <textarea aria-label="Message Circlo AI" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Ask anything, or paste a message to get a reply…" maxLength={4000} rows={1} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(e as any); } }} />
+        <button type="submit" disabled={(!draft.trim() && !attachment) || busy} aria-label="Send message">{busy ? "…" : "➤"}</button>
+      </div>
       </form>
     </section>}
     {!embedded && <button className={"circlo-ai-launch "+(open ? "is-open" : "")} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? "Close Circlo AI chat" : "Open Circlo AI chat"}>
