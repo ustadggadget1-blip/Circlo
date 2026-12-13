@@ -20,3 +20,7 @@ CREATE TRIGGER security_ip_blocks_evidence_immutable BEFORE UPDATE ON security_i
 WHEN NEW.id IS NOT OLD.id OR NEW.ip_hash IS NOT OLD.ip_hash OR NEW.ip_encrypted IS NOT OLD.ip_encrypted OR NEW.reason IS NOT OLD.reason OR NEW.expires_at IS NOT OLD.expires_at OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at
 BEGIN SELECT RAISE(ABORT,'security IP block evidence is immutable'); END;
 INSERT INTO schema_migrations(migration_name) VALUES('0026_owner_ip_threat_controls.sql');
+
+CREATE TRIGGER system_incidents_ip_encrypted_immutable BEFORE UPDATE ON system_incidents
+WHEN NEW.ip_encrypted IS NOT OLD.ip_encrypted
+BEGIN SELECT RAISE(ABORT,'encrypted incident IP evidence is immutable'); END;
