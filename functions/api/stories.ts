@@ -14,7 +14,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.author_id AND f.addressee_id=?) OR (f.addressee_id=s.author_id AND f.requester_id=?))
  )))
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.author_id) OR (b.blocker_id=s.author_id AND b.blocked_id=?))
- ORDER BY s.created_at ASC LIMIT 200`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).all();
+ ORDER BY s.created_at DESC LIMIT 200`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).all();
  return json({stories:rows.results||[]});
 };
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
