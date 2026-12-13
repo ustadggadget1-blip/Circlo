@@ -18,7 +18,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const friendPolicy=policyRow?.policy||"everyone";
  if(friendPolicy==="nobody")return json({error:"This person is not accepting friend requests."},403);
  if(friendPolicy==="friends_of_friends"){
-  const mutual=await env.DB.prepare("SELECT 1 AS ok FROM friendships mine JOIN friendships theirs ON theirs.status='accepted' AND ((theirs.requester_id=mine.requester_id AND theirs.addressee_id<>mine.addressee_id) OR (theirs.addressee_id=mine.requester_id AND theirs.requester_id<>mine.addressee_id)) WHERE mine.status='accepted' AND ((mine.requester_id=? AND mine.addressee_id=?) OR (mine.addressee_id=? AND mine.requester_id=?)) LIMIT 1").bind(user.id,target,target,user.id).first();
+  const mutual=await env.DB.prepare("SELECT 1 AS ok FROM profiles mp WHERE mp.user_id NOT IN (?,?) AND EXISTS(SELECT 1 FROM friendships f1 WHERE f1.status='accepted' AND ((f1.requester_id=? AND f1.addressee_id=mp.user_id) OR (f1.addressee_id=? AND f1.requester_id=mp.user_id))) AND EXISTS(SELECT 1 FROM friendships f2 WHERE f2.status='accepted' AND ((f2.requester_id=? AND f2.addressee_id=mp.user_id) OR (f2.addressee_id=? AND f2.requester_id=mp.user_id))) LIMIT 1").bind(user.id,target,user.id,user.id,target,target).first();
   if(!mutual)return json({error:"This person only accepts requests from friends of friends."},403);
  }
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,target,target,user.id).first();
