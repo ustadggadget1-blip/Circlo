@@ -748,3 +748,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .listing-grid,.market-empty,.orders-link-row{margin-left:16px;margin-right:16px}
 .orders-link-row{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);min-height:52px;margin-top:14px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--navy);text-align:left;font-size:13px;font-weight:750}
 .orders-link-row span{font-size:20px;color:var(--muted)}
+
+
+.listing-photo-progress{position:absolute;right:5px;bottom:5px;left:5px;height:5px;overflow:hidden;border-radius:5px;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.listing-photo-progress i{display:block;height:100%;background:var(--teal);transition:width .12s linear}
