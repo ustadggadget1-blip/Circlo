@@ -16,7 +16,6 @@ Help and Support: When a member needs account-specific help or you are unsure of
 `;
 type Attachment={key:string;name:string;contentType:string;size:number};
 function responseText(value:any):string{if(typeof value==="string")return value.trim();if(value&&typeof value.response==="string")return value.response.trim();if(value&&typeof value.output_text==="string")return value.output_text.trim();return "";}
-async function setting(env:any,key:string):Promise<string>{const row=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first<any>();return row?.setting_value||"";}
 function luhn(value:string):boolean{const digits=value.replace(/\D/g,"");if(digits.length<13||digits.length>19)return false;let sum=0,alt=false;for(let i=digits.length-1;i>=0;i--){let n=Number(digits[i]);if(alt){n*=2;if(n>9)n-=9;}sum+=n;alt=!alt;}return sum%10===0;}
 function redact(text:string):{text:string;redacted:boolean}{
  let value=text,redacted=false;
@@ -59,7 +58,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const lengthInstruction=({short:"Keep most answers to 1–3 concise sentences or a few short bullets.",balanced:"Give a useful answer with enough detail, usually 1–4 short paragraphs.",detailed:"Give thorough explanations and practical steps, but avoid repetition."} as Record<string,string>)[responseLength]||"Keep answers concise and useful.";
  const speedMode=value("speed_mode","fast");
  const maxTokens=speedMode==="fast"?320:speedMode==="thorough"?900:600;
- const temperature=Math.max(0,Math.min(1,Number(value("temperature","0.25"))||0.25));
+ const rawTemperature=Number(value("temperature","0.25"));
+ const temperature=Number.isFinite(rawTemperature)?Math.max(0,Math.min(1,rawTemperature)):0.25;
  const generalQuestions=value("general_questions","1")!=="0";
  const greetingReplies=value("greeting_replies","1")!=="0";
  const personality=value("personality","").slice(0,2000);
