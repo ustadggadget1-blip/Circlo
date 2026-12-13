@@ -119,7 +119,7 @@ export default function CircloAI({embedded=false,onBack,userId:accountId}:{embed
   <form className="circlo-ai-compose" onSubmit={submit}>
    {!privacyDismissed&&<button type="button" className="circlo-ai-privacy" onClick={()=>setPrivacySheet(true)}>Chats are saved to your account. Admins may review them for safety. Never share passwords or codes.</button>}
    {attachment&&<div className="circlo-ai-attachment"><img src={attachment.dataUrl} alt="Attachment preview"/><span>{attachment.name}</span><button type="button" onClick={()=>setAttachment(null)} aria-label="Remove attachment">×</button></div>}
-   <input ref={picker} className="circlo-ai-file-input" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onChange={e=>{void choose(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>
+   <input ref={picker} className="circlo-ai-file-input" type="file" accept="image/*" onChange={e=>{void choose(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>
    <div className="circlo-ai-compose-row"><button type="button" className="circlo-ai-plus" aria-label="Attach screenshot" onClick={()=>picker.current?.click()}>＋</button><textarea ref={input} value={draft} onChange={e=>{setDraft(e.target.value);resize();}} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send(draft,attachment?.dataUrl);}}} rows={1} maxLength={4000} placeholder="Ask Circlo AI anything" aria-label="Message Circlo AI"/><button type="submit" className="circlo-ai-send" disabled={(!draft.trim()&&!attachment)||busy} aria-label="Send">➤</button></div>
   </form>
  </section>
