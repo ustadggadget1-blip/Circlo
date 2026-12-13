@@ -16,7 +16,7 @@ export default function CircloAI() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [conversationId, setConversationId] = useState(() => crypto.randomUUID());
+  const [conversationId, setConversationId] = useState<string>(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const history = useRef<HTMLDivElement | null>(null);
@@ -29,7 +29,7 @@ export default function CircloAI() {
     try {
       const result = await sendMessage(question, conversationId);
       setConversationId(result.conversationId || conversationId);
-      setMessages(items => [...items, { role: "assistant", content: result.answer }].slice(-40));
+      setMessages(items => [...items, { role: "assistant" as const, content: result.answer }].slice(-40));
       requestAnimationFrame(() => history.current?.scrollTo({ top: history.current.scrollHeight, behavior: "smooth" }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Circlo AI is temporarily unavailable.");
