@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type ImageAttachment = { dataUrl: string; name: string };
@@ -14,6 +14,16 @@ async function sendMessage(message: string, conversationId: string, image?: stri
   return data;
 }
 export default function CircloAI({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
+  const root = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateHeight = () => root.current?.style.setProperty("--circlo-viewport-height", `${viewport.height}px`);
+    updateHeight();
+    viewport.addEventListener("resize", updateHeight);
+    viewport.addEventListener("scroll", updateHeight);
+    return () => { viewport.removeEventListener("resize", updateHeight); viewport.removeEventListener("scroll", updateHeight); };
+  }, []);
   const [open, setOpen] = useState(embedded);
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<ImageAttachment | null>(null);
@@ -41,10 +51,10 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
       setError(e instanceof Error ? e.message : "Circlo AI is temporarily unavailable.");
     } finally { setBusy(false); }
   }
-  return <div className={"circlo-ai-root "+(embedded ? "circlo-ai-embedded" : "")}>
+  return <div ref={root} className={"circlo-ai-root "+(embedded ? "circlo-ai-embedded" : "")}>
     {(embedded || open) && <section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
       <header className="circlo-ai-head">
-        {embedded && <button type="button" className="circlo-ai-back circlo-ai-back-visible" onClick={onBack} aria-label="Back to messages">← <span>Back to messages</span></button>}
+        {embedded && <button type="button" className="circlo-ai-back circlo-ai-back-visible" onClick={onBack} aria-label="Back to messages">←</button>}
         <span className="circlo-ai-avatar">✦</span>
         <span className="circlo-ai-title"><strong>Circlo AI</strong><small>Ask me about Circlo or anything else</small></span>
         {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
@@ -54,8 +64,8 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
         {messages.map((m, i) => <div key={i} className={"circlo-ai-bubble "+(m.role === "user" ? "is-user" : "is-ai")}><small>{m.role === "user" ? "You" : "Circlo AI"}</small><p>{m.content}</p></div>)}
         {busy && <div className="circlo-ai-bubble is-ai"><small>Circlo AI</small><p className="circlo-ai-thinking">Thinking…</p></div>}
         {error && <p className="circlo-ai-error" role="alert">{error}</p>}
+        <p className="circlo-ai-privacy">Chats may be reviewed by Circlo administrators to improve support and safety. Do not share passwords, OTPs, payment PINs or other secrets.</p>
       </div>
-      <p className="circlo-ai-privacy">Chats may be reviewed by Circlo administrators to improve support and safety. Do not share passwords, OTPs, payment PINs or other secrets.</p>
       <form className="circlo-ai-compose" onSubmit={submit}>
         {attachment && <div className="circlo-ai-attachment"><img src={attachment.dataUrl} alt="Selected message screenshot"/><span>{attachment.name}</span><button type="button" onClick={() => setAttachment(null)} aria-label="Remove image">×</button></div>}
         <div className="circlo-ai-compose-row"><input ref={imagePicker} className="circlo-ai-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose screenshot" onChange={e => { const input=e.currentTarget; const file=input.files?.[0]; if(!file)return; if(file.size>3*1024*1024){setError("Please choose an image smaller than 3 MB.");input.value="";return;} const reader=new FileReader(); reader.onload=()=>{if(typeof reader.result==="string"){setAttachment({dataUrl:reader.result,name:file.name});setError("");}}; reader.onerror=()=>setError("Could not read that image. Please try another one.");reader.readAsDataURL(file);input.value="";}}/><button type="button" className="circlo-ai-attach-button" onClick={() => imagePicker.current?.click()} aria-label="Attach screenshot or image">＋ <span>Attach screenshot</span></button>
