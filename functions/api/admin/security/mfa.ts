@@ -3,20 +3,22 @@ import {
   getAuthUser, json, randomToken, rateLimit, sameOrigin, sha256, verifyAdminTotp, type PagesContext
 } from "../../_shared/auth";
 
-async function guard(request: Request, env: any) {
+async function guard(request: Request, env: any, statusCheck = false) {
   const user = await getAuthUser(request, env);
   if (!user) return { user: null, response: json({ error: "Sign in required." }, 401) };
   if (!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area='owner' LIMIT 1").bind(user.id).first())) {
     return { user: null, response: json({ error: "Owner access required." }, 403) };
   }
-  if (!(await rateLimit(request, env, "admin_mfa_manage", 12))) {
-    return { user: null, response: json({ error: "Too many MFA changes. Try again later." }, 429) };
+  // Status polling is read-only and has its own generous limit. It must never
+  // consume the verification/change budget used by actual MFA operations.
+  if (statusCheck && !(await rateLimit(request, env, "admin_mfa_status", 120))) {
+    return { user: null, response: json({ error: "Security status is being requested too frequently. Wait a little and refresh." }, 429) };
   }
   return { user, response: null };
 }
 
 export const onRequestGet = async ({ request, env }: PagesContext): Promise<Response> => {
-  const g = await guard(request, env);
+  const g = await guard(request, env, true);
   if (g.response) return g.response;
   const row = await env.DB.prepare("SELECT totp_enabled,pending_expires_at FROM admin_security_settings WHERE user_id=?").bind(g.user!.id).first<any>();
   return json({
@@ -36,6 +38,17 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   let body: any;
   try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const action = String(body?.action || "");
+  // Rate-limit sensitive actions independently. The per-owner action key is
+  // still combined with Cloudflare's connecting IP by rateLimit().
+  if (action === "confirm") {
+    if (!(await rateLimit(request, env, "admin_mfa_confirm:" + g.user!.id, 6))) {
+      return json({ error: "Too many authenticator verification attempts. Wait 15 minutes before trying again." }, 429);
+    }
+  } else if (action === "setup" || action === "disable") {
+    if (!(await rateLimit(request, env, "admin_mfa_change:" + g.user!.id, 8))) {
+      return json({ error: "Too many MFA changes. Wait 15 minutes before trying again." }, 429);
+    }
+  }
 
   if (action === "setup") {
     const current = await env.DB.prepare("SELECT totp_enabled FROM admin_security_settings WHERE user_id=?").bind(g.user!.id).first<any>();
