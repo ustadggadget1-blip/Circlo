@@ -2,7 +2,7 @@ name: Circlo CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/circlo-separate-admin-panel]
   pull_request:
     branches: [main]
 
