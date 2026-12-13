@@ -12,7 +12,7 @@ export default defineConfig({
         // Pages serves the project root from /index.html. Keep admin.html
         // as the source entry while publishing an index.html only in admin-dist.
         copyFileSync("admin-dist/admin.html", "admin-dist/index.html");
-        writeFileSync("admin-dist/robots.txt", "User-agent: *\\nDisallow: /\\n");
+        writeFileSync("admin-dist/robots.txt", "User-agent: *\nDisallow: /\n");
       }
     }
   ],
