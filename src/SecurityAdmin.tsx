@@ -78,8 +78,9 @@ export default function SecurityAdmin(){
    <article><span>High / critical active</span><strong>{metrics.highPriority}</strong></article>
    <article><span>Server errors · 24h</span><strong>{metrics.errorsLast24Hours}</strong></article>
    <article><span>Denied admin access · 24h</span><strong>{metrics.deniedAdminAccessLast24Hours}</strong></article>
+   <article><span>Total incidents · 24h</span><strong>{metrics.incidentsLast24Hours}</strong></article>
   </div>
-  <div className="security-note"><strong>Protection boundaries</strong><p>Security records are not editable or deletable from this screen. You can change an incident's investigation status and revoke sessions for an affected account. Fixing application code still requires a reviewed software update; this console never executes arbitrary commands or SQL.</p></div>
+  <div className="security-note"><strong>Protection boundaries</strong><p>Security events and administrator audit entries are append-only. Incident evidence cannot be rewritten or deleted; only investigation status can change, and account deletion may anonymize account references. You can revoke sessions for an affected account. Fixing application code still requires a reviewed software update; this console never executes arbitrary commands or SQL.</p></div>
   <div className="security-filter">
    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search route, message or account ID"/>
    <select value={status} onChange={e=>{setOffset(0);setStatus(e.target.value);}}><option value="all">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option></select>
