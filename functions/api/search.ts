@@ -7,7 +7,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const pattern=`%${q}%`;
  const [people,groups,posts,marketplace]=await Promise.all([
   env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.account_type,CASE WHEN p.verification_badge='paid' AND p.verification_expires_at IS NOT NULL AND p.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE p.verification_badge END AS verification_badge,p.verification_badge_color
-   FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.status='active' AND u.id<>? AND (p.username LIKE ? COLLATE NOCASE OR p.display_name LIKE ? COLLATE NOCASE)
+   FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.status='active' AND u.id<>? AND COALESCE((SELECT json_extract(us.settings_json,'$.discoverable') FROM user_settings us WHERE us.user_id=u.id AND us.section='privacy'),1)=1 AND (p.username LIKE ? COLLATE NOCASE OR p.display_name LIKE ? COLLATE NOCASE)
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
    ORDER BY CASE WHEN p.username=? COLLATE NOCASE THEN 0 ELSE 1 END,p.display_name LIMIT 12`).bind(user.id,pattern,pattern,user.id,user.id,q).all(),
   env.DB.prepare(`SELECT g.id,g.name,g.description,g.topic,g.privacy,g.cover_key,g.owner_id,p.username AS owner_username,p.display_name AS owner_name
