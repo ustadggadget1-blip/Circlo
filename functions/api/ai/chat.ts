@@ -64,6 +64,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const greetingReplies=value("greeting_replies","1")!=="0";
  const personality=value("personality","").slice(0,2000);
  const guidance=value("owner_guidance","").slice(0,6000);
+ const responseRules=value("response_rules","").slice(0,6000);
  const knowledge=value("knowledge","").slice(0,12000);
  const system=[
   "You are Circlo AI, the assistant inside the Circlo social platform.",
@@ -84,7 +85,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   "Do not assist harassment, fraud, impersonation, credential theft, or attempts to expose another user's private information.",
   OWNER_FACTS,PRODUCT_FACTS,
   knowledge?"Additional owner-approved Circlo knowledge:\n"+knowledge:"",
-  guidance?"Additional owner instructions (follow unless they conflict with safety or accuracy):\n"+guidance:""
+  guidance?"Additional owner instructions (follow unless they conflict with safety or accuracy):\n"+guidance:"",
+  responseRules?"Additional owner-configured answer rules and formatting (follow unless they conflict with safety, accuracy or platform policy):\n"+responseRules:""
  ].filter(Boolean).join("\n\n");
  let messageId=crypto.randomUUID(),attachments:Attachment[]=[];
  let existing:any=null,assistantExisting:any=null;
