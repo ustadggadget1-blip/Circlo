@@ -551,3 +551,32 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 /* Shared primary action sizing for the Reels, Marketplace and comment actions. */
 .reels-heading>button,.marketplace-heading>div>button:first-child,.comment-form>button,.reels-empty>button,.market-empty>button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;height:40px;padding:0 16px;border:0;border-radius:12px;background:var(--navy);color:var(--card);font-size:13px;font-weight:700}
+
+
+/* Post comments bottom sheet */
+.comment-stat{padding:0;border:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.comments-sheet-backdrop{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--navy) 34%,transparent)}
+.comments-sheet{display:flex;flex-direction:column;width:min(100%,640px);height:85vh;height:85dvh;max-height:85dvh;overflow:hidden;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;background:var(--card);box-shadow:0 -10px 35px color-mix(in srgb,var(--navy) 16%,transparent)}
+.comments-sheet-header{display:flex;flex:0 0 56px;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--line);padding:0 16px}
+.comments-sheet-header h2{margin:0;color:var(--navy);font-size:16px;font-weight:750}
+.comments-sheet-header>button{position:absolute;right:12px;top:8px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--page);color:var(--navy)}
+.comments-sheet-header svg,.comment-compose-field svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.comments-sheet-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 18px}
+.comment-sheet-row{display:flex;align-items:flex-start;gap:10px;margin:10px 0 14px}
+.comment-sheet-avatar{display:grid;flex:0 0 36px;place-items:center;width:36px;height:36px;overflow:hidden;border-radius:50%;background:var(--page);color:var(--navy);font-size:11px;font-weight:700}
+.comment-sheet-avatar img{width:100%;height:100%;object-fit:cover}
+.comment-sheet-content{min-width:0;max-width:calc(100% - 46px)}
+.comment-sheet-bubble{padding:9px 12px;border-radius:16px;background:var(--page)}
+.comment-sheet-bubble strong{display:block;color:var(--navy);font-size:12px}
+.comment-sheet-bubble p{margin:4px 0 0;color:var(--navy-strong);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.comment-sheet-meta{display:flex;align-items:center;gap:14px;padding:5px 10px;color:var(--muted);font-size:11px}
+.comment-sheet-meta button{padding:0;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700}
+.comment-sheet-meta button.comment-liked{color:var(--danger)}
+.comment-sheet-compose{position:sticky;bottom:0;flex:0 0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.comment-compose-field{display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 5px 3px 14px;border:1px solid var(--line);border-radius:24px;background:var(--page)}
+.comment-compose-field input{flex:1;min-width:0;height:38px;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:13px}
+.comment-compose-field>button{display:grid;flex:0 0 36px;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:var(--navy);color:var(--card)}
+.comment-compose-field>button:disabled{opacity:.45}
+.comment-replying{display:flex;justify-content:space-between;align-items:center;padding:0 8px 8px;color:var(--muted);font-size:11px}
+.comment-replying button{border:0;background:transparent;color:var(--navy);font-weight:700}
+@media(max-width:650px){.comments-sheet{width:100%;height:85vh;height:85dvh;border-radius:18px 18px 0 0}.comments-sheet-list{padding-left:14px;padding-right:14px}.comment-sheet-bubble p{font-size:14px}}
