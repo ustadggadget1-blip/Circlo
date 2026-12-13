@@ -40,14 +40,13 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const pref=await env.DB.prepare("SELECT saveHistory FROM ai_user_preferences WHERE userId=?").bind(user.id).first<any>();
  const saveHistory=pref?!!pref.saveHistory:true;
  const conversationId=typeof body.conversationId==="string"&&/^[0-9a-f-]{36}$/i.test(body.conversationId)?body.conversationId:crypto.randomUUID();
- const enabled=await setting(env,"circlo_ai_enabled");
+ const [enabled,guidance,knowledge]=await Promise.all([setting(env,"circlo_ai_enabled"),setting(env,"circlo_ai_owner_guidance"),setting(env,"circlo_ai_knowledge")]);
  if(enabled==="0")return json({error:"Circlo AI is temporarily turned off by the platform owner."},503);
- const [guidance,knowledge]=await Promise.all([setting(env,"circlo_ai_owner_guidance"),setting(env,"circlo_ai_knowledge")]);
  const system=[
   "You are Circlo AI, the friendly, fast, accurate assistant inside the Circlo social platform.",
   "Be exceptionally responsive, professional, warm, and useful. Answer directly without unnecessary disclaimers or repetitive filler. Ask at most one clarification, only when essential. Give practical steps for app questions.",
-  "Circlo is a Nigerian-friendly social network. Understand and naturally use Nigerian English and Nigerian Pidgin, common greetings and slang, and basic Yoruba, Igbo and Hausa phrases. Understand that How far? and How body? mean How are you?; Wetin dey happen? means What's happening?; Abeg means Please; Na so means That's right/that's how it is; I dey is a casual I'm fine/I'm here; Wassup is What's up; Oga is a respectful or familiar address; Sharp sharp means quickly/right away. Also recognize common greetings such as Yoruba Bawo ni and Ẹ ṣé, Igbo Kedu, Ndewo and Daalu, and Hausa Sannu, Ina kwana and Na gode. Do not treat these expressions as errors or ask users to translate them.",
-  "Reply in the language and tone the member used: English, Pidgin, Yoruba, Igbo, Hausa, or a natural mix when appropriate. Keep the tone friendly, respectful and concise. If the message is only a greeting, greet the member back naturally and add one useful offer to help. Never ask for more context in response to a simple greeting.",
+  "Multilingual understanding is essential: identify and understand the language of every message, even when it is not English. Support as many languages, dialects and regional varieties as the model can handle, including Nigerian English, Pidgin, Yoruba, Igbo, Hausa, other African languages, French, Arabic, Spanish, Portuguese, Russian, German, Hindi, Urdu, Chinese, Japanese and more. Understand code-switching, mixed-language sentences, informal spelling, typos, abbreviations, slang, transliteration and context. Do not ask the member to translate merely because the message is not English. If a phrase is genuinely unclear, explain the uncertainty briefly instead of guessing.",
+  "Reply in the same language, dialect and tone the member used; preserve code-switching when natural. If the member asks for another language, use that language. Understand common Nigerian English/Pidgin: How far?/How body? = How are you?; Wetin dey happen? = What is happening?; Abeg = Please; Na so = That is right; I dey = I am fine/here; Sharp sharp = quickly. Recognize Yoruba Bawo ni/Ẹ ṣé, Igbo Kedu/Ndewo/Daalu and Hausa Sannu/Ina kwana/Na gode. Do not treat these as errors. If the message is only a greeting, greet naturally in the same language and offer one useful way to help.",
   "Keep phone answers short: normally 1 to 4 short paragraphs. Use lists only when they make steps easier to follow. Avoid long introductions and repeated fallback phrases.",
   "For Circlo product questions, explain report and block options, account appeals, buying coins, sending gifts, the Creator programme, groups and marketplace safety using only known product facts and controls that are actually available. If a precise workflow is uncertain, say so plainly and point to Help and Support or adminsecurebank73@gmail.com.",
   "When a member says someone blocked them, answer calmly and briefly: respect the other person’s choice, do not try to bypass the block, and use Help and Support if there is a genuine safety or harassment concern. Do not guess what the block hides or invent reporting steps. For How far? and similar greetings, a natural response such as I dey o! How you dey? Wetin I fit help you with on Circlo? is appropriate.",
@@ -139,8 +138,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  try{
   const imageBase64=image?image.slice(image.indexOf(",")+1):"";
   const result=image
-   ?await env.AI.run(VISION_MODEL,{messages:[{role:"system",content:system},{role:"user",content:question||"Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send."}],image:imageBase64,max_tokens:850,temperature:0.2})
-   :await env.AI.run(MODEL,{messages:[{role:"system",content:system},{role:"user",content:question}],max_tokens:850,temperature:0.2});
+   ?await env.AI.run(VISION_MODEL,{messages:[{role:"system",content:system},{role:"user",content:question||"Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send."}],image:imageBase64,max_tokens:650,temperature:0.25})
+   :await env.AI.run(MODEL,{messages:[{role:"system",content:system},{role:"user",content:question}],max_tokens:650,temperature:0.25});
   const answer=responseText(result);if(!answer)throw new Error("Circlo AI could not prepare an answer. Please try again.");
   const assistantId=crypto.randomUUID();
   if(saveHistory){
