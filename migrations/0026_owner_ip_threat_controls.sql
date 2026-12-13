@@ -8,7 +8,7 @@ CREATE TABLE security_ip_blocks(
  reason TEXT NOT NULL,
  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','revoked')),
  expires_at TEXT NOT NULL,
- created_by TEXT NOT NULL REFERENCES users(id),
+ created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  revoked_by TEXT REFERENCES users(id),
  revoked_at TEXT,
