@@ -112,7 +112,7 @@ export default function CircloAI({embedded=false,onBack,userId:accountId}:{embed
       {m.role==="user"&&selected&&<div className="circlo-ai-user-message-menu"><button onClick={()=>{void navigator.clipboard?.writeText(m.text);setMessageAction(null);}}>Copy</button><button onClick={()=>{setConfirm({kind:"message",id:m.id});setMessageAction(null);}}>Delete</button><button onClick={()=>setMessageAction(null)}>Close</button></div>}
      </div>
     </div>;
-   })})}
+   })}
    {busy&&<div className="circlo-ai-message is-ai group-start group-end"><span className="circlo-ai-message-avatar" aria-hidden="true">✦</span><div className="circlo-ai-message-content"><div className="circlo-ai-bubble circlo-ai-dots"><i/><i/><i/></div></div></div>}
    {error&&<p className="circlo-ai-error" role="alert">{error}</p>}{notice&&<p className="circlo-ai-notice">{notice}</p>}
   </div>
