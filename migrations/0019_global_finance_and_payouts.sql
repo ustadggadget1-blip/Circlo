@@ -26,6 +26,10 @@ DROP TRIGGER IF EXISTS creator_subscriptions_usd_update;
 DROP TRIGGER IF EXISTS payments_usd_insert;
 DROP TRIGGER IF EXISTS payments_usd_update;
 
+ALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
+ALTER TABLE payments ADD COLUMN provider_currency TEXT NOT NULL DEFAULT 'USD';
+ALTER TABLE payments ADD COLUMN fx_rate REAL NOT NULL DEFAULT 1;
+
 CREATE TABLE payout_currency_settings(
  currency TEXT PRIMARY KEY,
  currency_name TEXT NOT NULL,
