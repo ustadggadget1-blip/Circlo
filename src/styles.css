@@ -737,3 +737,14 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .saved-account-check{width:20px;height:20px;fill:none;stroke:var(--teal);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .saved-account-add,.saved-account-logout{width:100%;min-height:46px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--navy);font-size:13px;font-weight:750}
 .saved-account-logout{border-color:transparent;background:var(--page)}
+
+
+/* Marketplace filter chips and row cards */
+.marketplace-filter-tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 12px;scrollbar-width:none}
+.marketplace-filter-tabs::-webkit-scrollbar{display:none}
+.marketplace-filter-tabs button{flex:0 0 auto;min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--navy);font-size:12px;font-weight:650}
+.marketplace-filter-tabs button.selected{border-color:var(--navy);background:var(--navy);color:var(--card)}
+.marketplace-filter-select,.marketplace-location-filter{width:calc(100% - 32px);min-height:40px;margin:0 16px 12px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--navy);font-size:13px}
+.listing-grid,.market-empty,.orders-link-row{margin-left:16px;margin-right:16px}
+.orders-link-row{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);min-height:52px;margin-top:14px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--navy);text-align:left;font-size:13px;font-weight:750}
+.orders-link-row span{font-size:20px;color:var(--muted)}
