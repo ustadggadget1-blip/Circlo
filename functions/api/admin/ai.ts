@@ -8,7 +8,7 @@ async function owner(request: Request, env: any) {
   return { user, error: null };
 }
 const defaults:Record<string,string> = {
-  circlo_ai_enabled:"1",circlo_ai_daily_limit:"50",circlo_ai_owner_guidance:"",circlo_ai_knowledge:"",
+  circlo_ai_enabled:"1",circlo_ai_daily_limit:"50",circlo_ai_owner_guidance:"",circlo_ai_response_rules:"",circlo_ai_knowledge:"",
   circlo_ai_personality:"",circlo_ai_tone:"friendly",circlo_ai_language_mode:"same",circlo_ai_preferred_language:"",
   circlo_ai_response_length:"short",circlo_ai_speed_mode:"fast",circlo_ai_temperature:"0.25",
   circlo_ai_multilingual:"1",circlo_ai_image_understanding:"1",circlo_ai_general_questions:"1",circlo_ai_greeting_replies:"1"
@@ -32,7 +32,7 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
   for(const row of settingRows.results||[])stored[row.setting_key]=row.setting_value;
   return json({settings:{
     enabled:asBool(stored.circlo_ai_enabled),dailyLimit:Number(stored.circlo_ai_daily_limit)||50,
-    guidance:stored.circlo_ai_owner_guidance,knowledge:stored.circlo_ai_knowledge,personality:stored.circlo_ai_personality,
+    guidance:stored.circlo_ai_owner_guidance,responseRules:stored.circlo_ai_response_rules,knowledge:stored.circlo_ai_knowledge,personality:stored.circlo_ai_personality,
     tone:stored.circlo_ai_tone,languageMode:stored.circlo_ai_language_mode,preferredLanguage:stored.circlo_ai_preferred_language,
     responseLength:stored.circlo_ai_response_length,speedMode:stored.circlo_ai_speed_mode,
     temperature:Number.isFinite(Number(stored.circlo_ai_temperature))?Number(stored.circlo_ai_temperature):0.25,multilingual:asBool(stored.circlo_ai_multilingual),
@@ -55,12 +55,12 @@ export const onRequestPatch = async ({ request, env }: PagesContext): Promise<Re
      !allowed(body.languageMode,["same","english","preferred"])||
      !allowed(body.responseLength,["short","balanced","detailed"])||
      !allowed(body.speedMode,["fast","balanced","thorough"]))return json({error:"Choose a valid AI behaviour option."},400);
-  const guidance=typeof body.guidance==="string"?body.guidance.trim():"",knowledge=typeof body.knowledge==="string"?body.knowledge.trim():"",personality=typeof body.personality==="string"?body.personality.trim():"",preferredLanguage=typeof body.preferredLanguage==="string"?body.preferredLanguage.trim():"";
-  if(guidance.length>6000||knowledge.length>12000||personality.length>2000||preferredLanguage.length>80)return json({error:"One of the AI text fields exceeds its character limit."},400);
+  const guidance=typeof body.guidance==="string"?body.guidance.trim():"",responseRules=typeof body.responseRules==="string"?body.responseRules.trim():"",knowledge=typeof body.knowledge==="string"?body.knowledge.trim():"",personality=typeof body.personality==="string"?body.personality.trim():"",preferredLanguage=typeof body.preferredLanguage==="string"?body.preferredLanguage.trim():"";
+  if(guidance.length>6000||responseRules.length>6000||knowledge.length>12000||personality.length>2000||preferredLanguage.length>80)return json({error:"One of the AI text fields exceeds its character limit."},400);
   if(body.languageMode==="preferred"&&!preferredLanguage)return json({error:"Enter the preferred language or choose automatic language detection."},400);
   const values:Array<[string,string]>=[
     ["circlo_ai_enabled",body.enabled?"1":"0"],["circlo_ai_daily_limit",String(dailyLimit)],
-    ["circlo_ai_owner_guidance",guidance],["circlo_ai_knowledge",knowledge],["circlo_ai_personality",personality],
+    ["circlo_ai_owner_guidance",guidance],["circlo_ai_response_rules",responseRules],["circlo_ai_knowledge",knowledge],["circlo_ai_personality",personality],
     ["circlo_ai_tone",body.tone],["circlo_ai_language_mode",body.languageMode],["circlo_ai_preferred_language",preferredLanguage],
     ["circlo_ai_response_length",body.responseLength],["circlo_ai_speed_mode",body.speedMode],["circlo_ai_temperature",String(temperature)],
     ["circlo_ai_multilingual",body.multilingual?"1":"0"],["circlo_ai_image_understanding",body.imageUnderstanding?"1":"0"],
