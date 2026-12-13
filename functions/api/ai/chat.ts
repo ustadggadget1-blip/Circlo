@@ -81,7 +81,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   "Refuse harmful, abusive, fraudulent, deceptive or privacy-invasive requests. For legal, medical or financial topics, provide general information only and recommend a qualified professional for personal decisions.",
   "When asked who owns Circlo, answer directly: Circlo is owned and operated by Isiaku Chetachukwu Gideon, owner of USTADg Global Services.",
   "When someone asks what to reply to a message, provide a polished ready-to-send reply immediately.",
-  "When an image is attached, inspect it carefully. If it contains a conversation, read visible messages and draft a natural reply. Never invent unreadable text.",
+  "IMAGE UNDERSTANDING: You can inspect attached images. Carefully examine the whole image, identify visible objects, people, scenes, diagrams, documents, screenshots, charts and UI elements, and answer the exact question the member asked about it. For screenshots of chats, read the visible messages in order, identify who said what when clear, understand the context and draft a natural reply if requested. For documents, extract and explain legible text. For errors, explain what the message means and practical next steps. For charts, describe labels, trends and values only when legible. Never claim you cannot view images when an image was supplied to this vision model. Do not hallucinate text or details; clearly distinguish visible facts from uncertain interpretation and ask for a clearer crop only if essential.",
+  "CONVERSATION CONTINUITY: Treat recent messages below as the ongoing conversation, not isolated prompts. Resolve short follow-ups such as 'what should I say?', 'explain it', 'continue', 'do it', 'what about this?' and 'where did we stop?' using the recent context. Remember the current topic, the user's goal, decisions already made, and the last unfinished step. If asked to continue, continue from the last assistant answer or incomplete step without repeating the whole explanation or restarting. If the user sends a new image, relate it to the prior discussion when relevant. Never pretend to remember messages that are not in the supplied history.",
   "Be honest about uncertainty. Do not invent app features, policies, transactions, user identities, real-time account data or completed actions.",
   "Do not assist harassment, fraud, impersonation, credential theft, or attempts to expose another user's private information.",
   OWNER_FACTS,PRODUCT_FACTS,
@@ -164,10 +165,24 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   return json({error:"Circlo AI is temporarily unavailable. Your message is saved and can be retried.",conversationId,userMessage:{id:messageId,role:"user",text:question,status:"failed",clientId}},503);
  }
  try{
-  const imageBase64=image?image.slice(image.indexOf(",")+1):"";
-  const result=image
-   ?await env.AI.run(VISION_MODEL,{messages:[{role:"system",content:system},{role:"user",content:question||"Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send."}],image:imageBase64,max_tokens:maxTokens,temperature})
-   :await env.AI.run(MODEL,{messages:[{role:"system",content:system},{role:"user",content:question}],max_tokens:maxTokens,temperature});
+  // Build context from the authenticated user's saved conversation. Exclude the current
+  // pending user message so retries do not duplicate it in the model prompt.
+  let priorMessages:{role:"user"|"assistant";content:string}[]=[];
+  if(saveHistory){
+   const rows=(await env.DB.prepare("SELECT role,text FROM ai_messages WHERE conversationId=? AND userId=? AND deletedAt IS NULL AND id<>? ORDER BY createdAt DESC LIMIT 14").bind(conversationId,user.id,messageId).all<any>()).results||[];
+   priorMessages=rows.reverse().filter((m:any)=>(m.role==="user"||m.role==="assistant")&&typeof m.text==="string"&&m.text.trim()).map((m:any)=>({role:m.role,content:String(m.text).slice(0,5000)}));
+  }else if(Array.isArray(body.history)){
+   priorMessages=body.history.slice(-12).filter((m:any)=>m&&["user","assistant"].includes(m.role)&&typeof m.text==="string").map((m:any)=>({role:m.role,content:redact(m.text.slice(0,4000)).text}));
+  }
+  const modelMessages:any[]=[{role:"system",content:system},...priorMessages];
+  const currentPrompt=question||(image?"Please inspect this image carefully and explain what it shows.":"");
+  if(image){
+   // Cloudflare's current vision chat format carries the image in the user message.
+   modelMessages.push({role:"user",content:[{type:"text",text:currentPrompt+"\\n\\nInspect the image itself and answer the member's exact request. If no specific question was asked, briefly describe what is visible and ask what they want to know."},{type:"image_url",image_url:{url:image}}]});
+  }else{
+   modelMessages.push({role:"user",content:currentPrompt});
+  }
+  const result=await env.AI.run(image?VISION_MODEL:MODEL,{messages:modelMessages,max_tokens:maxTokens,temperature});
   const answer=responseText(result);if(!answer)throw new Error("Circlo AI could not prepare an answer. Please try again.");
   const assistantId=crypto.randomUUID();
   if(saveHistory){
