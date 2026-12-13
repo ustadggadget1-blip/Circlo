@@ -9,7 +9,8 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(blocked)return json({error:"Profile not found."},404);
   const setting=await env.DB.prepare("SELECT json_extract(settings_json,'$.showFriendsList') AS visible FROM user_settings WHERE user_id=? AND section='privacy'").bind(profile.user_id).first<{visible:number|null}>();
   if(setting?.visible===0)return json({visible:false,friends:[]});
-  if(profile.privacy!=="public"){
+  if(profile.privacy==="private")return json({visible:false,friends:[]});
+  if(profile.privacy==="friends"){
    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(profile.user_id,viewer.id,viewer.id,profile.user_id).first();
    if(!friend)return json({visible:false,friends:[]});
   }
