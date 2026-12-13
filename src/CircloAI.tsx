@@ -92,25 +92,27 @@ export default function CircloAI({embedded=false,onBack,userId:accountId}:{embed
     const showSeparator=!!previous&&elapsed>15*60*1000;
     const isLatestAssistant=m.role==="assistant"&&!messages.slice(index+1).some(item=>item.role==="assistant");
     const selected=messageAction?.id===m.id;
-    return <div key={m.id} className={"circlo-ai-message "+(m.role==="user"?"is-user":"is-ai")+(startsGroup?" group-start":"")+(endsGroup?" group-end":"")}>
+    return <div key={m.id} className={"circlo-ai-message-block "+(startsGroup?"group-start":"")}>
      {showSeparator&&<div className="circlo-ai-time-separator">{timestampLabel(m.createdAt)}</div>}
-     {m.role==="assistant"&&(endsGroup?<span className="circlo-ai-message-avatar" aria-hidden="true">✦</span>:<span className="circlo-ai-message-avatar-spacer" aria-hidden="true"/>)}
-     <div className="circlo-ai-message-content">
-      <div className="circlo-ai-bubble" onContextMenu={e=>{e.preventDefault();setMessageAction(m);}} onTouchStart={()=>{press.current=window.setTimeout(()=>setMessageAction(m),650);}} onTouchEnd={()=>{if(press.current)window.clearTimeout(press.current);}} onTouchMove={()=>{if(press.current)window.clearTimeout(press.current);}} onClick={()=>{if(press.current){window.clearTimeout(press.current);press.current=undefined;}setExpandedTimeId(v=>v===m.id?null:m.id);}}>
-       <p>{m.text}</p>{m.attachments?.map((a,i)=><img key={i} className="circlo-ai-message-image" src={a.url||a.dataUrl} alt="Attached screenshot"/>)}
+     <div className={"circlo-ai-message "+(m.role==="user"?"is-user":"is-ai")}>
+      {m.role==="assistant"&&(endsGroup?<span className="circlo-ai-message-avatar" aria-hidden="true">✦</span>:<span className="circlo-ai-message-avatar-spacer" aria-hidden="true"/>)}
+      <div className="circlo-ai-message-content">
+       <div className="circlo-ai-bubble" onContextMenu={e=>{e.preventDefault();setMessageAction(m);}} onTouchStart={()=>{longPressed.current=false;press.current=window.setTimeout(()=>{longPressed.current=true;setMessageAction(m);},650);}} onTouchEnd={()=>{if(press.current)window.clearTimeout(press.current);press.current=undefined;}} onTouchMove={()=>{if(press.current)window.clearTimeout(press.current);press.current=undefined;}} onClick={()=>{if(longPressed.current){longPressed.current=false;return;}setExpandedTimeId(v=>v===m.id?null:m.id);}}>
+        <p>{m.text}</p>{m.attachments?.map((a,i)=><img key={i} className="circlo-ai-message-image" src={a.url||a.dataUrl} alt="Attached screenshot"/>)}
+       </div>
+       {expandedTimeId===m.id&&m.createdAt&&<small className="circlo-ai-expanded-time">{new Date(m.createdAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small>}
+       {m.status==="failed"||m.status==="incomplete"?<button className="circlo-ai-retry" onClick={()=>retry(m)}>Couldn't reply. Tap to retry</button>:null}
+       {m.role==="assistant"&&isLatestAssistant&&selected&&<div className="circlo-ai-actions" aria-label="Message actions">
+        <button type="button" aria-label="Copy answer" title="Copy" onClick={()=>{void navigator.clipboard?.writeText(m.text);setMessageAction(null);}}><AIChatIcon name="copy"/></button>
+        <button type="button" aria-label="Helpful" title="Helpful" className={feedback[m.id]==="up"?"is-selected":""} aria-pressed={feedback[m.id]==="up"} onClick={()=>setFeedback(v=>({...v,[m.id]:v[m.id]==="up"?undefined:"up"} as any))}><AIChatIcon name="thumbs-up"/></button>
+        <button type="button" aria-label="Not helpful" title="Not helpful" className={feedback[m.id]==="down"?"is-selected":""} aria-pressed={feedback[m.id]==="down"} onClick={()=>setFeedback(v=>({...v,[m.id]:v[m.id]==="down"?undefined:"down"} as any))}><AIChatIcon name="thumbs-down"/></button>
+        <button type="button" aria-label="Retry answer" title="Retry" onClick={()=>{const prior=[...messages.slice(0,index)].reverse().find(item=>item.role==="user");if(prior)void send(prior.text,prior.attachments?.[0]?.dataUrl,crypto.randomUUID());}}><AIChatIcon name="retry"/></button>
+       </div>}
       </div>
-      {expandedTimeId===m.id&&m.createdAt&&<small className="circlo-ai-expanded-time">{new Date(m.createdAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small>}
-      {m.status==="failed"||m.status==="incomplete"?<button className="circlo-ai-retry" onClick={()=>retry(m)}>Couldn't reply. Tap to retry</button>:null}
-      {m.role==="assistant"&&isLatestAssistant&&selected&&<div className="circlo-ai-actions" aria-label="Message actions">
-       <button type="button" aria-label="Copy answer" title="Copy" onClick={()=>{void navigator.clipboard?.writeText(m.text);setMessageAction(null);}}><AIChatIcon name="copy"/></button>
-       <button type="button" aria-label="Helpful" title="Helpful" className={feedback[m.id]==="up"?"is-selected":""} aria-pressed={feedback[m.id]==="up"} onClick={()=>setFeedback(v=>({...v,[m.id]:v[m.id]==="up"?undefined:"up"} as any))}><AIChatIcon name="thumbs-up"/></button>
-       <button type="button" aria-label="Not helpful" title="Not helpful" className={feedback[m.id]==="down"?"is-selected":""} aria-pressed={feedback[m.id]==="down"} onClick={()=>setFeedback(v=>({...v,[m.id]:v[m.id]==="down"?undefined:"down"} as any))}><AIChatIcon name="thumbs-down"/></button>
-       <button type="button" aria-label="Retry answer" title="Retry" onClick={()=>{const prior=[...messages.slice(0,index)].reverse().find(item=>item.role==="user");if(prior)retry(prior);}}><AIChatIcon name="retry"/></button>
-      </div>}
+      {m.role==="user"&&selected&&<div className="circlo-ai-user-message-menu"><button onClick={()=>{void navigator.clipboard?.writeText(m.text);setMessageAction(null);}}>Copy</button><button onClick={()=>{setConfirm({kind:"message",id:m.id});setMessageAction(null);}}>Delete</button><button onClick={()=>setMessageAction(null)}>Close</button></div>}
      </div>
-     {m.role==="user"&&selected&&<div className="circlo-ai-user-message-menu"><button onClick={()=>{void navigator.clipboard?.writeText(m.text);setMessageAction(null);}}>Copy</button><button onClick={()=>{setConfirm({kind:"message",id:m.id});setMessageAction(null);}}>Delete</button><button onClick={()=>setMessageAction(null)}>Close</button></div>}
     </div>;
-   })}
+   })})}
    {busy&&<div className="circlo-ai-message is-ai group-start group-end"><span className="circlo-ai-message-avatar" aria-hidden="true">✦</span><div className="circlo-ai-message-content"><div className="circlo-ai-bubble circlo-ai-dots"><i/><i/><i/></div></div></div>}
    {error&&<p className="circlo-ai-error" role="alert">{error}</p>}{notice&&<p className="circlo-ai-notice">{notice}</p>}
   </div>
