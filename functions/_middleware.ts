@@ -1,12 +1,56 @@
-import type { Env } from "./api/_shared/auth";
+import { getAuthUser, sha256, type Env } from "./api/_shared/auth";
 interface PagesContext {
   request: Request;
   env: Env;
   next: () => Promise<Response>;
   waitUntil: (promise: Promise<unknown>) => void;
 }
+
+async function recordIncident(context: PagesContext, source: string, severity: string, status: number, message: string, userId: string | null): Promise<void> {
+  const request = context.request;
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const agent = request.headers.get("User-Agent") || "";
+  const metadata = {
+    rayId: request.headers.get("CF-Ray") || null,
+    colo: (request as Request & { cf?: { colo?: string } }).cf?.colo || null
+  };
+  await context.env.DB.prepare(`INSERT INTO system_incidents(id,source,severity,status,user_id,route,method,response_status,message,ip_hash,user_agent_hash,metadata_json)
+    VALUES(?,?,?,'open',?,?,?,?,?,?,?,?)`)
+    .bind(
+      crypto.randomUUID(), source, severity, userId,
+      new URL(request.url).pathname.slice(0, 300),
+      request.method.slice(0, 12), status, message.slice(0, 300),
+      ip ? await sha256(ip) : null,
+      agent ? await sha256(agent) : null,
+      JSON.stringify(metadata)
+    ).run();
+}
+
 export const onRequest = async (context: PagesContext): Promise<Response> => {
-  const response = await context.next();
+  let response: Response;
+  try {
+    response = await context.next();
+  } catch {
+    context.waitUntil(recordIncident(context, "middleware_error", "critical", 500, "Unhandled request pipeline exception.", null).catch(() => undefined));
+    response = new Response(JSON.stringify({ error: "An unexpected server error occurred." }), {
+      status: 500,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  const path = new URL(context.request.url).pathname;
+  const adminApi = path.startsWith("/api/admin/");
+  if (response.status >= 500 || (adminApi && (response.status === 401 || response.status === 403))) {
+    const source = response.status >= 500 ? "http_error" : "admin_access_denied";
+    const severity = response.status >= 500 ? "high" : response.status === 403 ? "medium" : "high";
+    const message = response.status >= 500 ? "Server endpoint returned an error." : "Admin endpoint denied access.";
+    const task = (async () => {
+      const user = adminApi ? await getAuthUser(context.request, context.env).catch(() => null) : null;
+      await recordIncident(context, source, severity, response.status, message, user?.id || null);
+    })().catch(() => undefined);
+    context.waitUntil(task);
+  }
+
   if (context.request.method === "GET" || context.request.method === "POST") {
     const cleanup = (async () => {
       const due = (await context.env.DB.prepare("SELECT id,user_id FROM account_deletion_requests WHERE status='pending' AND datetime(scheduled_for)<=CURRENT_TIMESTAMP ORDER BY scheduled_for LIMIT 10").all<{id:string;user_id:string}>()).results;
