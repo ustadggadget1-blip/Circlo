@@ -9,7 +9,8 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   let body: { text?: string; visibility?: string };
   try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const text = (body.text || "").trim();
-  const visibility = body.visibility || "public";
+  const audienceSetting=await env.DB.prepare("SELECT json_extract(settings_json,'$.defaultPostAudience') AS audience FROM user_settings WHERE user_id=? AND section='privacy'").bind(user.id).first<{audience:string|null}>();
+  const visibility = body.visibility || audienceSetting?.audience || "public";
   if (!text || text.length > 5000) return json({ error: "Posts must contain 1–5,000 characters." }, 400);
   if (!["public","friends","private"].includes(visibility)) return json({ error: "Invalid post visibility." }, 400);
   const decision = await moderateUserText(env,text);
