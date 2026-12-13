@@ -7,11 +7,11 @@ async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 type Log = { id:string; conversation_id:string; user_id:string|null; user_message:string; assistant_message:string; model_name:string; created_at:string; username:string|null; display_name:string|null; email:string|null };
 type Settings = {
-  enabled:boolean; dailyLimit:number; guidance:string; knowledge:string; personality:string;
+  enabled:boolean; dailyLimit:number; guidance:string; responseRules:string; knowledge:string; personality:string;
   tone:string; languageMode:string; preferredLanguage:string; responseLength:string; speedMode:string;
   temperature:number; multilingual:boolean; imageUnderstanding:boolean; generalQuestions:boolean; greetingReplies:boolean;
 };
-const defaults:Settings={enabled:true,dailyLimit:50,guidance:"",knowledge:"",personality:"",tone:"friendly",languageMode:"same",preferredLanguage:"",responseLength:"short",speedMode:"fast",temperature:0.25,multilingual:true,imageUnderstanding:true,generalQuestions:true,greetingReplies:true};
+const defaults:Settings={enabled:true,dailyLimit:50,guidance:"",responseRules:"",knowledge:"",personality:"",tone:"friendly",languageMode:"same",preferredLanguage:"",responseLength:"short",speedMode:"fast",temperature:0.25,multilingual:true,imageUnderstanding:true,generalQuestions:true,greetingReplies:true};
 export default function CircloAIAdmin() {
   const [settings,setSettings]=useState<Settings>(defaults);
   const [logs,setLogs]=useState<Log[]>([]),[q,setQ]=useState(""),[reason,setReason]=useState("");
@@ -52,6 +52,8 @@ export default function CircloAIAdmin() {
       <label style={fieldStyle}>Personality description<textarea rows={3} maxLength={2000} value={settings.personality} onChange={e=>update("personality",e.target.value)} placeholder="Describe the assistant's character, greeting style and how it should treat members."/></label>
       <label style={fieldStyle}>Owner instructions<textarea rows={6} maxLength={6000} value={settings.guidance} onChange={e=>update("guidance",e.target.value)} placeholder="Write exact rules for how Circlo AI should behave, answer questions, handle support and escalate uncertain issues."/></label>
       <small>{settings.guidance.length}/6000 characters</small>
+      <label style={fieldStyle}>Answer rules and formatting<textarea rows={5} maxLength={6000} value={settings.responseRules} onChange={e=>update("responseRules",e.target.value)} placeholder="Set how answers should be structured, when to use examples or bullet points, how to handle unclear questions and when to refer members to support."/></label>
+      <small>{settings.responseRules.length}/6000 characters. These instructions cannot override platform safety rules.</small>
     </div>
     <div className="ops-editor">
       <h3>Languages and knowledge</h3>
