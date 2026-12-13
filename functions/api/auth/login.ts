@@ -1,11 +1,11 @@
-import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, recordSecurityEvent, sameOrigin, verifyPassword, type PagesContext } from "../_shared/auth";
+import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, recordSecurityEvent, sameOrigin, verifyPassword, decryptAdminTotpSecret, verifyAdminTotp, type PagesContext } from "../_shared/auth";
 
 interface LoginRow { id: string; email: string; password_hash: string; status: string; username: string; display_name: string; account_type: string; verified: number; }
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
 
-  let body: { email?: string; password?: string; keepSignedIn?: boolean };
+  let body: { email?: string; password?: string; keepSignedIn?: boolean; totpCode?: string };
   try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const email = (body.email || "").trim().toLowerCase();
   const password = body.password || "";
@@ -27,6 +27,32 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     return locked
       ? json({ error: "Too many attempts. Try again in 10 minutes." }, 429)
       : json({ error: "Email or password is incorrect" }, 401);
+  }
+  if (isAdminAccount) {
+    const mfa = await env.DB.prepare("SELECT totp_enabled,totp_secret_encrypted,last_used_step FROM admin_security_settings WHERE user_id=?").bind(user.id).first<any>();
+    if (mfa?.totp_enabled) {
+      if (!body.totpCode) return json({ ok: true, mfaRequired: true });
+      if (!env.ADMIN_MFA_ENCRYPTION_KEY || !mfa.totp_secret_encrypted) return json({ error: "Admin MFA is temporarily unavailable. Contact the platform owner." }, 503);
+      let matchedStep: number | null = null;
+      try {
+        const secret = await decryptAdminTotpSecret(env, String(mfa.totp_secret_encrypted));
+        matchedStep = await verifyAdminTotp(secret, String(body.totpCode).trim(), Date.now(), mfa.last_used_step === null ? null : Number(mfa.last_used_step));
+      } catch {
+        return json({ error: "Admin MFA verification is unavailable. Contact the platform owner." }, 503);
+      }
+      if (matchedStep === null) {
+        await recordSecurityEvent(request, env, user.id, "admin_mfa_failed");
+        const locked = await recordLoginFailure(env, lockKey);
+        return locked ? json({ error: "Too many attempts. Try again in 10 minutes." }, 429) : json({ error: "Authenticator code is invalid or has already been used." }, 401);
+      }
+      const consumed = await env.DB.prepare("UPDATE admin_security_settings SET last_used_step=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND (last_used_step IS NULL OR last_used_step<?) RETURNING user_id")
+        .bind(matchedStep, user.id, matchedStep).first<{ user_id: string }>();
+      if (!consumed) {
+        await recordSecurityEvent(request, env, user.id, "admin_mfa_replay_blocked");
+        return json({ error: "That authenticator code has already been used. Wait for the next code." }, 401);
+      }
+      await recordSecurityEvent(request, env, user.id, "admin_mfa_verified");
+    }
   }
   await clearLoginFailures(env, lockKey);
   const sessionDays = body.keepSignedIn === false ? 1 : 30;
