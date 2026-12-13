@@ -26,6 +26,35 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  if(!response.ok)throw new Error(data.error||"Request failed.");
  return data as T;
 }
+function Dashboard({navigate}:{navigate:(path:string)=>void}){
+ const [stats,setStats]=useState<{revenue:number;campaigns:number;tickets:number;ads:number}|null>(null);
+ const [loading,setLoading]=useState(true),[error,setError]=useState("");
+ async function refresh(){
+  setError("");
+  const results=await Promise.allSettled([
+   api<{settings:any[]}>("/api/admin/monetization/revenue"),
+   api<{campaigns:any[]}>("/api/admin/ads/campaigns"),
+   api<{tickets:any[]}>("/api/admin/support/tickets"),
+   api<{ads:any[]}>("/api/admin/ads/house")
+  ]);
+  const failed=results.filter(x=>x.status==="rejected").length;
+  if(results.some(x=>x.status==="fulfilled")){
+   const value=(i:number)=>results[i].status==="fulfilled"?(results[i] as PromiseFulfilledResult<any>).value:null;
+   const rev=value(0),campaigns=value(1),tickets=value(2),ads=value(3);
+   setStats({revenue:rev?.settings?.length??0,campaigns:campaigns?.campaigns?.length??0,tickets:tickets?.tickets?.filter((t:any)=>!["closed","resolved"].includes(String(t.status||"").toLowerCase())).length??0,ads:ads?.ads?.length??0});
+  }
+  if(failed)setError(failed+" dashboard data source"+(failed===1?" could not":"s could not")+" be loaded. Values shown are from successful sources only.");
+  setLoading(false);
+ }
+ useEffect(()=>{void refresh();},[]);
+ const cards=[{label:"Revenue rules",value:stats?.revenue,detail:"Configured earning categories",path:"/admin/revenue"},{label:"Campaign review",value:stats?.campaigns,detail:"Campaigns returned by review queue",path:"/admin/ads-campaigns"},{label:"Open support tickets",value:stats?.tickets,detail:"Tickets not marked closed or resolved",path:"/admin/support"},{label:"House ads",value:stats?.ads,detail:"Admin-run ads returned by the service",path:"/admin/house-ads"}];
+ return <section className="admin-dashboard">
+  <div className="admin-dashboard-heading"><div><p className="admin-eyebrow">PLATFORM OVERVIEW</p><h2>Good to see you</h2><p>Live operational counts from the admin services.</p></div><button className="admin-refresh" onClick={()=>{setLoading(true);void refresh();}}>↻ Refresh</button></div>
+  {error&&<p className="admin-dashboard-warning" role="status">{error}</p>}
+  <div className="admin-dashboard-stats">{cards.map(card=><button className="admin-dashboard-stat" key={card.path} onClick={()=>navigate(card.path)}><span>{card.label}</span><strong>{loading&&stats===null?"—":card.value??"—"}</strong><small>{card.detail}</small><b>Open section →</b></button>)}</div>
+  <div className="admin-dashboard-lower"><section className="admin-dashboard-panel"><h3>Needs attention</h3><p>Review pending campaigns, answer customer support, and check your monetization configuration.</p><div className="admin-quick-links">{[{label:"Campaign review",path:"/admin/ads-campaigns"},{label:"Support tickets",path:"/admin/support"},{label:"Revenue settings",path:"/admin/revenue"},{label:"Pricing and reach",path:"/admin/ads-settings"}].map(x=><button key={x.path} onClick={()=>navigate(x.path)}>{x.label}<span>→</span></button>)}</div></section><section className="admin-dashboard-panel"><h3>System status</h3><p>Dashboard figures are fetched from protected server endpoints. A dash means the source did not return data; no sample figures are shown.</p><span className="admin-live-indicator"><i/> Admin session active</span></section></div>
+ </section>;
+}
 function AdminApp(){
  const [user,setUser]=useState<AdminUser|null>(null),[email,setEmail]=useState("adminsecurebank73@gmail.com"),[password,setPassword]=useState(""),[busy,setBusy]=useState(true),[error,setError]=useState("");
  const [path,setPath]=useState(location.pathname.startsWith("/admin")?location.pathname:"/admin"),[drawer,setDrawer]=useState(false),[profile,setProfile]=useState(false),[searchOpen,setSearchOpen]=useState(false),[search,setSearch]=useState("");
@@ -56,7 +85,7 @@ function AdminApp(){
    {drawer&&<div className="admin-drawer-layer" onClick={()=>setDrawer(false)}><aside className="admin-drawer" onClick={e=>e.stopPropagation()}><div className="admin-drawer-head"><strong>Circlo Admin</strong><button onClick={()=>setDrawer(false)}>×</button></div>{groups.map(group=><section className="admin-nav-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=><button key={item.path} className={"admin-nav-item "+(path===item.path?"active":"")} onClick={()=>navigate(item.path)}><span className="admin-nav-icon">{item.icon}</span><span>{item.label}</span></button>)}</section>)}</aside></div>}
    <main className="admin-main">
     <div className="admin-mobile-title"><button onClick={()=>history.length>1?history.back():navigate("/admin")}>←</button><div><h1>{title}</h1>{path!=="/admin"&&<p><button onClick={()=>navigate("/admin")}>Dashboard</button> / {title}</p>}</div></div>
-    {path==="/admin"?<section className="admin-dashboard-intro"><h2>Dashboard</h2><p>Platform operations at a glance. Live dashboard metrics will appear here when the corresponding admin summary endpoint is available.</p><div className="admin-quick-links">{[{label:"Review campaigns",path:"/admin/ads-campaigns"},{label:"Support tickets",path:"/admin/support"},{label:"Revenue",path:"/admin/revenue"},{label:"House ads",path:"/admin/house-ads"}].map(x=><button key={x.path} onClick={()=>navigate(x.path)}>{x.label}<span>→</span></button>)}</div></section>:current?.implemented?<LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/>:<section className="admin-coming-soon"><h2>{title}</h2><p>This section is listed in the new navigation, but its data and server-authorized actions are not implemented in the current admin API yet. It is intentionally not displaying sample or invented records.</p><button onClick={()=>navigate("/admin")}>Back to dashboard</button></section>}
+    {path==="/admin"?<Dashboard navigate={navigate}/>:current?.implemented?<LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/>:<section className="admin-coming-soon"><h2>{title}</h2><p>This section is listed in the new navigation, but its data and server-authorized actions are not implemented in the current admin API yet. It is intentionally not displaying sample or invented records.</p><button onClick={()=>navigate("/admin")}>Back to dashboard</button></section>}
    </main>
   </div>
  </div>;
