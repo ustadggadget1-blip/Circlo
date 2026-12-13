@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import ReactDOM from "react-dom/client";
-import LegalAdmin from "./LegalAdmin";
-import PeopleAdmin from "./PeopleAdmin";
-import OperationsAdmin from "./OperationsAdmin";
-import AnnouncementAdmin from "./AnnouncementAdmin";
-import AdsAdmin from "./AdsAdmin";
-import FinanceAdmin from "./FinanceAdmin";
+const LegalAdmin=lazy(()=>import("./LegalAdmin"));
+const PeopleAdmin=lazy(()=>import("./PeopleAdmin"));
+const OperationsAdmin=lazy(()=>import("./OperationsAdmin"));
+const AnnouncementAdmin=lazy(()=>import("./AnnouncementAdmin"));
+const AdsAdmin=lazy(()=>import("./AdsAdmin"));
+const FinanceAdmin=lazy(()=>import("./FinanceAdmin"));
 import "./styles.css";
 import "./legal.css";
 import "./auth-checkbox.css";
@@ -52,7 +52,7 @@ function Dashboard({navigate}:{navigate:(path:string)=>void}){
  useEffect(()=>{void refresh();},[]);
  const cards=[{label:"Revenue rules",value:stats?.revenue,detail:"Configured earning categories",path:"/admin/revenue"},{label:"Campaign review",value:stats?.campaigns,detail:"Campaigns returned by review queue",path:"/admin/ads-campaigns"},{label:"Open support tickets",value:stats?.tickets,detail:"Tickets not marked closed or resolved",path:"/admin/support"},{label:"House ads",value:stats?.ads,detail:"Admin-run ads returned by the service",path:"/admin/house-ads"}];
  return <section className="admin-dashboard">
-  <div className="admin-dashboard-heading"><div><p className="admin-eyebrow">PLATFORM OVERVIEW</p><h2>Good to see you</h2><p>Live operational counts from the admin services.</p></div><button className="admin-refresh" onClick={()=>{setLoading(true);void refresh();}}>↻ Refresh</button></div>
+  <div className="admin-dashboard-heading"><div><p className="admin-eyebrow">PLATFORM OVERVIEW</p><h2>Good to see you</h2><p>Live operational counts from the admin services.</p></div><button className="admin-refresh" disabled={loading} onClick={()=>{setLoading(true);void refresh();}}>↻ Refresh</button></div>
   {error&&<p className="admin-dashboard-warning" role="status">{error}</p>}
   <div className="admin-dashboard-stats">{cards.map(card=><button className="admin-dashboard-stat" key={card.path} onClick={()=>navigate(card.path)}><span>{card.label}</span><strong>{loading&&stats===null?"—":card.value??"—"}</strong><small>{card.detail}</small><b>Open section →</b></button>)}</div>
   <div className="admin-dashboard-lower"><section className="admin-dashboard-panel"><h3>Needs attention</h3><p>Review pending campaigns, answer customer support, and check your monetization configuration.</p><div className="admin-quick-links">{[{label:"Campaign review",path:"/admin/ads-campaigns"},{label:"Support tickets",path:"/admin/support"},{label:"Revenue settings",path:"/admin/revenue"},{label:"Pricing and reach",path:"/admin/ads-settings"}].map(x=><button key={x.path} onClick={()=>navigate(x.path)}>{x.label}<span>→</span></button>)}</div></section><section className="admin-dashboard-panel"><h3>System status</h3><p>Dashboard figures are fetched from protected server endpoints. A dash means the source did not return data; no sample figures are shown.</p><span className="admin-live-indicator"><i/> Admin session active</span></section></div>
@@ -89,7 +89,9 @@ function AdminApp(){
    {drawer&&<div className="admin-drawer-layer" onClick={()=>setDrawer(false)}><aside className="admin-drawer" onClick={e=>e.stopPropagation()}><div className="admin-drawer-head"><strong>Circlo Admin</strong><button onClick={()=>setDrawer(false)}>×</button></div>{groups.map(group=><section className="admin-nav-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=><button key={item.path} className={"admin-nav-item "+(path===item.path?"active":"")} onClick={()=>navigate(item.path)}><span className="admin-nav-icon">{item.icon}</span><span>{item.label}</span></button>)}</section>)}</aside></div>}
    <main className="admin-main">
     <div className="admin-mobile-title"><button onClick={()=>history.length>1?history.back():navigate("/admin")}>←</button><div><h1>{title}</h1>{path!=="/admin"&&<p><button onClick={()=>navigate("/admin")}>Dashboard</button> / {title}</p>}</div></div>
+    <Suspense fallback={<section className="admin-coming-soon" role="status"><h2>Loading admin section…</h2><p>Preparing this section.</p></section>}>
     {path==="/admin"?<Dashboard navigate={navigate}/>:path==="/admin/users"||path==="/admin/reports"||path==="/admin/audit"||path==="/admin/verification"?<PeopleAdmin path={path}/>:path==="/admin/announcements"?<AnnouncementAdmin/>:path==="/admin/ads"?<AdsAdmin/>:path==="/admin/payouts"||path==="/admin/withdrawals"||path==="/admin/finance-pricing"||path==="/admin/refunds"?<FinanceAdmin path={path}/>:(path==="/admin/creators"||path==="/admin/content/posts"||path==="/admin/content/groups"||path==="/admin/content/marketplace"||path==="/admin/wallets"||path==="/admin/store"||path==="/admin/staff"||path==="/admin/settings")?<OperationsAdmin path={path}/>:current?.implemented?<LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/>:<section className="admin-coming-soon"><h2>{title}</h2><p>This section is listed in the new navigation, but its data and server-authorized actions are not implemented in the current admin API yet. It is intentionally not displaying sample or invented records.</p><button onClick={()=>navigate("/admin")}>Back to dashboard</button></section>}
+    </Suspense>
    </main>
   </div>
  </div>;
