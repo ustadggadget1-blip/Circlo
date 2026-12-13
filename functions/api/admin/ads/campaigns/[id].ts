@@ -17,7 +17,7 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
  let body:any;try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Invalid request body."},400);
  const action=body.action,reason=typeof body.reason==="string"?body.reason.trim().slice(0,500):"";
- if(!["approve","reject"].includes(action)||(action==="reject"&&reason.length<8))return json({error:"Choose approve or reject. Rejection requires a reason of at least 8 characters."},400);
+ if(!["approve","reject"].includes(action)||reason.length<8)return json({error:"Choose approve or reject and provide a review reason of at least 8 characters."},400);
  const campaign=await env.DB.prepare("SELECT id,owner_id,status,duration_days,reserved_minor FROM ad_campaigns WHERE id=?").bind(params.id).first<any>();
  if(!campaign)return json({error:"Campaign not found."},404);
  if(campaign.status!=="in_review")return json({error:"This campaign has already been reviewed or is no longer awaiting review."},409);
