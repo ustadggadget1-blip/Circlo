@@ -1,81 +1,82 @@
-import { useEffect, useRef, useState } from "react";
-
-type ChatMessage = { role: "user" | "assistant"; content: string };
-type ImageAttachment = { dataUrl: string; name: string };
-async function sendMessage(message: string, conversationId: string, image?: string): Promise<{ answer: string; conversationId: string }> {
-  const response = await fetch("/api/ai/chat", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, conversationId, image })
-  });
-  const data = await response.json().catch(() => ({ error: "Circlo AI returned an unreadable response." }));
-  if (!response.ok) throw new Error(data.error || "Circlo AI could not answer.");
-  return data;
-}
-export default function CircloAI({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
-  const root = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const updateHeight = () => root.current?.style.setProperty("--circlo-viewport-height", `${viewport.height}px`);
-    updateHeight();
-    viewport.addEventListener("resize", updateHeight);
-    viewport.addEventListener("scroll", updateHeight);
-    return () => { viewport.removeEventListener("resize", updateHeight); viewport.removeEventListener("scroll", updateHeight); };
-  }, []);
-  const [open, setOpen] = useState(embedded);
-  const [draft, setDraft] = useState("");
-  const [attachment, setAttachment] = useState<ImageAttachment | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string>(() => crypto.randomUUID());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const history = useRef<HTMLDivElement | null>(null);
-  const imagePicker = useRef<HTMLInputElement | null>(null);
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const question = draft.trim();
-    if ((!question && !attachment) || busy) return;
-    const submittedAttachment = attachment;
-    const userText = question || "Please read this image and help me understand it.";
-    setDraft(""); setAttachment(null); setError(""); setBusy(true);
-    setMessages(items => [...items, { role: "user", content: (submittedAttachment ? "📷 Image attached: " + submittedAttachment.name + "\n" : "") + userText }]);
-    try {
-      const result = await sendMessage(userText, conversationId, submittedAttachment?.dataUrl);
-      setConversationId(result.conversationId || conversationId);
-      setMessages(items => [...items, { role: "assistant" as const, content: result.answer }].slice(-40));
-      requestAnimationFrame(() => history.current?.scrollTo({ top: history.current.scrollHeight, behavior: "smooth" }));
-    } catch (e) {
-      if (submittedAttachment) setAttachment(submittedAttachment);
-      setError(e instanceof Error ? e.message : "Circlo AI is temporarily unavailable.");
-    } finally { setBusy(false); }
-  }
-  return <div ref={root} className={"circlo-ai-root "+(embedded ? "circlo-ai-embedded" : "")}>
-    {(embedded || open) && <section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
-      <header className="circlo-ai-head">
-        {embedded && <button type="button" className="circlo-ai-back circlo-ai-back-visible" onClick={onBack} aria-label="Back to messages">←</button>}
-        <span className="circlo-ai-avatar">✦</span>
-        <span className="circlo-ai-title"><strong>Circlo AI</strong><small>AI assistant</small></span>
-        {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
-      </header>
-      <div className="circlo-ai-history" ref={history} aria-live="polite">
-        {messages.length === 0 && <div className="circlo-ai-welcome"><strong>Hello! I’m Circlo AI.</strong><p>Your Circlo guide and everyday assistant. Ask about the platform, account appeals, safety, or anything else. Paste a message or attach a screenshot and I’ll help you write a clear, thoughtful reply.</p></div>}
-        {messages.map((m, i) => <div key={i} className={"circlo-ai-bubble "+(m.role === "user" ? "is-user" : "is-ai")}><small>{m.role === "user" ? "You" : "Circlo AI"}</small><p>{m.content}</p></div>)}
-        {busy && <div className="circlo-ai-bubble is-ai"><small>Circlo AI</small><p className="circlo-ai-thinking">Thinking…</p></div>}
-        {error && <p className="circlo-ai-error" role="alert">{error}</p>}
-        <p className="circlo-ai-privacy">Chats may be reviewed by Circlo administrators to improve support and safety. Do not share passwords, OTPs, payment PINs or other secrets.</p>
-      </div>
-      <form className="circlo-ai-compose" onSubmit={submit}>
-        {attachment && <div className="circlo-ai-attachment"><img src={attachment.dataUrl} alt="Selected message screenshot"/><span>{attachment.name}</span><button type="button" onClick={() => setAttachment(null)} aria-label="Remove image">×</button></div>}
-        <div className="circlo-ai-compose-row"><input ref={imagePicker} className="circlo-ai-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose screenshot" onChange={e => { const input=e.currentTarget; const file=input.files?.[0]; if(!file)return; if(file.size>3*1024*1024){setError("Please choose an image smaller than 3 MB.");input.value="";return;} const reader=new FileReader(); reader.onload=()=>{if(typeof reader.result==="string"){setAttachment({dataUrl:reader.result,name:file.name});setError("");}}; reader.onerror=()=>setError("Could not read that image. Please try another one.");reader.readAsDataURL(file);input.value="";}}/><button type="button" className="circlo-ai-attach-button" onClick={() => imagePicker.current?.click()} aria-label="Attach screenshot or image">＋ <span>Attach screenshot</span></button>
-        <textarea aria-label="Message Circlo AI" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Ask Circlo AI anything" maxLength={4000} rows={1} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(e as any); } }} />
-        <button type="submit" disabled={(!draft.trim() && !attachment) || busy} aria-label="Send message">{busy ? "…" : "➤"}</button>
-      </div>
-      </form>
-    </section>}
-    {!embedded && <button className={"circlo-ai-launch "+(open ? "is-open" : "")} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? "Close Circlo AI chat" : "Open Circlo AI chat"}>
-      {open ? "×" : <><span>✦</span><b>Circlo AI</b></>}
-    </button>}
-  </div>;
+import { useCallback, useEffect, useRef, useState } from "react";
+type Attachment={key?:string;name:string;contentType?:string;size?:number;url?:string;dataUrl?:string};
+type ChatMessage={id:string;role:"user"|"assistant";text:string;status:"pending"|"sent"|"failed"|"incomplete";clientId?:string;createdAt?:string;attachments?:Attachment[]};
+type Conversation={id:string;title:string;createdAt:string;updatedAt:string;preview?:string};
+const CACHE="circlo-ai-cache-v2:";
+function luhn(s:string){const d=s.replace(/\D/g,"");if(d.length<13||d.length>19)return false;let n=0,a=false;for(let i=d.length-1;i>=0;i--){let x=+d[i];if(a){x*=2;if(x>9)x-=9;}n+=x;a=!a;}return n%10===0;}
+function redact(s:string){let v=s,changed=false;const c=v.replace(/(?<!\d)\d{6}(?!\d)/g,"[removed sensitive code]");if(c!==v){v=c;changed=true;}const p=v.replace(/(?:\d[ -]?){13,19}/g,m=>luhn(m)?"[removed payment card number]":m);if(p!==v){v=p;changed=true;}return {value:v,changed};}
+async function compress(file:File){if(file.size>10*1024*1024)throw Error("Choose an image smaller than 10 MB.");const url=URL.createObjectURL(file);try{const img=await new Promise<HTMLImageElement>((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=()=>reject(Error("Could not read this image."));x.src=url;});const scale=Math.min(1,1600/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image compression unavailable.");ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",.82);}finally{URL.revokeObjectURL(url);}}
+export default function CircloAI({embedded=false,onBack,userId:accountId}:{embedded?:boolean;onBack?:()=>void;userId?:string}){
+ const root=useRef<HTMLDivElement|null>(null),history=useRef<HTMLDivElement|null>(null),input=useRef<HTMLTextAreaElement|null>(null),picker=useRef<HTMLInputElement|null>(null),press=useRef<number|undefined>(undefined),nearBottom=useRef(true);
+ const [userId,setUserId]=useState(accountId||""),[conversation,setConversation]=useState<Conversation|null>(null),[messages,setMessages]=useState<ChatMessage[]>([]),[draft,setDraft]=useState(""),[attachment,setAttachment]=useState<Attachment|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[menu,setMenu]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[conversations,setConversations]=useState<Conversation[]>([]),[confirm,setConfirm]=useState<{kind:"message"|"conversation"|"all";id?:string}|null>(null),[messageAction,setMessageAction]=useState<ChatMessage|null>(null),[saveHistory,setSaveHistory]=useState(true),[notice,setNotice]=useState(""),[hasOlder,setHasOlder]=useState(false),[loadingOlder,setLoadingOlder]=useState(false);
+ const cacheKey=CACHE+userId;
+ const bottom=useCallback((behavior:ScrollBehavior="smooth")=>requestAnimationFrame(()=>{if(history.current)history.current.scrollTo({top:history.current.scrollHeight,behavior});}),[]);
+ const cache=useCallback((items:ChatMessage[],conv:Conversation|null,enabled:boolean)=>{if(!userId||!enabled)return;try{localStorage.setItem(cacheKey,JSON.stringify({conversation:conv,messages:items.slice(-80)}));}catch{}},[userId,cacheKey]);
+ const load=useCallback(async(id?:string)=>{
+  try{
+   const me=await fetch("/api/auth/me",{credentials:"same-origin"});if(!me.ok)throw Error("Sign in to view your saved chats.");const auth=await me.json(),uid=auth.user?.id;if(!uid)throw Error("Sign in to view your saved chats.");setUserId(uid);
+   let cached:any=null;try{cached=JSON.parse(localStorage.getItem(CACHE+uid)||"null");}catch{}
+   if(cached?.messages){setMessages(cached.messages);setConversation(cached.conversation||null);}
+   const r=await fetch("/api/ai/history"+(id?"?conversationId="+encodeURIComponent(id):""),{credentials:"same-origin"}),d=await r.json();if(!r.ok)throw Error(d.error||"Could not load history.");
+   setSaveHistory(d.saveHistory!==false);
+   if(d.saveHistory===false){setMessages([]);setConversation(null);localStorage.removeItem(CACHE+uid);return;}
+   const server=(d.messages||[]) as ChatMessage[],pending=((!d.conversation&&!!cached?.conversation?.id)||cached?.conversation?.id===d.conversation?.id?(cached?.messages||[]):[]).filter((m:ChatMessage)=>m.status==="failed"||m.status==="pending"||m.status==="incomplete");
+   const merged=[...server,...pending.filter((p:ChatMessage)=>!server.some((m:ChatMessage)=>m.clientId&&m.clientId===p.clientId||m.id===p.id))].sort((a,b)=>new Date(a.createdAt||0).getTime()-new Date(b.createdAt||0).getTime());
+   const conv=d.conversation||cached?.conversation||null;setMessages(merged);setConversation(conv);setHasOlder(!!d.hasOlder);try{localStorage.setItem(CACHE+uid,JSON.stringify({conversation:conv,messages:merged.slice(-80)}));}catch{}
+   const lr=await fetch("/api/ai/history?list=1",{credentials:"same-origin"});if(lr.ok){const ld=await lr.json();setConversations(ld.conversations||[]);}
+   bottom("auto");
+  }catch(e){setError(e instanceof Error?e.message:"Could not load Circlo AI history.");}
+ },[cache,bottom]);
+ useEffect(()=>{if(accountId){setUserId(accountId);try{const cached=JSON.parse(localStorage.getItem(CACHE+accountId)||"null");if(cached?.messages){setMessages(cached.messages);setConversation(cached.conversation||null);}}catch{}}void load();const vv=window.visualViewport;const update=()=>{root.current?.style.setProperty("--circlo-viewport-height",String(vv?.height||window.innerHeight)+"px");if(nearBottom.current)bottom("auto");};update();vv?.addEventListener("resize",update);vv?.addEventListener("scroll",update);return()=>{vv?.removeEventListener("resize",update);vv?.removeEventListener("scroll",update);};},[accountId]);
+ useEffect(()=>{if(nearBottom.current)bottom("auto");},[messages,busy,bottom]);
+ const loadOlder=async()=>{if(!conversation||!hasOlder||loadingOlder||!messages.length)return;const before=messages[0].createdAt;if(!before)return;setLoadingOlder(true);const el=history.current,oldHeight=el?.scrollHeight||0,oldTop=el?.scrollTop||0;try{const r=await fetch("/api/ai/history?conversationId="+encodeURIComponent(conversation.id)+"&before="+encodeURIComponent(before),{credentials:"same-origin"}),d=await r.json();if(r.ok){const older=(d.messages||[]) as ChatMessage[];setMessages(items=>[...older,...items.filter(m=>!older.some((x:ChatMessage)=>x.id===m.id))]);setHasOlder(!!d.hasOlder);requestAnimationFrame(()=>{if(el)el.scrollTop=el.scrollHeight-oldHeight+oldTop;});}}finally{setLoadingOlder(false);}};
+ const newChat=async()=>{setMenu(false);setHistoryOpen(false);if(!saveHistory){setConversation(null);setMessages([]);return;}try{const r=await fetch("/api/ai/history",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:"New chat"})}),d=await r.json();if(!r.ok)throw Error(d.error);setConversation(d.conversation);setMessages([]);cache([],d.conversation,true);}catch(e){setError(e instanceof Error?e.message:"Could not start a new chat.");}};
+ const openChat=async(id:string)=>{setHistoryOpen(false);setMessages([]);setConversation(null);await load(id);};
+ const send=async(text:string,image?:string,clientId=crypto.randomUUID(),retry=false)=>{
+  const safe=redact(text),content=safe.value.trim();if((!content&&!image)||busy)return;
+  const convId=conversation?.id||crypto.randomUUID();let conv=conversation;
+  if(saveHistory&&!conv){conv={id:convId,title:(content||"Image question").slice(0,72),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};setConversation(conv);}
+  const userMsg:ChatMessage={id:clientId,clientId,role:"user",text:content||"Please read the attached image and help me understand it.",status:"pending",createdAt:new Date().toISOString(),attachments:image?[{name:attachment?.name||"Screenshot",dataUrl:image}]:[]};
+  let optimistic=messages;if(!retry){optimistic=[...messages,userMsg];setMessages(optimistic);setDraft("");setAttachment(null);}
+  setBusy(true);setError("");if(safe.changed)setNotice("Don't share this, I've removed it.");cache(optimistic,conv,saveHistory);bottom();
+  try{
+   if(!navigator.onLine)throw Error("Not sent. Tap to retry");
+   const r=await fetch("/api/ai/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:content,conversationId:convId,clientId,image,imageName:attachment?.name})}),d=await r.json();
+   if(!r.ok){const failed={...userMsg,...(d.userMessage||{}),status:"failed" as const};const next=retry?messages.map(m=>m.clientId===clientId?failed:m):optimistic.map(m=>m.clientId===clientId?failed:m);setMessages(next);cache(next,conv,saveHistory);throw Error(d.error||"Couldn't reply. Tap to retry");}
+   const sent={...userMsg,...d.userMessage,status:"sent" as const,attachments:d.userMessage?.attachments||[]},answer=d.assistantMessage as ChatMessage;
+   const base=retry?messages.map(m=>m.clientId===clientId?sent:m):optimistic.map(m=>m.clientId===clientId?sent:m);const next=[...base,answer];setMessages(next);setSaveHistory(d.saveHistory!==false);cache(next,conv,d.saveHistory!==false);if(d.redacted)setNotice("Don't share this, I've removed it.");
+   const lr=await fetch("/api/ai/history?list=1",{credentials:"same-origin"});if(lr.ok){const ld=await lr.json();setConversations(ld.conversations||[]);}bottom();
+  }catch(e){const next=retry?messages.map(m=>m.clientId===clientId?{...m,status:"failed" as const}:m):optimistic.map(m=>m.clientId===clientId?{...m,status:"failed" as const}:m);setMessages(next);cache(next,conv,saveHistory);setError(e instanceof Error?e.message:"Couldn't reply. Tap to retry");}
+  finally{setBusy(false);requestAnimationFrame(()=>input.current?.focus());}
+ };
+ const submit=(e:React.FormEvent)=>{e.preventDefault();void send(draft,attachment?.dataUrl);};
+ const retry=(m:ChatMessage)=>void send(m.text,m.attachments?.[0]?.dataUrl,m.clientId||m.id,true);
+ const choose=async(file?:File)=>{if(!file)return;try{setAttachment({name:file.name,dataUrl:await compress(file)});setError("");}catch(e){setError(e instanceof Error?e.message:"Could not attach this image.");}};
+ const deleteMessage=async(id:string)=>{const next=messages.filter(m=>m.id!==id);setMessages(next);cache(next,conversation,saveHistory);await fetch("/api/ai/history",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({messageId:id})});};
+ const deleteConfirmed=async(now:boolean)=>{if(!confirm)return;const target=confirm;setConfirm(null);if(target.kind==="message"){await deleteMessage(target.id!);return;}if(target.kind==="conversation"){const id=target.id||conversation?.id;if(!id)return;if(id===conversation?.id){setMessages([]);setConversation(null);cache([],null,saveHistory);}await fetch("/api/ai/history",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:id,deleteNow:now})});const lr=await fetch("/api/ai/history?list=1",{credentials:"same-origin"});if(lr.ok){const ld=await lr.json();setConversations(ld.conversations||[]);}return;}setMessages([]);setConversation(null);setConversations([]);if(userId)localStorage.removeItem(cacheKey);await fetch("/api/ai/history",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({all:true,deleteNow:now})});};
+ const toggleSave=async(value:boolean)=>{const r=await fetch("/api/ai/preferences",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({saveHistory:value})});if(r.ok){setSaveHistory(value);if(!value){localStorage.removeItem(cacheKey);setNotice("Chat saving is off. New chats will not be kept after this session.");}else setNotice("Chat saving is on. New chats will be saved to your account.");}};
+ const download=async()=>{const r=await fetch("/api/ai/export",{credentials:"same-origin"});if(!r.ok){setError("Could not download your AI chats.");return;}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="circlo-ai-chats.json";a.click();URL.revokeObjectURL(url);setMenu(false);};
+ const relative=(date?:string)=>{if(!date)return "";const n=Date.now()-new Date(date).getTime();if(!Number.isFinite(n))return "";return n<60000?"now":n<3600000?Math.floor(n/60000)+"m":n<86400000?Math.floor(n/3600000)+"h":Math.floor(n/86400000)+"d";};
+ const resize=()=>{const el=input.current;if(el){el.style.height="44px";el.style.height=Math.min(el.scrollHeight,120)+"px";}};
+ return <div ref={root} className={"circlo-ai-root "+(embedded?"circlo-ai-embedded":"")}><section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
+  <header className="circlo-ai-head"><button type="button" className="circlo-ai-back circlo-ai-back-visible" onClick={onBack} aria-label="Back to messages">←</button><span className="circlo-ai-avatar">✦</span><span className="circlo-ai-title"><strong>Circlo AI</strong><small>AI assistant</small></span><button type="button" className="circlo-ai-menu-button" aria-label="Chat options" onClick={()=>setMenu(v=>!v)}>···</button></header>
+  {messageAction&&<div className="circlo-ai-message-menu"><button onClick={()=>{void navigator.clipboard?.writeText(messageAction.text);setMessageAction(null);}}>Copy</button><button onClick={()=>{setConfirm({kind:"message",id:messageAction.id});setMessageAction(null);}}>Delete for me</button><button onClick={()=>setMessageAction(null)}>Cancel</button></div>}
+  {menu&&<div className="circlo-ai-menu"><button onClick={()=>void newChat()}>New chat</button><button onClick={()=>{setMenu(false);setHistoryOpen(true);void fetch("/api/ai/history?list=1",{credentials:"same-origin"}).then(r=>r.json()).then(d=>setConversations(d.conversations||[]));}}>Chat history</button><button onClick={()=>{setMenu(false);setConfirm({kind:"conversation"});}}>Clear this conversation</button><button onClick={()=>void download()}>Download my AI chats</button><button onClick={()=>void toggleSave(!saveHistory)}>{saveHistory?"Turn chat saving off":"Turn chat saving on"}</button><button onClick={()=>{setMenu(false);setConfirm({kind:"all"});}}>Delete all Circlo AI data</button><button onClick={()=>{setMenu(false);setNotice("Circlo AI is your assistant for Circlo and everyday questions.");}}>About Circlo AI</button><button onClick={()=>{setMenu(false);window.location.href="/support";}}>Report a problem</button></div>}
+  {historyOpen&&<div className="circlo-ai-history-panel"><div className="circlo-ai-panel-head"><strong>Chat history</strong><button onClick={()=>setHistoryOpen(false)}>×</button></div>{conversations.length===0?<p>No saved conversations yet.</p>:conversations.map(c=><div className="circlo-ai-history-item" key={c.id}><button className="circlo-ai-history-open" onClick={()=>void openChat(c.id)}><strong>{c.title||"New chat"}</strong><small>{c.preview||"No messages"} · {relative(c.updatedAt)}</small></button><button aria-label="Rename conversation" onClick={async()=>{const title=window.prompt("Rename conversation",c.title||"New chat");if(!title?.trim())return;const r=await fetch("/api/ai/history",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:c.id,title:title.trim()})});if(r.ok)setConversations(items=>items.map(x=>x.id===c.id?{...x,title:title.trim()}:x));}}>✎</button><button aria-label="Delete conversation" onClick={()=>{setHistoryOpen(false);setConfirm({kind:"conversation",id:c.id});}}>×</button></div>)}</div>}
+  <div className="circlo-ai-history" ref={history} onScroll={e=>{const el=e.currentTarget;nearBottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<100;if(el.scrollTop<35)void loadOlder();}} aria-live="polite">
+   {messages.length===0&&<div className="circlo-ai-welcome"><span className="circlo-ai-welcome-avatar">✦</span><strong>Hi, I'm Circlo AI</strong><p>Your AI assistant for Circlo and everyday questions.</p></div>}
+   {messages.map(m=><div key={m.id} className={"circlo-ai-message "+(m.role==="user"?"is-user":"is-ai")} onContextMenu={e=>{e.preventDefault();setMessageAction(m);}} onTouchStart={()=>{press.current=window.setTimeout(()=>setMessageAction(m),650);}} onTouchEnd={()=>{if(press.current)window.clearTimeout(press.current);}}>
+    {m.role==="assistant"&&<span className="circlo-ai-message-avatar">✦</span>}<div className="circlo-ai-message-content"><div className="circlo-ai-bubble"><p>{m.text}</p>{m.attachments?.map((a,i)=><img key={i} className="circlo-ai-message-image" src={a.url||a.dataUrl} alt="Attached screenshot"/>)}</div><small className="circlo-ai-message-time" title={m.createdAt?new Date(m.createdAt).toLocaleString():""}>{relative(m.createdAt)} {m.status!=="sent"?"· "+(m.status==="failed"?"Not sent":m.status==="incomplete"?"Incomplete":"Sending"):""}</small>{m.status==="failed"||m.status==="incomplete"?<button className="circlo-ai-retry" onClick={()=>retry(m)}>Couldn't reply. Tap to retry</button>:m.role==="assistant"?<div className="circlo-ai-actions"><button onClick={()=>navigator.clipboard?.writeText(m.text)}>Copy</button><button aria-label="Helpful">👍</button><button aria-label="Not helpful">👎</button></div>:null}</div>
+   </div>)}
+   {busy&&<div className="circlo-ai-message is-ai"><span className="circlo-ai-message-avatar">✦</span><div className="circlo-ai-bubble circlo-ai-dots"><i/><i/><i/></div></div>}
+   {error&&<p className="circlo-ai-error" role="alert">{error}</p>}{notice&&<p className="circlo-ai-notice">{notice}</p>}
+  </div>
+  <form className="circlo-ai-compose" onSubmit={submit}><p className="circlo-ai-privacy">Admins may review chats for support and safety. Do not share passwords, OTPs or payment PINs.</p>
+   {attachment&&<div className="circlo-ai-attachment"><img src={attachment.dataUrl} alt="Attachment preview"/><span>{attachment.name}</span><button type="button" onClick={()=>setAttachment(null)} aria-label="Remove attachment">×</button></div>}
+   <input ref={picker} className="circlo-ai-file-input" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onChange={e=>{void choose(e.currentTarget.files?.[0]);e.currentTarget.value="";}}/>
+   <div className="circlo-ai-compose-row"><button type="button" className="circlo-ai-plus" aria-label="Attach screenshot" onClick={()=>picker.current?.click()}>＋</button><textarea ref={input} value={draft} onChange={e=>{setDraft(e.target.value);resize();}} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send(draft,attachment?.dataUrl);}}} rows={1} maxLength={4000} placeholder="Ask Circlo AI anything" aria-label="Message Circlo AI"/><button type="submit" className="circlo-ai-send" disabled={(!draft.trim()&&!attachment)||busy} aria-label="Send">➤</button></div>
+  </form>
+ </section>
+ {confirm&&<div className="circlo-ai-confirm-backdrop"><div className="circlo-ai-confirm" role="dialog" aria-modal="true"><strong>{confirm.kind==="message"?"Delete this message?":confirm.kind==="all"?"Delete all Circlo AI data?":"Delete this conversation?"}</strong><p>This removes it from your account. It can't be undone.</p><div><button onClick={()=>setConfirm(null)}>Cancel</button><button onClick={()=>void deleteConfirmed(false)}>Delete in 30 days</button><button onClick={()=>void deleteConfirmed(true)}>Delete now</button></div></div></div>}
+ </div>;
 }
