@@ -42,6 +42,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(!(await rateLimit(request,env,"admin_finance_action",15)))return json({error:"Too many finance actions. Try again later."},429);
  let b:any;try{b=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const action=String(b?.action||""),id=String(b?.id||""),reason=String(b?.reason||"").trim().slice(0,500);
+ if(["approve_payout","sync_payout","create_withdrawal","send_withdrawal","sync_withdrawal","refund_payment","sync_refund"].includes(action)&&!env.FLW_SECRET_KEY)return json({error:"Flutterwave secret key is not configured."},503);
  if(reason.length<8&&action!=="sync_payout"&&action!=="sync_withdrawal")return json({error:"Provide an audit reason of at least 8 characters."},400);
  if(action==="reject_payout"||action==="approve_payout"||action==="sync_payout"){
   const p=await env.DB.prepare("SELECT * FROM payout_requests WHERE id=?").bind(id).first<any>();if(!p)return json({error:"Payout request not found."},404);
