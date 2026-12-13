@@ -56,7 +56,7 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
       <header className="circlo-ai-head">
         {embedded && <button type="button" className="circlo-ai-back circlo-ai-back-visible" onClick={onBack} aria-label="Back to messages">←</button>}
         <span className="circlo-ai-avatar">✦</span>
-        <span className="circlo-ai-title"><strong>Circlo AI</strong><small>Ask me about Circlo or anything else</small></span>
+        <span className="circlo-ai-title"><strong>Circlo AI</strong><small>AI assistant</small></span>
         {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
       </header>
       <div className="circlo-ai-history" ref={history} aria-live="polite">
@@ -69,7 +69,7 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
       <form className="circlo-ai-compose" onSubmit={submit}>
         {attachment && <div className="circlo-ai-attachment"><img src={attachment.dataUrl} alt="Selected message screenshot"/><span>{attachment.name}</span><button type="button" onClick={() => setAttachment(null)} aria-label="Remove image">×</button></div>}
         <div className="circlo-ai-compose-row"><input ref={imagePicker} className="circlo-ai-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose screenshot" onChange={e => { const input=e.currentTarget; const file=input.files?.[0]; if(!file)return; if(file.size>3*1024*1024){setError("Please choose an image smaller than 3 MB.");input.value="";return;} const reader=new FileReader(); reader.onload=()=>{if(typeof reader.result==="string"){setAttachment({dataUrl:reader.result,name:file.name});setError("");}}; reader.onerror=()=>setError("Could not read that image. Please try another one.");reader.readAsDataURL(file);input.value="";}}/><button type="button" className="circlo-ai-attach-button" onClick={() => imagePicker.current?.click()} aria-label="Attach screenshot or image">＋ <span>Attach screenshot</span></button>
-        <textarea aria-label="Message Circlo AI" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Ask anything, or paste a message to get a reply…" maxLength={4000} rows={1} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(e as any); } }} />
+        <textarea aria-label="Message Circlo AI" value={draft} onChange={e => setDraft(e.target.value)} placeholder="Ask Circlo AI anything" maxLength={4000} rows={1} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(e as any); } }} />
         <button type="submit" disabled={(!draft.trim() && !attachment) || busy} aria-label="Send message">{busy ? "…" : "➤"}</button>
       </div>
       </form>
