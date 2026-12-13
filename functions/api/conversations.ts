@@ -6,7 +6,7 @@ export const onRequestGet = async ({request,env}:PagesContext):Promise<Response>
   (SELECT m.body FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message,
   (SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message_at,
   (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.sender_id<>? AND m.deleted_at IS NULL
-    AND NOT EXISTS(SELECT 1 FROM message_receipts r WHERE r.message_id=m.id AND r.user_id=? AND r.read_at IS NOT NULL)) AS unread_count,
+    AND m.created_at>COALESCE((SELECT last_read_at FROM conversation_members WHERE conversation_id=c.id AND user_id=?),'1970-01-01')) AS unread_count,
   (SELECT p.username FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_username,
   (SELECT p.display_name FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_display_name,
   (SELECT cm.user_id FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_user_id
@@ -14,7 +14,7 @@ export const onRequestGet = async ({request,env}:PagesContext):Promise<Response>
  WHERE c.kind='direct'
  AND NOT EXISTS(SELECT 1 FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=c.id AND other.user_id<>?)
  ORDER BY COALESCE(last_message_at,c.updated_at) DESC LIMIT 100`)
- .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+ .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
  return json({conversations:rows.results||[]});
 };
 
