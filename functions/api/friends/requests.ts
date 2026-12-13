@@ -33,9 +33,9 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  }
  if(exists)await env.DB.prepare("DELETE FROM friendships WHERE id=?").bind(exists.id).run();
  const id=crypto.randomUUID();
- await env.DB.batch([
-  env.DB.prepare("INSERT INTO friendships(id,requester_id,addressee_id,status) VALUES(?,?,?,'pending')").bind(id,user.id,target),
-  env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'friend_request','friendship',?,?)").bind(crypto.randomUUID(),target,user.id,id,"{}")
- ]);
+ const notificationSetting=await env.DB.prepare("SELECT json_extract(settings_json,'$.friendRequests') AS enabled FROM user_settings WHERE user_id=? AND section='notifications'").bind(target).first<{enabled:number|null}>();
+ const statements=[env.DB.prepare("INSERT INTO friendships(id,requester_id,addressee_id,status) VALUES(?,?,?,'pending')").bind(id,user.id,target)];
+ if(notificationSetting?.enabled!==0)statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'friend_request','friendship',?,?)").bind(crypto.randomUUID(),target,user.id,id,"{}"));
+ await env.DB.batch(statements);
  return json({ok:true,requestId:id},201);
 };
