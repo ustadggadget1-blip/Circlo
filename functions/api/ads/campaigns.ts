@@ -35,7 +35,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const policy=await env.DB.prepare("SELECT max_campaign_budget_minor,max_audience,frequency_cap FROM reach_policies WHERE account_type=?").bind(accountType).first<any>();
  if(policy?.max_campaign_budget_minor!==null&&policy?.max_campaign_budget_minor!==undefined&&budget>policy.max_campaign_budget_minor)return json({error:"This campaign exceeds the maximum budget for your account type."},400);
  const id=crypto.randomUUID(),adId=crypto.randomUUID();
- const targeting={country:"NG",audience};
+ const targeting={audience};
  await env.DB.batch([
   env.DB.prepare("INSERT INTO ad_campaigns(id,owner_id,name,objective,budget_minor,currency,duration_days,targeting_json,placements_json,daily_frequency_cap,status) VALUES(?,?,?,?,?,'USD',?,?,?,?,'draft')")
    .bind(id,user.id,name,objective,budget,duration,JSON.stringify(targeting),JSON.stringify(placements),Math.max(1,Math.min(100,Number(policy?.frequency_cap)||3))),
