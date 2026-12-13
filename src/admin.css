@@ -185,7 +185,7 @@
 .security-event>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .security-event>div strong{font-size:13px;text-transform:capitalize}.security-event>div span,.security-event p{color:var(--muted);font-size:11px}
 .security-event p{margin:0;overflow-wrap:anywhere}
-@media(min-width:761px){.security-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.security-filter{grid-template-columns:minmax(180px,1fr) 180px 200px auto}.security-filter input{grid-column:auto}}
+@media(min-width:761px){.security-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}.security-filter{grid-template-columns:minmax(180px,1fr) 180px 200px auto}.security-filter input{grid-column:auto}}
 @media(max-width:420px){.security-head{align-items:flex-start}.security-card dl{grid-template-columns:1fr}.security-actions button{flex:1 1 44%}}
 
 
