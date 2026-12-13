@@ -23,11 +23,13 @@ export default function SecurityAdmin(){
  const [mfa,setMfa]=useState({enabled:false,pending:false,encryptionConfigured:false}),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaReason,setMfaReason]=useState(""),[recoveryCodes,setRecoveryCodes]=useState<string[]>([]),[offset,setOffset]=useState(0),[hasMoreIncidents,setHasMoreIncidents]=useState(false),[hasMoreEvents,setHasMoreEvents]=useState(false);
  async function load(){
   setLoading(true);setError("");
-  try{const p=new URLSearchParams({status,source,q:q.trim(),offset:String(offset)});const [data,mfaData]=await Promise.all([api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[];hasMoreIncidents:boolean;hasMoreSecurityEvents:boolean}>("/api/admin/security?"+p.toString()),api<{enabled:boolean;pending:boolean;encryptionConfigured:boolean}>("/api/admin/security/mfa")]);setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setHasMoreIncidents(!!data.hasMoreIncidents);setHasMoreEvents(!!data.hasMoreSecurityEvents);setMfa(mfaData);}
+  try{const p=new URLSearchParams({status,source,q:q.trim(),offset:String(offset)});const data=await api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[];hasMoreIncidents:boolean;hasMoreSecurityEvents:boolean}>("/api/admin/security?"+p.toString());setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setHasMoreIncidents(!!data.hasMoreIncidents);setHasMoreEvents(!!data.hasMoreSecurityEvents);}
   catch(e){setError(e instanceof Error?e.message:"Could not load security records.");}
   finally{setLoading(false);}
  }
+ async function loadMfa(){try{const data=await api<{enabled:boolean;pending:boolean;encryptionConfigured:boolean}>("/api/admin/security/mfa");setMfa(data);}catch(e){setError(e instanceof Error?e.message:"Could not load owner MFA status.");}}
  useEffect(()=>{void load();},[status,source,offset]);
+ useEffect(()=>{void loadMfa();},[]);
  useEffect(()=>{const timer=window.setInterval(()=>{void load();},30000);return()=>window.clearInterval(timer);},[status,source,offset]);
  async function startMfa(){
   setBusy("mfa-setup");setError("");setNotice("");
@@ -38,7 +40,7 @@ export default function SecurityAdmin(){
  async function confirmMfa(){
   if(!/^\\d{6}$/.test(mfaCode)){setError("Enter the six-digit authenticator code.");return;}
   setBusy("mfa-confirm");setError("");setNotice("");
-  try{const result=await api<{recoveryCodes:string[]}>("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"confirm",code:mfaCode})});setMfaSecret("");setMfaCode("");setRecoveryCodes(result.recoveryCodes||[]);setNotice("Authenticator MFA is enabled. Save your one-time recovery codes now.");await load();}
+  try{const result=await api<{recoveryCodes:string[]}>("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"confirm",code:mfaCode})});setMfaSecret("");setMfaCode("");setRecoveryCodes(result.recoveryCodes||[]);setNotice("Authenticator MFA is enabled. Save your one-time recovery codes now.");await load();await loadMfa();}
   catch(e){setError(e instanceof Error?e.message:"Could not verify authenticator code.");}
   finally{setBusy("");}
  }
@@ -46,7 +48,7 @@ export default function SecurityAdmin(){
   if(!/^[a-zA-Z0-9]{6,24}$/.test(mfaCode)||mfaReason.trim().length<8){setError("Enter a current authenticator or unused recovery code and a reason of at least 8 characters.");return;}
   if(!window.confirm("Disable authenticator MFA for the owner account? This reduces admin sign-in protection."))return;
   setBusy("mfa-disable");setError("");setNotice("");
-  try{await api("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"disable",code:mfaCode,reason:mfaReason})});setMfaCode("");setMfaReason("");setNotice("Authenticator MFA disabled.");await load();}
+  try{await api("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"disable",code:mfaCode,reason:mfaReason})});setMfaCode("");setMfaReason("");setNotice("Authenticator MFA disabled.");await load();await loadMfa();}
   catch(e){setError(e instanceof Error?e.message:"Could not disable MFA.");}
   finally{setBusy("");}
  }
