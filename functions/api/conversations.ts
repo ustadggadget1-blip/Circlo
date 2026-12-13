@@ -28,8 +28,11 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(!person)return json({error:"Account not found."},404);
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,target,target,user.id).first();
  if(blocked)return json({error:"This conversation is unavailable."},403);
+ const policyRow=await env.DB.prepare("SELECT json_extract(settings_json,'$.whoCanMessage') AS policy FROM user_settings WHERE user_id=? AND section='messages'").bind(target).first<{policy:string|null}>();
+ const messagePolicy=policyRow?.policy||"friends";
+ if(messagePolicy==="nobody")return json({error:"This person is not accepting new messages."},403);
  const friends=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(user.id,target,target,user.id).first();
- if(!friends)return json({error:"You can start a private conversation after becoming friends."},403);
+ if(messagePolicy==="friends"&&!friends)return json({error:"You can start a private conversation after becoming friends."},403);
  const existing=await env.DB.prepare(`SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=?
  JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=? WHERE c.kind='direct'
  AND (SELECT COUNT(*) FROM conversation_members x WHERE x.conversation_id=c.id)=2 LIMIT 1`).bind(user.id,target).first<{id:string}>();
