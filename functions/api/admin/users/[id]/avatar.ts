@@ -1,4 +1,4 @@
-import { getAuthUser, json, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, type PagesContext } from "../../../_shared/auth";
 
 interface Context extends PagesContext { params: { id: string }; }
 
