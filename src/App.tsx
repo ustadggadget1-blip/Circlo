@@ -123,7 +123,7 @@ function App(){
  const [groupSponsoredAds,setGroupSponsoredAds]=useState<HouseAd[]>([]);
  const [marketplaceSponsoredAds,setMarketplaceSponsoredAds]=useState<HouseAd[]>([]);
  const [draft,setDraft]=useState("");
- const [visibility,setVisibility]=useState("public");
+ const [visibility,setVisibility]=useState("friends");
  const [loading,setLoading]=useState(false);
  const [posting,setPosting]=useState(false);
  const [error,setError]=useState("");
@@ -264,6 +264,7 @@ function App(){
  useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
  useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
  useEffect(()=>{if(user){void loadFeed();void loadFriends();void loadStories();void loadSponsoredAds("home_feed");}else{setSponsoredAds([]);setStories([]);}},[user,loadFeed,loadFriends,loadStories,loadSponsoredAds]);
+ useEffect(()=>{if(user)api<{settings:{privacy:{defaultPostAudience:string}}}>("/api/settings/preferences").then(data=>setVisibility(data.settings.privacy.defaultPostAudience)).catch(()=>{});},[user?.id]);
  useEffect(()=>{if(!user)return;setSavedAccounts(current=>{const next=[{id:user.id,email:user.email||"",username:user.username,display_name:user.display_name,avatar_key:user.avatar_key||null},...current.filter(item=>item.id!==user.id)].slice(0,5);try{localStorage.setItem("circlo_saved_accounts",JSON.stringify(next));}catch{}return next;});},[user?.id,user?.email,user?.username,user?.display_name,user?.avatar_key]);
 
  useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups"){void loadGroups();void loadGroupInvites();void loadSponsoredAds("groups");}if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();void loadSponsoredAds("marketplace");}if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadGroupInvites,loadConversations,loadListings,loadOrders,loadNotifications,loadSponsoredAds]);
