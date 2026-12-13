@@ -1,6 +1,6 @@
 import type { Env } from "./auth";
 
-export type PayoutQuote={sourceAmountMinor:number;destinationAmountMinor:number;destinationCurrency:string;fxRate:number;providerFeeMinor:number};
+export type PayoutQuote={sourceAmountMinor:number;destinationAmountMinor:number;destinationCurrency:string;destinationMinorUnit:number;fxRate:number;providerFeeMinor:number};
 const isCurrency=(value:string)=>/^[A-Z]{3}$/.test(value);
 export const encryptPayoutAccount=async(env:Env,value:string):Promise<string>=>{
  const secret=env.PAYOUT_ENCRYPTION_KEY;
@@ -30,19 +30,19 @@ const flw=async(env:Env,path:string,init:RequestInit={}):Promise<any>=>{
 };
 export const quotePayout=async(env:Env,destinationAmountMinor:number,currency:string):Promise<PayoutQuote>=>{
  if(!Number.isSafeInteger(destinationAmountMinor)||destinationAmountMinor<1||!isCurrency(currency))throw new Error("Invalid payout amount or currency.");
- const amount=destinationAmountMinor/100;
+ const unit=await env.DB.prepare("SELECT minor_unit FROM payout_currency_settings WHERE currency=? AND active=1").bind(currency).first<any>();\n if(!unit)throw new Error("Destination currency is not enabled.");\n const minorUnit=Number(unit.minor_unit??2),scale=10**minorUnit;\n const amount=destinationAmountMinor/scale;
  const feeData=await flw(env,`/v3/transfers/fee?amount=${encodeURIComponent(String(amount))}&currency=${encodeURIComponent(currency)}&type=account`);
  const feeRaw=Array.isArray(feeData)?Number(feeData[0]?.fee||0):Number(feeData?.fee||0);
- const feeMinor=Math.max(0,Math.round(feeRaw*100));
+ const feeMinor=Math.max(0,Math.round(feeRaw*scale));
  const grossDestMinor=destinationAmountMinor+feeMinor;
- const rateData=await flw(env,`/v3/transfers/rates?amount=${encodeURIComponent((grossDestMinor/100).toFixed(2))}&destination_currency=${encodeURIComponent(currency)}&source_currency=USD`);
+ const rateData=await flw(env,`/v3/transfers/rates?amount=${encodeURIComponent((grossDestMinor/scale).toFixed(minorUnit))}&destination_currency=${encodeURIComponent(currency)}&source_currency=USD`);
  const rate=Number(rateData?.rate),sourceAmount=Number(rateData?.source?.amount);
  if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(sourceAmount)||sourceAmount<=0)throw new Error("Flutterwave did not return a valid FX quote.");
- return {sourceAmountMinor:Math.ceil(sourceAmount*100),destinationAmountMinor,destinationCurrency:currency,fxRate:rate,providerFeeMinor:feeMinor};
+ return {sourceAmountMinor:Math.ceil(sourceAmount*100),destinationAmountMinor,destinationCurrency:currency,destinationMinorUnit:minorUnit,fxRate:rate,providerFeeMinor:feeMinor};
 };
 export const createPayoutTransfer=async(env:Env,input:{accountBank:string;accountNumber:string;accountName:string;amountMinor:number;currency:string;reference:string;country:string;callbackUrl?:string}):Promise<{id:string;status:string;reference:string}>=>{
- const data=await flw(env,"/v3/transfers",{method:"POST",body:JSON.stringify({
-  account_bank:input.accountBank,account_number:input.accountNumber,amount:Number((input.amountMinor/100).toFixed(2)),
+ const unit=await env.DB.prepare("SELECT minor_unit FROM payout_currency_settings WHERE currency=? AND active=1").bind(input.currency).first<any>();\n if(!unit)throw new Error("Destination currency is not enabled.");\n const scale=10**Number(unit.minor_unit??2);\n const data=await flw(env,"/v3/transfers",{method:"POST",body:JSON.stringify({
+  account_bank:input.accountBank,account_number:input.accountNumber,amount:Number((input.amountMinor/scale).toFixed(Number(unit.minor_unit??2)),
   currency:input.currency,debit_currency:"USD",beneficiary_name:input.accountName,reference:input.reference,
   narration:"Circlo creator payout",callback_url:input.callbackUrl,meta:[{beneficiary_country:input.country,transfer_purpose:"Creator earnings payout"}]
  })});
