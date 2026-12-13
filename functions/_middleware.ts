@@ -1,4 +1,4 @@
-import { getAuthUser, sha256, type Env } from "./api/_shared/auth";
+import { getAuthUser, rateLimit, sha256, type Env } from "./api/_shared/auth";
 interface PagesContext {
   request: Request;
   env: Env;
@@ -28,18 +28,37 @@ async function recordIncident(context: PagesContext, source: string, severity: s
 
 export const onRequest = async (context: PagesContext): Promise<Response> => {
   let response: Response;
-  try {
-    response = await context.next();
-  } catch {
+  const path = new URL(context.request.url).pathname;
+  const adminApi = path.startsWith("/api/admin/");
+  if (adminApi) {
+    try {
+      if (!(await rateLimit(context.request, context.env, "admin_api_global", 300))) {
+        context.waitUntil(recordIncident(context, "security_alert", "medium", 429, "Admin API rate limit exceeded.", null).catch(() => undefined));
+        response = new Response(JSON.stringify({ error: "Too many admin requests. Try again in 15 minutes." }), {
+          status: 429,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "900" }
+        });
+      } else {
+        response = await context.next();
+      }
+    } catch {
+      response = new Response(JSON.stringify({ error: "Admin security check is temporarily unavailable." }), {
+        status: 503,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60" }
+      });
+    }
+  } else {
+    try {
+      response = await context.next();
+    } catch {
     context.waitUntil(recordIncident(context, "middleware_error", "critical", 500, "Unhandled request pipeline exception.", null).catch(() => undefined));
     response = new Response(JSON.stringify({ error: "An unexpected server error occurred." }), {
       status: 500,
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
     });
+    }
   }
 
-  const path = new URL(context.request.url).pathname;
-  const adminApi = path.startsWith("/api/admin/");
   if (response.status >= 500 || (adminApi && (response.status === 401 || response.status === 403))) {
     const source = response.status >= 500 ? "http_error" : "admin_access_denied";
     const severity = response.status >= 500 ? "high" : response.status === 403 ? "medium" : "high";
