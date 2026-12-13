@@ -20,14 +20,14 @@ export default function SecurityAdmin(){
  const [metrics,setMetrics]=useState<Metrics>({activeIncidents:0,highPriority:0,errorsLast24Hours:0,deniedAdminAccessLast24Hours:0,incidentsLast24Hours:0});
  const [status,setStatus]=useState("all"),[source,setSource]=useState("all"),[q,setQ]=useState(""),[reason,setReason]=useState("");
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[tab,setTab]=useState<"incidents"|"events">("incidents");
- const [mfa,setMfa]=useState({enabled:false,pending:false,encryptionConfigured:false}),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaReason,setMfaReason]=useState(""),[recoveryCodes,setRecoveryCodes]=useState<string[]>([]);
+ const [mfa,setMfa]=useState({enabled:false,pending:false,encryptionConfigured:false}),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaReason,setMfaReason]=useState(""),[recoveryCodes,setRecoveryCodes]=useState<string[]>([]),[offset,setOffset]=useState(0),[hasMoreIncidents,setHasMoreIncidents]=useState(false),[hasMoreEvents,setHasMoreEvents]=useState(false);
  async function load(){
   setLoading(true);setError("");
-  try{const p=new URLSearchParams({status,source,q:q.trim()});const [data,mfaData]=await Promise.all([api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[]}>("/api/admin/security?"+p.toString()),api<{enabled:boolean;pending:boolean;encryptionConfigured:boolean}>("/api/admin/security/mfa")]);setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setMfa(mfaData);}
+  try{const p=new URLSearchParams({status,source,q:q.trim(),offset:String(offset)});const [data,mfaData]=await Promise.all([api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[];hasMoreIncidents:boolean;hasMoreSecurityEvents:boolean}>("/api/admin/security?"+p.toString()),api<{enabled:boolean;pending:boolean;encryptionConfigured:boolean}>("/api/admin/security/mfa")]);setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setHasMoreIncidents(!!data.hasMoreIncidents);setHasMoreEvents(!!data.hasMoreSecurityEvents);setMfa(mfaData);}
   catch(e){setError(e instanceof Error?e.message:"Could not load security records.");}
   finally{setLoading(false);}
  }
- useEffect(()=>{void load();},[status,source]);
+ useEffect(()=>{void load();},[status,source,offset]);
  async function startMfa(){
   setBusy("mfa-setup");setError("");setNotice("");
   try{const result=await api<{secret:string}>("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"setup"})});setMfaSecret(result.secret);setMfaCode("");setNotice("Add this one-time setup key to your authenticator app, then enter its six-digit code.");}
@@ -82,9 +82,9 @@ export default function SecurityAdmin(){
   <div className="security-note"><strong>Protection boundaries</strong><p>Security records are not editable or deletable from this screen. You can change an incident's investigation status and revoke sessions for an affected account. Fixing application code still requires a reviewed software update; this console never executes arbitrary commands or SQL.</p></div>
   <div className="security-filter">
    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search route, message or account ID"/>
-   <select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option></select>
-   <select value={source} onChange={e=>setSource(e.target.value)}><option value="all">All incident types</option><option value="http_error">Server errors</option><option value="admin_access_denied">Admin access denied</option><option value="middleware_error">Request pipeline errors</option><option value="security_alert">Security alerts</option></select>
-   <button onClick={()=>void load()} disabled={loading}>Search</button>
+   <select value={status} onChange={e=>{setOffset(0);setStatus(e.target.value);}}><option value="all">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option></select>
+   <select value={source} onChange={e=>{setOffset(0);setSource(e.target.value);}}><option value="all">All incident types</option><option value="http_error">Server errors</option><option value="admin_access_denied">Admin access denied</option><option value="middleware_error">Request pipeline errors</option><option value="security_alert">Security alerts</option></select>
+   <button onClick={()=>{if(offset!==0)setOffset(0);else void load();}} disabled={loading}>Search</button>
   </div>
   <div className="security-tabs"><button className={tab==="incidents"?"active":""} onClick={()=>setTab("incidents")}>Incidents ({incidents.length})</button><button className={tab==="events"?"active":""} onClick={()=>setTab("events")}>Security events ({events.length})</button></div>
   {tab==="incidents"?(loading?<p>Loading incidents…</p>:incidents.length===0?<div className="admin-dashboard-panel"><h3>No matching incidents</h3><p>Recorded server errors and denied admin requests will appear here.</p></div>:<div className="security-list">{incidents.map(item=><article className="security-card" key={item.id}>
@@ -101,5 +101,6 @@ export default function SecurityAdmin(){
     {item.user_id&&<button className="danger" disabled={busy===item.id+"-sessions"} onClick={()=>void revokeSessions(item)}>Revoke account sessions</button>}
    </div>
   </article>)}</div>):(loading?<p>Loading security events…</p>:events.length===0?<div className="admin-dashboard-panel"><h3>No security events yet</h3><p>Login successes, failed logins and admin response actions will appear here.</p></div>:<div className="security-list">{events.map(item=><article className="security-event" key={item.id}><div><strong>{item.event_type.replaceAll("_"," ")}</strong><span>{item.created_at}</span></div><p>{item.display_name||item.username||item.user_id||"Unknown account"} · IP hash {short(item.ip_hash)} · device hash {short(item.user_agent_hash)}</p><details><summary>Event metadata</summary><pre>{JSON.stringify(safeJson(item.metadata_json),null,2)}</pre></details></article>)}</div>)}
+  <div className="security-pagination"><button disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-200))}>Previous</button><span>Page {Math.floor(offset/200)+1} · {tab==="incidents"?incidents.length:events.length} records</span><button disabled={loading||!(tab==="incidents"?hasMoreIncidents:hasMoreEvents)} onClick={()=>setOffset(offset+200)}>Next</button></div>
  </section>;
 }
