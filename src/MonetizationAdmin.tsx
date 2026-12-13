@@ -9,7 +9,7 @@ type HouseAd={id:string;title:string;body:string;destination_url:string|null;cal
 type Campaign={id:string;owner_id:string;name:string;objective:string;targeting_json?:string;budget_minor:number;reserved_minor:number;platform_fee_minor:number;tax_minor:number;currency:string;duration_days:number;estimated_reach:number;status:string;submitted_at:string;ad_id:string;title:string;body:string;destination_url:string|null;call_to_action:string;username:string;display_name:string};
 export default function MonetizationAdmin({path}:Props){
  const [revenue,setRevenue]=useState<RevenueRow[]>([]),[earnings,setEarnings]=useState<any[]>([]);
- const [pricing,setPricing]=useState<any|null>(null);
+ 
  const [campaigns,setCampaigns]=useState<Campaign[]>([]),[houseAds,setHouseAds]=useState<HouseAd[]>([]);
  const [reason,setReason]=useState(""),[reasons,setReasons]=useState<Record<string,string>>({});
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -22,7 +22,7 @@ export default function MonetizationAdmin({path}:Props){
    if(revenuePage){const v=await api<any>("/api/admin/monetization/revenue");setRevenue(v.settings||[]);setEarnings(v.earnings||[]);}
    else if(reviewPage){const v=await api<any>("/api/admin/ads/campaigns");setCampaigns(v.campaigns||[]);}
    else if(housePage){const v=await api<any>("/api/admin/ads/house");setHouseAds(v.ads||[]);}
-   else if(settingsPage){const v=await api<any>("/api/admin/monetization/ads-settings");const p=v.pricing?.find((x:any)=>x.currency==="USD")||null;setPricing(p);setPricingDraft(p?{currency:p.currency,minBudgetMinor:p.min_budget_minor,minDurationDays:p.min_duration_days,maxDurationDays:p.max_duration_days,cpmMinor:p.cpm_minor,cpcMinor:p.cpc_minor,taxPercentage:p.tax_percentage,platformFeePercentage:p.platform_fee_percentage,active:!!p.active}:{currency:"USD",minBudgetMinor:0,minDurationDays:1,maxDurationDays:30,cpmMinor:0,cpcMinor:0,taxPercentage:0,platformFeePercentage:0,active:false});const saved=v.reachPolicies||[];setReachDraft(["personal","creator","business"].map((type:string)=>saved.find((x:any)=>x.account_type===type)||{account_type:type,organic_daily_cap:null,max_campaign_budget_minor:null,max_audience:null,frequency_cap:3}));}
+   else if(settingsPage){const v=await api<any>("/api/admin/monetization/ads-settings");const p=v.pricing?.find((x:any)=>x.currency==="USD")||null;setPricingDraft(p?{currency:p.currency,minBudgetMinor:p.min_budget_minor,minDurationDays:p.min_duration_days,maxDurationDays:p.max_duration_days,cpmMinor:p.cpm_minor,cpcMinor:p.cpc_minor,taxPercentage:p.tax_percentage,platformFeePercentage:p.platform_fee_percentage,active:!!p.active}:{currency:"USD",minBudgetMinor:0,minDurationDays:1,maxDurationDays:30,cpmMinor:0,cpcMinor:0,taxPercentage:0,platformFeePercentage:0,active:false});const saved=v.reachPolicies||[];setReachDraft(["personal","creator","business"].map((type:string)=>saved.find((x:any)=>x.account_type===type)||{account_type:type,organic_daily_cap:null,max_campaign_budget_minor:null,max_audience:null,frequency_cap:3}));}
   }catch(e){setError(e instanceof Error?e.message:"Could not load monetization controls.");}
   finally{setLoading(false);}
  }
