@@ -69,6 +69,8 @@ export const onRequestDelete=async({request,env}:PagesContext):Promise<Response>
   statements.push(env.DB.prepare("UPDATE ai_messages SET deletedAt=?,purgeAfter=?,text=CASE WHEN ?=1 THEN '' ELSE text END,attachments=CASE WHEN ?=1 THEN '[]' ELSE attachments END WHERE conversationId=? AND userId=? AND deletedAt IS NULL").bind(now,deleteNow?now:purgeAfter,deleteNow?1:0,deleteNow?1:0,body.conversationId,user.id));
  }else{
   statements.push(env.DB.prepare("UPDATE ai_messages SET deletedAt=?,purgeAfter=?,text=CASE WHEN ?=1 THEN '' ELSE text END,attachments=CASE WHEN ?=1 THEN '[]' ELSE attachments END WHERE id=? AND userId=? AND deletedAt IS NULL").bind(now,deleteNow?now:purgeAfter,deleteNow?1:0,deleteNow?1:0,body.messageId,user.id));
+  const legacyId=typeof body.messageId==="string"&&/(?:-u|-a)$/.test(body.messageId)?body.messageId.slice(0,-2):"";
+  if(legacyId)statements.push(env.DB.prepare("DELETE FROM circlo_ai_logs WHERE id=? AND user_id=?").bind(legacyId,user.id));
  }
  await env.DB.batch(statements);
  return json({ok:true,deletedAt:now,permanent:deleteNow});
