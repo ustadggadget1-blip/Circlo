@@ -9,6 +9,7 @@ CREATE TABLE account_appeals(
  reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
  reviewed_at TEXT,
  review_reason TEXT,
+ identity_verified INTEGER NOT NULL DEFAULT 0 CHECK(identity_verified IN(0,1)),
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX account_appeals_status_created_idx ON account_appeals(status,created_at DESC);
