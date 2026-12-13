@@ -4,7 +4,7 @@ import LegalCenter from "./LegalCenter";
 import CircloAI from "./CircloAI";
 
 type Section = "Home" | "Friends" | "Groups" | "Messages" | "Reels" | "Marketplace" | "Notifications" | "Settings" | "Legal";
-type User = { id:string; email?:string; username:string; display_name:string; avatar_key?:string|null; cover_key?:string|null; bio?:string|null; verified?:number|boolean; verification_badge?:string; verification_badge_color?:string };
+type User = { id:string; email?:string; username:string; display_name:string; avatar_key?:string|null; cover_key?:string|null; bio?:string|null; phone?:string|null; birthday?:string|null; verified?:number|boolean; verification_badge?:string; verification_badge_color?:string };
 type HouseAd = {id:string;title:string;body:string;destination_url:string|null;call_to_action:string|null;media_key:string|null};
 type Post = { id:string; author_id:string; body:string; visibility:string; created_at:string; username:string; display_name:string; avatar_key?:string|null; verified?:number|boolean; verification_badge?:string; verification_badge_color?:string; reaction_count:number; comment_count:number; my_reaction:string|null };
 type Story = {id:string;author_id:string;story_type:"text"|"image"|"video";body:string;caption:string;background_color:"navy"|"teal"|"light"|"rose";audience:"friends"|"public";media_key:string|null;mime_type:string|null;created_at:string;expires_at:string;username:string;display_name:string;avatar_key:string|null;view_count:number;viewer_seen:number};
@@ -75,10 +75,10 @@ function App(){
  const storyTouchStart=useRef<number|null>(null);
  const storyGalleryRef=useRef<HTMLInputElement|null>(null);
  const storyCameraRef=useRef<HTMLInputElement|null>(null);
- const [legalPath,setLegalPath]=useState<string>(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences",].includes(window.location.pathname)?window.location.pathname:"");
+ const [legalPath,setLegalPath]=useState<string>(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/account","/settings/privacy","/settings/notifications","/settings/messages","/settings/location","/settings/ad-preferences","/settings/blocked","/settings/ai-history","/settings/data","/settings/legal",].includes(window.location.pathname)?window.location.pathname:"");
  function navigateLegal(path:string){setMobileMenuOpen(false);window.history.pushState({circloLegal:true},"",path);setLegalPath(path);setActive(path.startsWith("/settings")?"Settings":"Legal");window.scrollTo(0,0);}
  function closeLegal(){if(window.history.state?.circloLegal){window.history.back();return;}window.history.pushState({},"","/");setLegalPath("");setActive("Home");}
- useEffect(()=>{const onPop=()=>{const p=window.location.pathname;if(!p.startsWith("/u/"))setProfileUser(null);setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences",].includes(p)?p:"");if(p.startsWith("/u/")){setProfileUser(null);const name=decodeURIComponent(p.slice(3));void openProfile(name);}else if(p==="/messages/circlo-ai"){aiRouteActive.current=true;setActive("Messages");setSelectedAIChat(true);}else if(aiRouteActive.current){aiRouteActive.current=false;setSelectedAIChat(false);setActive("Messages");}};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
+ useEffect(()=>{const onPop=()=>{const p=window.location.pathname;if(!p.startsWith("/u/"))setProfileUser(null);setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/account","/settings/privacy","/settings/notifications","/settings/messages","/settings/location","/settings/ad-preferences","/settings/blocked","/settings/ai-history","/settings/data","/settings/legal",].includes(p)?p:"");if(p.startsWith("/u/")){setProfileUser(null);const name=decodeURIComponent(p.slice(3));void openProfile(name);}else if(p==="/messages/circlo-ai"){aiRouteActive.current=true;setActive("Messages");setSelectedAIChat(true);}else if(aiRouteActive.current){aiRouteActive.current=false;setSelectedAIChat(false);setActive("Messages");}};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
  const [user,setUser]=useState<User|null>(null);
  const [authChecked,setAuthChecked]=useState(false);
  const [loginEmail,setLoginEmail]=useState("");
@@ -189,7 +189,7 @@ function App(){
  }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
-  try{const data=await api<{user?:User;mfaRequired?:boolean}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword,keepSignedIn,...(loginMfaRequired?{totpCode:loginMfaCode}:{})})});if(data.mfaRequired){setLoginMfaRequired(true);setLoginError("Enter the current authenticator code or an unused recovery code.");return;}if(!data.user)throw new Error("Sign-in could not be completed.");setUser(data.user);setLoginPassword("");setLoginMfaCode("");setLoginMfaRequired(false);setAuthView(data.user.verified?"signin":"verify");setNotice(data.user.verified?"You are signed in.":"Please verify your email. You can continue browsing while unverified.");}
+  try{const data=await api<{user?:User;mfaRequired?:boolean}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword,keepSignedIn,...(loginMfaRequired?{totpCode:loginMfaCode}:{})})});if(data.mfaRequired){setLoginMfaRequired(true);setLoginError("Enter the current authenticator code or an unused recovery code.");return;}if(!data.user)throw new Error("Sign-in could not be completed.");setUser(data.user);void loadMe();setLoginPassword("");setLoginMfaCode("");setLoginMfaRequired(false);setAuthView(data.user.verified?"signin":"verify");setNotice(data.user.verified?"You are signed in.":"Please verify your email. You can continue browsing while unverified.");}
   catch(e){setLoginError(e instanceof Error?e.message:"Email or password is incorrect");}
   finally{setLoginBusy(false);}
  }
@@ -201,7 +201,7 @@ function App(){
  }
  async function registerAccount(event:FormEvent){
   event.preventDefault();if(registerBusy)return;setRegisterBusy(true);setLoginError("");
-  try{const data=await api<{user:User;message:string}>("/api/auth/register",{method:"POST",body:JSON.stringify({email:registerEmail.trim(),username:registerUsername.trim().toLowerCase(),displayName:registerName.trim(),password:registerPassword,birthday:registerBirthday,termsAccepted})});setUser(data.user);setRegisterPassword("");setVerifyCode("");setAuthView("verify");setResendCooldown(60);setNotice(data.message);}
+  try{const data=await api<{user:User;message:string}>("/api/auth/register",{method:"POST",body:JSON.stringify({email:registerEmail.trim(),username:registerUsername.trim().toLowerCase(),displayName:registerName.trim(),password:registerPassword,birthday:registerBirthday,termsAccepted})});setUser(data.user);void loadMe();setRegisterPassword("");setVerifyCode("");setAuthView("verify");setResendCooldown(60);setNotice(data.message);}
   catch(e){setLoginError(e instanceof Error?e.message:"Account creation failed. Please check your details and try again.");}
   finally{setRegisterBusy(false);}
  }
