@@ -12,7 +12,7 @@ async function sendMessage(message: string, conversationId: string): Promise<{ a
   if (!response.ok) throw new Error(data.error || "Circlo AI could not answer.");
   return data;
 }
-export default function CircloAI({ embedded = false }: { embedded?: boolean }) {
+export default function CircloAI({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
   const [open, setOpen] = useState(embedded);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -38,6 +38,7 @@ export default function CircloAI({ embedded = false }: { embedded?: boolean }) {
   return <div className={"circlo-ai-root "+(embedded ? "circlo-ai-embedded" : "")}>
     {(embedded || open) && <section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
       <header className="circlo-ai-head">
+        {embedded && <button type="button" className="circlo-ai-back" onClick={onBack} aria-label="Back to messages">← <span>Back to messages</span></button>}
         <span className="circlo-ai-avatar">✦</span>
         <span className="circlo-ai-title"><strong>Circlo AI</strong><small>Ask me about Circlo or anything else</small></span>
         {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
