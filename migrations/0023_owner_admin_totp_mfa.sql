@@ -6,6 +6,7 @@ CREATE TABLE admin_security_settings(
   pending_expires_at TEXT,
   totp_enabled INTEGER NOT NULL DEFAULT 0 CHECK(totp_enabled IN(0,1)),
   last_used_step INTEGER,
+  recovery_codes_json TEXT NOT NULL DEFAULT '[]',
   enabled_at TEXT,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
