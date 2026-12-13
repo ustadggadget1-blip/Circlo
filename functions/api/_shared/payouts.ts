@@ -1,7 +1,7 @@
 import type { Env } from "./auth";
 
 export type PayoutQuote={sourceAmountMinor:number;destinationAmountMinor:number;destinationCurrency:string;fxRate:number;providerFeeMinor:number};
-const currency=/^[A-Z]{3}$/;
+const isCurrency=(value:string)=>/^[A-Z]{3}$/.test(value);
 export const encryptPayoutAccount=async(env:Env,value:string):Promise<string>=>{
  const secret=env.PAYOUT_ENCRYPTION_KEY;
  if(!secret||secret.length<32)throw new Error("PAYOUT_ENCRYPTION_KEY must be configured as a secret of at least 32 characters.");
@@ -29,7 +29,7 @@ const flw=async(env:Env,path:string,init:RequestInit={}):Promise<any>=>{
  return data.data;
 };
 export const quotePayout=async(env:Env,destinationAmountMinor:number,currency:string):Promise<PayoutQuote>=>{
- if(!Number.isSafeInteger(destinationAmountMinor)||destinationAmountMinor<1||!currency(currency))throw new Error("Invalid payout amount or currency.");
+ if(!Number.isSafeInteger(destinationAmountMinor)||destinationAmountMinor<1||!isCurrency(currency))throw new Error("Invalid payout amount or currency.");
  const amount=destinationAmountMinor/100;
  const feeData=await flw(env,`/v3/transfers/fee?amount=${encodeURIComponent(String(amount))}&currency=${encodeURIComponent(currency)}&type=account`);
  const feeRaw=Array.isArray(feeData)?Number(feeData[0]?.fee||0):Number(feeData?.fee||0);
