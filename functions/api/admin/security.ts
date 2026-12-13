@@ -62,7 +62,8 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       incidentsLast24Hours: Number(counts?.total_24h || 0)
     },
     incidents: incidentItems,
-    securityEvents: securityEventItems,\n    suspendedAccounts: suspendedAccountItems,
+    securityEvents: securityEventItems,
+    suspendedAccounts: suspendedAccountItems,
     hasMoreIncidents: (incidents.results || []).length === 200,
     hasMoreSecurityEvents: (events.results || []).length === 200,
     offset,
