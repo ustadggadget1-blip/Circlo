@@ -23,8 +23,6 @@ const groups:{title:string;items:NavItem[]}[] = [
  {title:"System",items:[{label:"Settings",path:"/admin/settings",icon:"⚙",implemented:true},{label:"Staff and roles",path:"/admin/staff",icon:"♧",implemented:true},{label:"Audit log",path:"/admin/audit",icon:"≡",implemented:true}]}
 ];
 const allItems=groups.flatMap(g=>g.items);
-const titles:Record<string,string>={};
-for(const item of allItems)titles[item.path]=item.label;
 async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
  const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
