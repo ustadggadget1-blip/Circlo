@@ -29,7 +29,8 @@ function SettingIcon({name}:{name:string}){
   blocked:<><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></>,
   ai:<><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6.3 6.3 2.8 2.8m5.8 5.8 2.8 2.8m0-11.4-2.8 2.8m-5.8 5.8-2.8 2.8"/></>,
   data:<><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></>,
-  legal:<><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></>
+  legal:<><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></>,
+  back:<><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></>
  };
  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]||paths.account}</svg>;
 }
@@ -90,7 +91,7 @@ export default function SettingsCenter({path,user,navigate,close,onUserUpdate}:S
  function selectSetting(label:string,key:string,group:keyof Prefs,options:Array<[string,string]>){return <label className="settings-field" key={key}><span>{label}</span><select value={String(prefs[group][key])} onChange={e=>void updatePreference(group,key,e.target.value)}>{options.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select></label>}
  const settingRow=(row:string[])=>{const [key,label,description]=row;return <button className="settings-row" key={key} onClick={()=>navigate("/settings/"+key)}><span className="settings-row-icon"><SettingIcon name={key==="ad-preferences"?"ads":key==="ai-history"?"ai":key==="data"?"data":key==="legal"?"legal":key==="blocked"?"blocked":key}/></span><span className="settings-row-copy"><strong>{label}</strong><small>{description}</small></span><b>›</b></button>;};
  return <div className="legal-shell settings-shell">
-  <header className="legal-header settings-header"><button className="legal-back" onClick={back} aria-label="Go back">←</button><div><strong>Settings and privacy</strong></div></header>
+  <header className="legal-header settings-header"><button className="legal-back" onClick={back} aria-label="Go back"><SettingIcon name="back"/></button><div><strong>Settings and privacy</strong></div></header>
   <main className="legal-main settings-main">
    {!user?<section className="legal-card"><p>Sign in to manage your settings.</p><a href="/" className="legal-action">Go to sign in</a></section>:section==="home"?<div className="settings-row-list">{rows.map(settingRow)}</div>
    :<><h1 className="settings-section-title">{titles[section]||"Settings"}</h1>
