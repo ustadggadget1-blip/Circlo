@@ -20,7 +20,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   env.DB.prepare("SELECT id,currency,balance_minor,frozen FROM wallets WHERE user_id=?").bind(user.id).first<any>(),
   env.DB.prepare("SELECT id,source_amount_minor,transfer_source_minor,service_fee_minor,destination_amount_minor,destination_currency,country_code,payout_method,bank_name,account_name,status,provider_reference,failure_reason,created_at,updated_at FROM payout_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all(),
   env.DB.prepare("SELECT currency,currency_name,countries_json,minor_unit FROM payout_currency_settings WHERE active=1 ORDER BY currency_name").all(),
-  env.DB.prepare("SELECT price_key,amount_minor,currency,billing_period FROM finance_pricing WHERE price_key IN('payout_min','payout_fee_percent','wallet_topup_min','wallet_topup_max','paid_verification')").all(),
+  env.DB.prepare("SELECT price_key,amount_minor,currency,billing_period,active FROM finance_pricing WHERE price_key IN('payout_min','payout_fee_percent','wallet_topup_min','wallet_topup_max','paid_verification')").all(),
   env.DB.prepare("SELECT id,transaction_type,direction,amount_minor,balance_after_minor,currency,reference_type,created_at FROM wallet_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all()
  ]);
  return json({wallet,payouts:payouts.results||[],currencies:currencies.results||[],pricing:pricing.results||[],ledger:ledger.results||[]});
