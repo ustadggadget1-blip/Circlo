@@ -20,7 +20,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     // race past the account-type limit. A missing policy or NULL cap means unlimited.
     const inserted = await env.DB.prepare(`
       INSERT INTO posts(id,author_id,body,visibility,status)
-      SELECT ?,?,?,?,'published'
+      SELECT ?,?,?,?,?
       FROM profiles pr
       WHERE pr.user_id=?
         AND NOT EXISTS(
