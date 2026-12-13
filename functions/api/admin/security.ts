@@ -39,7 +39,8 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       .bind(status,status,source,source,search,search,search,search,offset).all<any>(),
     env.DB.prepare(`SELECT e.id,e.user_id,e.event_type,e.ip_hash,e.user_agent_hash,e.metadata_json,e.created_at,p.username,p.display_name
       FROM security_events e LEFT JOIN profiles p ON p.user_id=e.user_id
-      ORDER BY e.created_at DESC LIMIT 200 OFFSET ?`).bind(offset).all<any>(),
+      WHERE (?='' OR lower(e.event_type) LIKE '%'||lower(?)||'%' OR lower(coalesce(e.user_id,'')) LIKE '%'||lower(?)||'%' OR lower(coalesce(p.username,'')) LIKE '%'||lower(?)||'%')
+      ORDER BY e.created_at DESC LIMIT 200 OFFSET ?`).bind(search,search,search,search,offset).all<any>(),
     env.DB.prepare(`SELECT event_type,count(*) AS total FROM security_events WHERE created_at>=datetime('now','-24 hours') GROUP BY event_type ORDER BY total DESC LIMIT 20`).all<any>()
   ]);
   return json({
