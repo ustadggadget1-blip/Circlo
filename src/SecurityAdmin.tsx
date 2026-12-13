@@ -63,7 +63,7 @@ export default function SecurityAdmin(){
   finally{setBusy("");}
  }
  async function revokeIpBlock(item:IpBlock){
-  if(reason.trim().length<8){setError("Enter an audit reason of at least 8 characters.");return;}
+  if(ipReason.trim().length<8){setError("Enter an audit reason of at least 8 characters.");return;}
   if(!window.confirm("Remove this temporary IP block now?"))return;
   setBusy(item.id);setError("");setNotice("");
   try{await api("/api/admin/security",{method:"PATCH",body:JSON.stringify({action:"unblock_ip",id:item.id,reason:ipReason})});setIpReason("");setNotice("IP block revoked.");await load();}
