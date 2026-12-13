@@ -1,30 +1,6 @@
 -- Global wallet payouts, platform withdrawals and editable monetization prices.
 -- Circlo keeps the internal ledger in USD; Flutterwave converts USD source funds to
 -- supported destination currencies using a fresh transfer-rate quote per payout.
-DROP TRIGGER IF EXISTS wallets_usd_insert;
-DROP TRIGGER IF EXISTS wallets_usd_update;
-DROP TRIGGER IF EXISTS wallet_ledger_usd_insert;
-DROP TRIGGER IF EXISTS wallet_ledger_usd_update;
-DROP TRIGGER IF EXISTS marketplace_listings_usd_insert;
-DROP TRIGGER IF EXISTS marketplace_listings_usd_update;
-DROP TRIGGER IF EXISTS marketplace_orders_usd_insert;
-DROP TRIGGER IF EXISTS marketplace_orders_usd_update;
-DROP TRIGGER IF EXISTS ad_campaigns_usd_insert;
-DROP TRIGGER IF EXISTS ad_campaigns_usd_update;
-DROP TRIGGER IF EXISTS ad_reservations_usd_insert;
-DROP TRIGGER IF EXISTS ad_reservations_usd_update;
-DROP TRIGGER IF EXISTS ad_pricing_usd_insert;
-DROP TRIGGER IF EXISTS ad_pricing_usd_update;
-DROP TRIGGER IF EXISTS platform_revenue_usd_insert;
-DROP TRIGGER IF EXISTS platform_revenue_usd_update;
-DROP TRIGGER IF EXISTS ad_adjustments_usd_insert;
-DROP TRIGGER IF EXISTS ad_adjustments_usd_update;
-DROP TRIGGER IF EXISTS coin_packages_usd_insert;
-DROP TRIGGER IF EXISTS coin_packages_usd_update;
-DROP TRIGGER IF EXISTS creator_subscriptions_usd_insert;
-DROP TRIGGER IF EXISTS creator_subscriptions_usd_update;
-DROP TRIGGER IF EXISTS payments_usd_insert;
-DROP TRIGGER IF EXISTS payments_usd_update;
 
 ALTER TABLE payments ADD COLUMN provider_transaction_id TEXT;
 ALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
