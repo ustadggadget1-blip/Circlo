@@ -1,4 +1,5 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
+import { moderateUserText, saveModerationEvent } from "../../_shared/moderation";
 interface Context extends PagesContext { params:{id:string}; }
 async function canViewGroupPost(env:PagesContext["env"],groupId:string,viewerId:string):Promise<boolean>{
  const group=await env.DB.prepare("SELECT privacy,owner_id,EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=groups.owner_id) OR (b.blocker_id=groups.owner_id AND b.blocked_id=?)) AS owner_blocked FROM groups WHERE id=? AND status='active'").bind(viewerId,viewerId,groupId).first<{privacy:string;owner_id:string;owner_blocked:number}>();
