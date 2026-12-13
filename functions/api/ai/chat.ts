@@ -24,6 +24,7 @@ function redact(text:string):{text:string;redacted:boolean}{
  return {text:value,redacted};
 }
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
+ try{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to use Circlo AI."},401);
  let body:any;try{body=await request.json()}catch{return json({error:"Enter a message for Circlo AI."},400);}
@@ -180,5 +181,9 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   if(saveHistory)await env.DB.prepare("UPDATE ai_messages SET status='failed' WHERE id=? AND userId=?").bind(messageId,user.id).run().catch(()=>undefined);
   else if(attachments.length)await env.MEDIA.delete(attachments[0].key).catch(()=>undefined);
   return json({error:"Couldn't reply. Tap to retry. "+(e instanceof Error?e.message:"Circlo AI is temporarily busy."),conversationId,saveHistory,userMessage:{id:messageId,role:"user",text:question,status:"failed",clientId}},503);
+ }
+ }catch(error){
+  console.error("Circlo AI request failed unexpectedly:",error);
+  return json({error:"Circlo AI hit a temporary server problem. Your message may not have been processed. Please retry in a moment."},500);
  }
 };
