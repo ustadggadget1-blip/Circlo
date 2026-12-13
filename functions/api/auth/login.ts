@@ -31,7 +31,10 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   if (isAdminAccount) {
     const mfa = await env.DB.prepare("SELECT totp_enabled,totp_secret_encrypted,last_used_step,recovery_codes_json FROM admin_security_settings WHERE user_id=?").bind(user.id).first<any>();
     if (mfa?.totp_enabled) {
-      if (!body.totpCode) return json({ ok: true, mfaRequired: true });
+      if (!body.totpCode) {
+        await recordSecurityEvent(request, env, user.id, "admin_mfa_challenge_issued");
+        return json({ ok: true, mfaRequired: true });
+      }
       if (!env.ADMIN_MFA_ENCRYPTION_KEY || !mfa.totp_secret_encrypted) return json({ error: "Admin MFA is temporarily unavailable. Contact the platform owner." }, 503);
       let matchedStep: number | null = null;
       try {
