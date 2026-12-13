@@ -43,7 +43,8 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(profile.user_id!==viewer.id){
    const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,profile.user_id,profile.user_id,viewer.id).first();
    if(blocked)return json({error:"Image not found."},404);
-   if(profile.privacy!=="public"){
+   if(profile.privacy==="private")return json({error:"Image not found."},404);
+   if(profile.privacy==="friends"){
     const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(profile.user_id,viewer.id,viewer.id,profile.user_id).first();
     if(!friend)return json({error:"Image not found."},404);
    }
