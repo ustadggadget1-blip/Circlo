@@ -107,3 +107,11 @@
 .admin-unit-input.money>span:first-child{border-right:1px solid var(--line)}
 .admin-unit-input.days>span{min-width:48px;border-left:1px solid var(--line)}
 .admin-unit-input.percent>span{min-width:38px;border-left:1px solid var(--line)}
+
+.reach-type-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--page)}
+.reach-type-tabs button{min-height:42px;padding:0 6px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:12px;font-weight:750}
+.reach-type-tabs button.active{background:var(--navy);color:#fff;box-shadow:0 2px 6px #102b4322}
+.reach-policy-panel{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--page)}
+.reach-policy-panel .legal-admin-label{margin:12px 0}
+.ads-pricing-example{margin:14px 0 0;padding:12px;border-radius:10px;background:var(--page);color:var(--muted);font-size:12px;line-height:1.5}
+.ads-pricing-example strong{color:var(--navy)}
