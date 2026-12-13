@@ -58,3 +58,10 @@ export const getPayoutTransfer=async(env:Env,id:string):Promise<{id:string;statu
  const data=await flw(env,`/v3/transfers/${encodeURIComponent(id)}`);
  return {id:String(data?.id||id),status:String(data?.status||"").toUpperCase()};
 };
+
+export const findPayoutTransferByReference=async(env:Env,reference:string):Promise<{id:string;status:string}|null>=>{
+ const data=await flw(env,`/v3/transfers?reference=${encodeURIComponent(reference)}&page=1&page_size=5`);
+ const rows=Array.isArray(data)?data:Array.isArray(data?.data)?data.data:[];
+ const match=rows.find((x:any)=>String(x.reference||"")===reference);
+ return match?{id:String(match.id||""),status:String(match.status||"").toUpperCase()}:null;
+};
