@@ -86,8 +86,12 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   const available=await platformAvailable(env);if(quote.sourceAmountMinor>available)return json({error:"The requested withdrawal exceeds available platform earnings.",availableMinor:available},409);
   const ciphertext=await encryptPayoutAccount(env,accountNumber);
   const id=crypto.randomUUID(),reference="CIRW-"+crypto.randomUUID().replace(/-/g,"").slice(0,24).toUpperCase();
-  await env.DB.prepare("INSERT INTO admin_withdrawals(id,admin_id,source_amount_minor,destination_amount_minor,destination_currency,country_code,bank_code,bank_name,account_name,account_ciphertext,fx_rate,provider_fee_minor,status,provider_reference) VALUES(?,?,? ,?,?, ?,?,?,?,?,?,?,'pending',?)")
-   .bind(id,admin.id,quote.sourceAmountMinor,amount,currency,country,bankCode,bankName,accountName,ciphertext,quote.fxRate,quote.providerFeeMinor,reference).run();
+  await env.DB.prepare(`INSERT INTO admin_withdrawals(id,admin_id,source_amount_minor,destination_amount_minor,destination_currency,country_code,bank_code,bank_name,account_name,account_ciphertext,fx_rate,provider_fee_minor,status,provider_reference)
+   SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'pending',? WHERE ? <=
+    COALESCE((SELECT SUM(platform_cut_minor) FROM platform_revenue_entries WHERE currency='USD'),0)-
+    COALESCE((SELECT SUM(source_amount_minor) FROM admin_withdrawals WHERE status IN('pending','processing','paid')),0)`)
+   .bind(id,admin.id,quote.sourceAmountMinor,amount,currency,country,bankCode,bankName,accountName,ciphertext,quote.fxRate,quote.providerFeeMinor,reference,quote.sourceAmountMinor).run();
+  const saved=await env.DB.prepare("SELECT id FROM admin_withdrawals WHERE id=?").bind(id).first();if(!saved)return json({error:"Available platform earnings changed. Refresh the balance and try again."},409);
   await env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,after_json,reason) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,"platform_withdrawal_created","admin_withdrawal",id,JSON.stringify({sourceMinor:quote.sourceAmountMinor,destinationMinor:amount,currency,country,reference}),reason).run();
   return json({ok:true,id,reference,quote,availableMinor:available},201);
  }
