@@ -1,4 +1,5 @@
-import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, recordSecurityEvent, sameOrigin, verifyPassword, decryptAdminTotpSecret, sha256, verifyAdminTotp, type PagesContext } from "../_shared/auth";
+import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, sameOrigin, verifyPassword, decryptAdminTotpSecret, sha256, verifyAdminTotp, type PagesContext } from "../_shared/auth";
+import { recordSecurityEventWithIp } from "../_shared/security-ip";
 
 interface LoginRow { id: string; email: string; password_hash: string; status: string; username: string; display_name: string; account_type: string; verified: number; }
 
@@ -14,7 +15,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const lockKey = await loginLockKey(email, ip);
   if (!(await checkLoginLock(env, lockKey))) {
-    await recordSecurityEvent(request, env, null, "login_rate_limited");
+    await recordSecurityEventWithIp(request, env, null, "login_rate_limited");
     return json({ error: "Too many attempts. Try again in 10 minutes." }, 429);
   }
 
