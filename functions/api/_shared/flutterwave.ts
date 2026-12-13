@@ -35,13 +35,13 @@ const verifyFlutterwaveTransaction = async (env: Env, transactionId: string): Pr
 export const creditVerifiedWalletTopup = async (env: Env, transactionId: string, expectedTxRef?: string): Promise<{ ok: boolean; alreadyProcessed?: boolean; error?: string }> => {
   const tx = await verifyFlutterwaveTransaction(env, transactionId);
   if (!tx || tx.id !== transactionId || (expectedTxRef && tx.tx_ref !== expectedTxRef) || tx.status !== "successful" || !tx.currency || !Number.isFinite(tx.amount) || tx.amount <= 0) {
-    return { ok: false, error: "Flutterwave could not verify a successful USD payment." };
+    return { ok: false, error: "Flutterwave could not verify a successful payment." };
   }
-  const payment = await env.DB.prepare(`SELECT id,user_id,provider_reference,amount_minor,currency,status,provider_amount_minor,provider_currency,fx_rate
+  const payment = await env.DB.prepare(`SELECT id,user_id,provider_reference,amount_minor,currency,status,provider_amount_minor,provider_currency,provider_minor_unit,fx_rate
     FROM payments WHERE provider='flutterwave' AND purpose='wallet_topup' AND provider_reference=?`)
     .bind(tx.tx_ref).first<any>();
   if (!payment) return { ok: false, error: "Payment reference was not found." };
-  if (payment.currency !== "USD" || tx.currency !== String(payment.provider_currency || "USD").toUpperCase() || Math.round(tx.amount * 100) !== Number(payment.provider_amount_minor ?? payment.amount_minor)) {
+  if (payment.currency !== "USD" || tx.currency !== String(payment.provider_currency || "USD").toUpperCase() || Math.round(tx.amount * (10 ** Number(payment.provider_minor_unit ?? 2))) !== Number(payment.provider_amount_minor ?? payment.amount_minor)) {
     return { ok: false, error: "Verified payment amount or currency does not match the pending wallet top-up." };
   }
   const ledgerKey = `flutterwave-wallet-topup:${payment.id}`;
