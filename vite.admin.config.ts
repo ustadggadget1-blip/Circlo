@@ -1,8 +1,20 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "admin-root-index",
+      writeBundle() {
+        // Pages serves the project root from /index.html. Keep admin.html
+        // as the source entry while publishing an index.html only in admin-dist.
+        copyFileSync("admin-dist/admin.html", "admin-dist/index.html");
+      }
+    }
+  ],
   build: {
     sourcemap: false,
     outDir: "admin-dist",
