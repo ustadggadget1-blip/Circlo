@@ -20,13 +20,38 @@ export default function SecurityAdmin(){
  const [metrics,setMetrics]=useState<Metrics>({activeIncidents:0,highPriority:0,errorsLast24Hours:0,deniedAdminAccessLast24Hours:0,incidentsLast24Hours:0});
  const [status,setStatus]=useState("all"),[source,setSource]=useState("all"),[q,setQ]=useState(""),[reason,setReason]=useState("");
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[tab,setTab]=useState<"incidents"|"events">("incidents");
+ const [mfa,setMfa]=useState({enabled:false,pending:false,encryptionConfigured:false}),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaReason,setMfaReason]=useState(""),[recoveryCodes,setRecoveryCodes]=useState<string[]>([]),[offset,setOffset]=useState(0),[hasMoreIncidents,setHasMoreIncidents]=useState(false),[hasMoreEvents,setHasMoreEvents]=useState(false);
  async function load(){
   setLoading(true);setError("");
-  try{const p=new URLSearchParams({status,source,q:q.trim()});const data=await api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[]}>("/api/admin/security?"+p.toString());setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);}
+  try{const p=new URLSearchParams({status,source,q:q.trim(),offset:String(offset)});const data=await api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[];hasMoreIncidents:boolean;hasMoreSecurityEvents:boolean}>("/api/admin/security?"+p.toString());setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setHasMoreIncidents(!!data.hasMoreIncidents);setHasMoreEvents(!!data.hasMoreSecurityEvents);}
   catch(e){setError(e instanceof Error?e.message:"Could not load security records.");}
   finally{setLoading(false);}
  }
- useEffect(()=>{void load();},[status,source]);
+ async function loadMfa(){try{const data=await api<{enabled:boolean;pending:boolean;encryptionConfigured:boolean}>("/api/admin/security/mfa");setMfa(data);}catch(e){setError(e instanceof Error?e.message:"Could not load owner MFA status.");}}
+ useEffect(()=>{void load();},[status,source,offset]);
+ useEffect(()=>{void loadMfa();},[]);
+ useEffect(()=>{const timer=window.setInterval(()=>{void load();},30000);return()=>window.clearInterval(timer);},[status,source,offset]);
+ async function startMfa(){
+  setBusy("mfa-setup");setError("");setNotice("");
+  try{const result=await api<{secret:string}>("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"setup"})});setMfaSecret(result.secret);setMfaCode("");setNotice("Add this one-time setup key to your authenticator app, then enter its six-digit code.");}
+  catch(e){setError(e instanceof Error?e.message:"Could not start MFA setup.");}
+  finally{setBusy("");}
+ }
+ async function confirmMfa(){
+  if(!/^\\d{6}$/.test(mfaCode)){setError("Enter the six-digit authenticator code.");return;}
+  setBusy("mfa-confirm");setError("");setNotice("");
+  try{const result=await api<{recoveryCodes:string[]}>("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"confirm",code:mfaCode})});setMfaSecret("");setMfaCode("");setRecoveryCodes(result.recoveryCodes||[]);setNotice("Authenticator MFA is enabled. Save your one-time recovery codes now.");await load();await loadMfa();}
+  catch(e){setError(e instanceof Error?e.message:"Could not verify authenticator code.");}
+  finally{setBusy("");}
+ }
+ async function disableMfa(){
+  if(!/^[a-zA-Z0-9]{6,24}$/.test(mfaCode)||mfaReason.trim().length<8){setError("Enter a current authenticator or unused recovery code and a reason of at least 8 characters.");return;}
+  if(!window.confirm("Disable authenticator MFA for the owner account? This reduces admin sign-in protection."))return;
+  setBusy("mfa-disable");setError("");setNotice("");
+  try{await api("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"disable",code:mfaCode,reason:mfaReason})});setMfaCode("");setMfaReason("");setNotice("Authenticator MFA disabled.");await load();await loadMfa();}
+  catch(e){setError(e instanceof Error?e.message:"Could not disable MFA.");}
+  finally{setBusy("");}
+ }
  async function updateIncident(item:Incident,next:string){
   if(reason.trim().length<8){setError("Enter an investigation reason of at least 8 characters first.");return;}
   setBusy(item.id);setError("");setNotice("");
@@ -44,20 +69,26 @@ export default function SecurityAdmin(){
   finally{setBusy("");}
  }
  return <section className="security-admin">
-  <div className="security-head"><div><p className="admin-eyebrow">OWNER ONLY · SECURITY OPERATIONS</p><h2>Security centre</h2><p>Review denied admin access, server errors, login security events and incident history. Sensitive network identifiers are stored as hashes, not raw IP addresses.</p></div><button className="admin-refresh" disabled={loading} onClick={()=>void load()}>↻ Refresh</button></div>
+  <div className="security-head"><div><p className="admin-eyebrow">OWNER ONLY · SECURITY OPERATIONS</p><h2>Security centre</h2><p>Review denied admin access, server errors, login security events and incident history. Records refresh automatically every 30 seconds. Sensitive network identifiers are stored as hashes, not raw IP addresses.</p></div><button className="admin-refresh" disabled={loading} onClick={()=>void load()}>↻ Refresh</button></div>
   {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}
+  {recoveryCodes.length>0&&<section className="security-recovery"><strong>Save your one-time recovery codes</strong><p>Each code can be used once if you lose your authenticator. They are shown only now. Store them offline in a secure place. Anyone with these codes can sign in as the owner if they also know your password.</p><pre>{recoveryCodes.join("\\n")}</pre><div><button onClick={()=>void navigator.clipboard?.writeText(recoveryCodes.join("\\n"))}>Copy recovery codes</button><button className="secondary" onClick={()=>setRecoveryCodes([])}>I have saved them</button></div></section>}
+  <section className="security-mfa">
+   <div className="security-mfa-head"><div><h3>Owner multi-factor authentication</h3><p>Require a six-digit authenticator code in addition to your password at every new admin sign-in.</p></div><span className={mfa.enabled?"security-mfa-enabled":"security-mfa-disabled"}>{mfa.enabled?"Enabled":"Not enabled"}</span></div>
+   {!mfa.encryptionConfigured?<p className="security-mfa-warning">Add <strong>ADMIN_MFA_ENCRYPTION_KEY</strong> (a random secret of at least 32 characters) to production secrets for both the Circlo and Circlo Admin Pages projects before enrolling.</p>:mfa.enabled?<><p className="security-mfa-help">Your authenticator is active. Keep your authenticator app and recovery access secure. If you lose access, use your hosting/account recovery process; do not share your codes.</p><label className="security-reason">Current authenticator or recovery code<input autoComplete="one-time-code" maxLength={24} value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/[^a-zA-Z0-9]/g,"").slice(0,24).toUpperCase())} placeholder="Authenticator or recovery code"/></label><label className="security-reason">Reason for disabling MFA<textarea rows={2} value={mfaReason} onChange={e=>setMfaReason(e.target.value)} placeholder="Explain why you need to disable MFA."/></label><button className="security-mfa-danger" disabled={busy==="mfa-disable"} onClick={()=>void disableMfa()}>Disable MFA</button></>:mfaSecret?<><p className="security-mfa-warning">This setup key is shown once. Add it to Google Authenticator, Microsoft Authenticator, 1Password or another TOTP app. Do not share it or save it in a public place.</p><code className="security-mfa-secret">{mfaSecret}</code><button className="security-mfa-copy" onClick={()=>void navigator.clipboard?.writeText(mfaSecret)}>Copy setup key</button><label className="security-reason">Six-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="6-digit code"/></label><button className="security-mfa-enable" disabled={busy==="mfa-confirm"||mfaCode.length!==6} onClick={()=>void confirmMfa()}>Verify and enable MFA</button></>:<><p className="security-mfa-warning">MFA is not enabled yet. Set it up now to protect your owner account with a second factor.</p><button className="security-mfa-enable" disabled={busy==="mfa-setup"} onClick={()=>void startMfa()}>Set up authenticator MFA</button></>}
+  </section>
   <div className="security-metrics">
    <article><span>Open / investigating</span><strong>{metrics.activeIncidents}</strong></article>
    <article><span>High / critical active</span><strong>{metrics.highPriority}</strong></article>
    <article><span>Server errors · 24h</span><strong>{metrics.errorsLast24Hours}</strong></article>
    <article><span>Denied admin access · 24h</span><strong>{metrics.deniedAdminAccessLast24Hours}</strong></article>
+   <article><span>Total incidents · 24h</span><strong>{metrics.incidentsLast24Hours}</strong></article>
   </div>
-  <div className="security-note"><strong>Protection boundaries</strong><p>Security records are not editable or deletable from this screen. You can change an incident's investigation status and revoke sessions for an affected account. Fixing application code still requires a reviewed software update; this console never executes arbitrary commands or SQL.</p></div>
+  <div className="security-note"><strong>Protection boundaries</strong><p>Security events and administrator audit entries are append-only. Incident evidence cannot be rewritten or deleted; only investigation status can change, and account deletion may anonymize account references. You can revoke sessions for an affected account. Fixing application code still requires a reviewed software update; this console never executes arbitrary commands or SQL.</p></div>
   <div className="security-filter">
    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search route, message or account ID"/>
-   <select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option></select>
-   <select value={source} onChange={e=>setSource(e.target.value)}><option value="all">All incident types</option><option value="http_error">Server errors</option><option value="admin_access_denied">Admin access denied</option><option value="middleware_error">Request pipeline errors</option><option value="security_alert">Security alerts</option></select>
-   <button onClick={()=>void load()} disabled={loading}>Search</button>
+   <select value={status} onChange={e=>{setOffset(0);setStatus(e.target.value);}}><option value="all">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="resolved">Resolved</option><option value="false_positive">False positive</option></select>
+   <select value={source} onChange={e=>{setOffset(0);setSource(e.target.value);}}><option value="all">All incident types</option><option value="http_error">Server errors</option><option value="admin_access_denied">Admin access denied</option><option value="middleware_error">Request pipeline errors</option><option value="security_alert">Security alerts</option></select>
+   <button onClick={()=>{if(offset!==0)setOffset(0);else void load();}} disabled={loading}>Search</button>
   </div>
   <div className="security-tabs"><button className={tab==="incidents"?"active":""} onClick={()=>setTab("incidents")}>Incidents ({incidents.length})</button><button className={tab==="events"?"active":""} onClick={()=>setTab("events")}>Security events ({events.length})</button></div>
   {tab==="incidents"?(loading?<p>Loading incidents…</p>:incidents.length===0?<div className="admin-dashboard-panel"><h3>No matching incidents</h3><p>Recorded server errors and denied admin requests will appear here.</p></div>:<div className="security-list">{incidents.map(item=><article className="security-card" key={item.id}>
@@ -74,5 +105,6 @@ export default function SecurityAdmin(){
     {item.user_id&&<button className="danger" disabled={busy===item.id+"-sessions"} onClick={()=>void revokeSessions(item)}>Revoke account sessions</button>}
    </div>
   </article>)}</div>):(loading?<p>Loading security events…</p>:events.length===0?<div className="admin-dashboard-panel"><h3>No security events yet</h3><p>Login successes, failed logins and admin response actions will appear here.</p></div>:<div className="security-list">{events.map(item=><article className="security-event" key={item.id}><div><strong>{item.event_type.replaceAll("_"," ")}</strong><span>{item.created_at}</span></div><p>{item.display_name||item.username||item.user_id||"Unknown account"} · IP hash {short(item.ip_hash)} · device hash {short(item.user_agent_hash)}</p><details><summary>Event metadata</summary><pre>{JSON.stringify(safeJson(item.metadata_json),null,2)}</pre></details></article>)}</div>)}
+  <div className="security-pagination"><button disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-200))}>Previous</button><span>Page {Math.floor(offset/200)+1} · {tab==="incidents"?incidents.length:events.length} records</span><button disabled={loading||!(tab==="incidents"?hasMoreIncidents:hasMoreEvents)} onClick={()=>setOffset(offset+200)}>Next</button></div>
  </section>;
 }

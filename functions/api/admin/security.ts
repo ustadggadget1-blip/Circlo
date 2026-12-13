@@ -19,6 +19,8 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
   const status = (url.searchParams.get("status") || "all").toLowerCase();
   const source = (url.searchParams.get("source") || "all").toLowerCase();
   const search = (url.searchParams.get("q") || "").trim().slice(0, 100);
+  const offsetValue = Number(url.searchParams.get("offset") || 0);
+  const offset = Number.isSafeInteger(offsetValue) ? Math.max(0, Math.min(100000, offsetValue)) : 0;
   if (!["all", "open", "investigating", "resolved", "false_positive"].includes(status)) return json({ error: "Invalid incident status filter." }, 400);
   if (!["all", "http_error", "admin_access_denied", "middleware_error", "security_alert"].includes(source)) return json({ error: "Invalid incident source filter." }, 400);
 
@@ -33,11 +35,12 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
     env.DB.prepare(`SELECT i.id,i.source,i.severity,i.status,i.user_id,i.route,i.method,i.response_status,i.message,i.ip_hash,i.user_agent_hash,i.metadata_json,i.created_at,i.updated_at,i.resolved_at,i.resolved_by,p.username,p.display_name
       FROM system_incidents i LEFT JOIN profiles p ON p.user_id=i.user_id
       WHERE (?='all' OR i.status=?) AND (?='all' OR i.source=?) AND (?='' OR lower(i.route) LIKE '%'||lower(?)||'%' OR lower(i.message) LIKE '%'||lower(?)||'%' OR lower(i.user_id) LIKE '%'||lower(?)||'%')
-      ORDER BY CASE i.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,i.created_at DESC LIMIT 200`)
-      .bind(status,status,source,source,search,search,search,search).all<any>(),
+      ORDER BY CASE i.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,i.created_at DESC LIMIT 200 OFFSET ?`)
+      .bind(status,status,source,source,search,search,search,search,offset).all<any>(),
     env.DB.prepare(`SELECT e.id,e.user_id,e.event_type,e.ip_hash,e.user_agent_hash,e.metadata_json,e.created_at,p.username,p.display_name
       FROM security_events e LEFT JOIN profiles p ON p.user_id=e.user_id
-      ORDER BY e.created_at DESC LIMIT 200`).all<any>(),
+      WHERE (?='' OR lower(e.event_type) LIKE '%'||lower(?)||'%' OR lower(coalesce(e.user_id,'')) LIKE '%'||lower(?)||'%' OR lower(coalesce(p.username,'')) LIKE '%'||lower(?)||'%')
+      ORDER BY e.created_at DESC LIMIT 200 OFFSET ?`).bind(search,search,search,search,offset).all<any>(),
     env.DB.prepare(`SELECT event_type,count(*) AS total FROM security_events WHERE created_at>=datetime('now','-24 hours') GROUP BY event_type ORDER BY total DESC LIMIT 20`).all<any>()
   ]);
   return json({
@@ -50,6 +53,9 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
     },
     incidents: incidents.results || [],
     securityEvents: events.results || [],
+    hasMoreIncidents: (incidents.results || []).length === 200,
+    hasMoreSecurityEvents: (events.results || []).length === 200,
+    offset,
     eventBreakdown: failures.results || []
   });
 };

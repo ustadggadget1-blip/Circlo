@@ -14,7 +14,7 @@ export interface R2Bucket {
  get(key:string):Promise<R2ObjectBody|null>;
  delete(key:string):Promise<void>;
 }
-export interface Env { DB: D1Database; MEDIA: R2Bucket; CLOUDFLARE_EMAIL_API_TOKEN?: string; CLOUDFLARE_ACCOUNT_ID?: string; EMAIL_FROM?: string; FLW_SECRET_KEY?: string; FLW_SECRET_HASH?: string; PAYOUT_ENCRYPTION_KEY?: string; }
+export interface Env { DB: D1Database; MEDIA: R2Bucket; CLOUDFLARE_EMAIL_API_TOKEN?: string; CLOUDFLARE_ACCOUNT_ID?: string; EMAIL_FROM?: string; FLW_SECRET_KEY?: string; FLW_SECRET_HASH?: string; PAYOUT_ENCRYPTION_KEY?: string; ADMIN_MFA_ENCRYPTION_KEY?: string; }
 export interface PagesContext { request: Request; env: Env; }
 
 const COOKIE = "__Host-circlo_session";
@@ -171,6 +171,86 @@ export const recordLoginFailure = async (env: Env, key: string): Promise<boolean
 
 export const clearLoginFailures = async (env: Env, key: string): Promise<void> => {
   await env.DB.prepare("DELETE FROM auth_login_failures WHERE key_hash=?").bind(key).run();
+};
+
+
+const base32Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+export const generateTotpSecret = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(20));
+  let bits = 0, value = 0, output = "";
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += base32Alphabet[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) output += base32Alphabet[(value << (5 - bits)) & 31];
+  return output;
+};
+const decodeBase32 = (input: string): Uint8Array => {
+  const normalized = input.toUpperCase().replace(/=+$/g, "").replace(/\s+/g, "");
+  let bits = 0, value = 0;
+  const output: number[] = [];
+  for (const char of normalized) {
+    const index = base32Alphabet.indexOf(char);
+    if (index < 0) throw new Error("Invalid authenticator secret.");
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      output.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(output);
+};
+const mfaAesKey = async (env: Env): Promise<CryptoKey> => {
+  const secret = env.ADMIN_MFA_ENCRYPTION_KEY;
+  if (!secret || secret.length < 32) throw new Error("ADMIN_MFA_ENCRYPTION_KEY must be configured with at least 32 characters.");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+};
+export const encryptAdminTotpSecret = async (env: Env, secret: string): Promise<string> => {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await mfaAesKey(env), new TextEncoder().encode(secret));
+  const combined = new Uint8Array(iv.length + encrypted.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(encrypted), iv.length);
+  return base64(combined);
+};
+export const decryptAdminTotpSecret = async (env: Env, encoded: string): Promise<string> => {
+  const combined = fromBase64(encoded);
+  if (combined.length < 29) throw new Error("Stored authenticator secret is invalid.");
+  const iv = combined.slice(0, 12);
+  const ciphertext = combined.slice(12);
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await mfaAesKey(env), ciphertext);
+  return new TextDecoder().decode(decrypted);
+};
+const totpAtStep = async (secret: string, step: number): Promise<string> => {
+  const key = await crypto.subtle.importKey("raw", decodeBase32(secret), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const counter = new Uint8Array(8);
+  let value = BigInt(step);
+  for (let index = 7; index >= 0; index--) {
+    counter[index] = Number(value & 255n);
+    value >>= 8n;
+  }
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, counter));
+  const offset = digest[digest.length - 1] & 15;
+  const binary = ((digest[offset] & 127) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(binary % 1000000).padStart(6, "0");
+};
+export const verifyAdminTotp = async (secret: string, supplied: string, now = Date.now(), lastUsedStep: number | null = null): Promise<number | null> => {
+  if (!/^\d{6}$/.test(supplied)) return null;
+  const currentStep = Math.floor(now / 30000);
+  for (const step of [currentStep - 1, currentStep, currentStep + 1]) {
+    if (step < 0 || (lastUsedStep !== null && step <= lastUsedStep)) continue;
+    const expected = await totpAtStep(secret, step);
+    let difference = 0;
+    for (let i = 0; i < 6; i++) difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
+    if (difference === 0) return step;
+  }
+  return null;
 };
 
 export const sendAuthEmail = async (env: Env, to: string, subject: string, textBody: string, htmlBody: string): Promise<boolean> => {
