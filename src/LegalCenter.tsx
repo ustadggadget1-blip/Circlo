@@ -4,9 +4,10 @@ import { helpFaq, legalDocuments } from "./legalContent";
 import type { LegalSection } from "./legalContent";
 import "./legal.css";
 import { formatCircloDate } from "./date";
+import SettingsCenter from "./SettingsCenter";
 
-type LegalUser = { id:string; email?:string; username:string; display_name:string };
-type Props = { path:string; user:LegalUser|null; navigate:(path:string)=>void; close:()=>void };
+type LegalUser = { id:string; email?:string; username:string; display_name:string; bio?:string|null; phone?:string|null; birthday?:string|null };
+type Props = { path:string; user:LegalUser|null; navigate:(path:string)=>void; close:()=>void; onUserUpdate:(updates:Partial<LegalUser>)=>void };
 const pageLinks = [
  ["/terms","Terms of Service"],["/privacy","Privacy Policy"],["/community-standards","Community Standards"],
  ["/cookies","Cookie Policy"],["/ads-policy","Advertising Policy"],["/monetization-terms","Monetization Terms"],
@@ -18,10 +19,10 @@ async function request<T>(url:string, options:RequestInit={}):Promise<T>{
  if(!response.ok)throw new Error(body.error||"Request failed.");
  return body as T;
 }
-export default function LegalCenter({path,user,navigate,close}:Props){
+export default function LegalCenter({path,user,navigate,close,onUserUpdate}:Props){
  const doc=useMemo(()=>legalDocuments.find(item=>item.path===path),[path]);
  const isSupport=path==="/support";
- const isSettings=path==="/settings"||path==="/settings/privacy"||path==="/settings/ad-preferences";
+ const isSettings=path.startsWith("/settings");
  const [supportEmail,setSupportEmail]=useState("");
  const [expanded,setExpanded]=useState<number|null>(0);
  const [expandAll,setExpandAll]=useState(false);
@@ -46,7 +47,7 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  useEffect(()=>{setRemoteDoc(null);if(!doc)return;request<{policy:any}>("/api/legal/policies?document="+encodeURIComponent(doc.key)).then(v=>setRemoteDoc(v.policy)).catch(()=>setRemoteDoc(null));},[doc?.key]);
  useEffect(()=>{setExpanded(0);setExpandAll(false);setTicketNotice("");setFormError("");},[path]);
  useEffect(()=>{if(user){setName(v=>v||user.display_name||"");setEmail(v=>v||user.email||"");}},[user?.id]);
- useEffect(()=>{if(path==="/settings/ad-preferences"&&user)request<{personalisedAds:boolean}>("/api/privacy/preferences").then(v=>setPersonalisedAds(v.personalisedAds)).catch(()=>{});if(path==="/settings/privacy"&&user)request<{saveHistory:boolean}>("/api/ai/preferences").then(v=>setAiSaveHistory(v.saveHistory)).catch(()=>{});},[path,user?.id]);
+ useEffect(()=>{if(path==="/settings/ad-preferences"&&user)request<{personalisedAds:boolean}>("/api/privacy/preferences").then(v=>setPersonalisedAds(v.personalisedAds)).catch(()=>{});if(path==="/settings/ai-history"&&user)request<{saveHistory:boolean}>("/api/ai/preferences").then(v=>setAiSaveHistory(v.saveHistory)).catch(()=>{});},[path,user?.id]);
  useEffect(()=>{const onScroll=()=>setShowTop(window.scrollY>600);window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
  function back(){if(window.history.state?.circloLegal){window.history.back();return;}close();}
  function jump(id:string){document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
@@ -72,6 +73,7 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  const summary:string[]=remoteDoc?.content?.summary||doc?.summary||[];
  const version=remoteDoc?.version||doc?.version||1;
  const effectiveDate=remoteDoc?.effective_date||doc?.effectiveDate||"2026-12-11";
+ if(isSettings)return <SettingsCenter path={path} user={user} navigate={navigate} close={close} onUserUpdate={onUserUpdate}/>;
  return <div className="legal-shell">
   <header className="legal-header"><button className="legal-back" onClick={back} aria-label="Go back">←</button><div><strong>{title}</strong><small>{isSettings?"Your account and privacy controls":"Circlo Legal Center"}</small></div><button className="legal-home" onClick={()=>navigate("/legal")}>Legal</button></header>
   <main className="legal-main">
