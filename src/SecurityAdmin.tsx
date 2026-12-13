@@ -5,7 +5,8 @@ type Incident = {
  response_status:number|null;message:string;ip_hash:string|null;ip_address:string|null;user_agent_hash:string|null;metadata_json:string;
  created_at:string;updated_at:string;resolved_at:string|null;username:string|null;display_name:string|null;
 };
-type SecurityEvent = {id:string;user_id:string|null;event_type:string;ip_hash:string|null;user_agent_hash:string|null;metadata_json:string;created_at:string;username:string|null;display_name:string|null};
+type SecurityEvent = {id:string;user_id:string|null;event_type:string;ip_hash:string|null;ip_address:string|null;user_agent_hash:string|null;metadata_json:string;created_at:string;username:string|null;display_name:string|null};
+type SuspendedAccount={id:string;email:string;status:string;created_at:string;username:string|null;display_name:string|null;last_ip_event:string|null;last_ip_at:string|null;ip_hash:string|null;ip_address:string|null};
 type Metrics = {activeIncidents:number;highPriority:number;errorsLast24Hours:number;deniedAdminAccessLast24Hours:number;incidentsLast24Hours:number};
 type IpBlock={id:string;ip_address:string|null;ip_hash:string;reason:string;expires_at:string;created_at:string;created_by:string};
 async function api<T>(url:string,options:RequestInit={}):Promise<T>{
@@ -17,7 +18,7 @@ async function api<T>(url:string,options:RequestInit={}):Promise<T>{
 function safeJson(value:string){try{return JSON.parse(value||"{}");}catch{return {unparsed:value};}}
 function short(value:string|null){return value?value.slice(0,14)+"…":"Not recorded";}
 export default function SecurityAdmin(){
- const [incidents,setIncidents]=useState<Incident[]>([]),[events,setEvents]=useState<SecurityEvent[]>([]),[ipBlocks,setIpBlocks]=useState<IpBlock[]>([]);
+ const [incidents,setIncidents]=useState<Incident[]>([]),[events,setEvents]=useState<SecurityEvent[]>([]),[ipBlocks,setIpBlocks]=useState<IpBlock[]>([]),[suspendedAccounts,setSuspendedAccounts]=useState<SuspendedAccount[]>([]);
  const [metrics,setMetrics]=useState<Metrics>({activeIncidents:0,highPriority:0,errorsLast24Hours:0,deniedAdminAccessLast24Hours:0,incidentsLast24Hours:0});
  const [status,setStatus]=useState("all"),[source,setSource]=useState("all"),[q,setQ]=useState(""),[reason,setReason]=useState("");
  const [ipAddress,setIpAddress]=useState(""),[blockHours,setBlockHours]=useState("1"),[ipReason,setIpReason]=useState(""),[ipEncryptionAvailable,setIpEncryptionAvailable]=useState(false);
@@ -25,7 +26,7 @@ export default function SecurityAdmin(){
  const [mfa,setMfa]=useState({enabled:false,pending:false,encryptionConfigured:false}),[mfaSecret,setMfaSecret]=useState(""),[mfaCode,setMfaCode]=useState(""),[mfaReason,setMfaReason]=useState(""),[recoveryCodes,setRecoveryCodes]=useState<string[]>([]),[offset,setOffset]=useState(0),[hasMoreIncidents,setHasMoreIncidents]=useState(false),[hasMoreEvents,setHasMoreEvents]=useState(false);
  async function load(){
   setLoading(true);setError("");
-  try{const p=new URLSearchParams({status,source,q:q.trim(),offset:String(offset)});const data=await api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[];ipBlocks:IpBlock[];ipEncryptionAvailable:boolean;hasMoreIncidents:boolean;hasMoreSecurityEvents:boolean}>("/api/admin/security?"+p.toString());setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setIpBlocks(data.ipBlocks||[]);setIpEncryptionAvailable(!!data.ipEncryptionAvailable);setHasMoreIncidents(!!data.hasMoreIncidents);setHasMoreEvents(!!data.hasMoreSecurityEvents);}
+  try{const p=new URLSearchParams({status,source,q:q.trim(),offset:String(offset)});const data=await api<{metrics:Metrics;incidents:Incident[];securityEvents:SecurityEvent[];suspendedAccounts:SuspendedAccount[];ipBlocks:IpBlock[];ipEncryptionAvailable:boolean;hasMoreIncidents:boolean;hasMoreSecurityEvents:boolean}>("/api/admin/security?"+p.toString());setMetrics(data.metrics);setIncidents(data.incidents||[]);setEvents(data.securityEvents||[]);setSuspendedAccounts(data.suspendedAccounts||[]);setIpBlocks(data.ipBlocks||[]);setIpEncryptionAvailable(!!data.ipEncryptionAvailable);setHasMoreIncidents(!!data.hasMoreIncidents);setHasMoreEvents(!!data.hasMoreSecurityEvents);}
   catch(e){setError(e instanceof Error?e.message:"Could not load security records.");}
   finally{setLoading(false);}
  }
@@ -103,6 +104,10 @@ export default function SecurityAdmin(){
   </div>
   <div className="security-note"><strong>Protection boundaries</strong><p>Security events and administrator audit entries are append-only. Incident evidence cannot be rewritten or deleted; only investigation status can change, and account deletion may anonymize account references. You can revoke sessions for an affected account. Fixing application code still requires a reviewed software update; this console never executes arbitrary commands or SQL.</p></div>
   <section className="security-ip-controls">
+   <div><h3>Suspended accounts · last known IP</h3><p>Shows the most recent recorded sign-in or registration IP for suspended accounts. Older activity from before IP evidence was enabled may show as not recorded.</p></div>
+   {suspendedAccounts.length===0?<p>No suspended accounts found.</p>:<div className="security-ip-list">{suspendedAccounts.map(item=><article className="security-ip-item" key={item.id}><div><strong>{item.display_name||item.username||item.email}</strong><p>{item.email} · Account suspended</p><p><strong>Last known IP:</strong> {item.ip_address||("Not recorded · hash "+short(item.ip_hash))}</p><small>{item.last_ip_event?item.last_ip_event.replaceAll("_"," ")+" · "+(item.last_ip_at||""):"No recorded sign-in IP"}</small></div><button className="secondary" disabled={!item.ip_address} onClick={()=>{setIpAddress(item.ip_address||"");setIpReason("Review of suspended account "+(item.username||item.id)+"; verify suspicious activity before blocking.");setNotice("IP copied into the temporary block form. Review it before creating a block.");}}>Use IP below</button></article>)}</div>}
+  </section>
+  <section className="security-ip-controls">
    <div><h3>IP threat controls</h3><p>View encrypted IP evidence and apply temporary exact-address blocks. Blocks expire automatically; shared mobile or carrier networks may contain many unrelated users.</p></div>
    {!ipEncryptionAvailable&&<p className="security-mfa-warning">IP encryption key is unavailable. Configure the owner MFA encryption secret before creating IP blocks or viewing encrypted addresses.</p>}
    <label className="security-reason">IP address<input inputMode="text" autoCapitalize="off" autoCorrect="off" value={ipAddress} onChange={e=>setIpAddress(e.target.value.trim())} placeholder="IPv4 or IPv6 address"/></label>
@@ -132,7 +137,7 @@ export default function SecurityAdmin(){
     {item.status!=="open"&&<button className="secondary" disabled={busy===item.id} onClick={()=>void updateIncident(item,"open")}>Reopen</button>}
     {item.user_id&&<button className="danger" disabled={busy===item.id+"-sessions"} onClick={()=>void revokeSessions(item)}>Revoke account sessions</button>}
    </div>
-  </article>)}</div>):(loading?<p>Loading security events…</p>:events.length===0?<div className="admin-dashboard-panel"><h3>No security events yet</h3><p>Login successes, failed logins and admin response actions will appear here.</p></div>:<div className="security-list">{events.map(item=><article className="security-event" key={item.id}><div><strong>{item.event_type.replaceAll("_"," ")}</strong><span>{item.created_at}</span></div><p>{item.display_name||item.username||item.user_id||"Unknown account"} · IP hash {short(item.ip_hash)} · device hash {short(item.user_agent_hash)}</p><details><summary>Event metadata</summary><pre>{JSON.stringify(safeJson(item.metadata_json),null,2)}</pre></details></article>)}</div>)}
+  </article>)}</div>):(loading?<p>Loading security events…</p>:events.length===0?<div className="admin-dashboard-panel"><h3>No security events yet</h3><p>Login successes, failed logins and admin response actions will appear here.</p></div>:<div className="security-list">{events.map(item=><article className="security-event" key={item.id}><div><strong>{item.event_type.replaceAll("_"," ")}</strong><span>{item.created_at}</span></div><p>{item.display_name||item.username||item.user_id||"Unknown account"} · IP {item.ip_address||("not recorded · hash "+short(item.ip_hash))} · device hash {short(item.user_agent_hash)}</p><details><summary>Event metadata</summary><pre>{JSON.stringify(safeJson(item.metadata_json),null,2)}</pre></details></article>)}</div>)}
   <div className="security-pagination"><button disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-200))}>Previous</button><span>Page {Math.floor(offset/200)+1} · {tab==="incidents"?incidents.length:events.length} records</span><button disabled={loading||!(tab==="incidents"?hasMoreIncidents:hasMoreEvents)} onClick={()=>setOffset(offset+200)}>Next</button></div>
  </section>;
 }

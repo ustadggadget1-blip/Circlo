@@ -25,7 +25,7 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
   if (!["all", "open", "investigating", "resolved", "false_positive"].includes(status)) return json({ error: "Invalid incident status filter." }, 400);
   if (!["all", "http_error", "admin_access_denied", "middleware_error", "security_alert"].includes(source)) return json({ error: "Invalid incident source filter." }, 400);
 
-  const [counts, incidents, events, failures, blocks] = await Promise.all([
+  const [counts, incidents, events, failures, blocks, suspendedAccounts] = await Promise.all([
     env.DB.prepare(`SELECT
       sum(CASE WHEN status IN('open','investigating') THEN 1 ELSE 0 END) active,
       sum(CASE WHEN severity IN('high','critical') AND status IN('open','investigating') THEN 1 ELSE 0 END) high,
@@ -38,14 +38,20 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       WHERE (?='all' OR i.status=?) AND (?='all' OR i.source=?) AND (?='' OR lower(i.route) LIKE '%'||lower(?)||'%' OR lower(i.message) LIKE '%'||lower(?)||'%' OR lower(i.user_id) LIKE '%'||lower(?)||'%')
       ORDER BY CASE i.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,i.created_at DESC LIMIT 200 OFFSET ?`)
       .bind(status,status,source,source,search,search,search,search,offset).all<any>(),
-    env.DB.prepare(`SELECT e.id,e.user_id,e.event_type,e.ip_hash,e.user_agent_hash,e.metadata_json,e.created_at,p.username,p.display_name
+    env.DB.prepare(`SELECT e.id,e.user_id,e.event_type,e.ip_hash,e.ip_encrypted,e.user_agent_hash,e.metadata_json,e.created_at,p.username,p.display_name
       FROM security_events e LEFT JOIN profiles p ON p.user_id=e.user_id
       WHERE (?='' OR lower(e.event_type) LIKE '%'||lower(?)||'%' OR lower(coalesce(e.user_id,'')) LIKE '%'||lower(?)||'%' OR lower(coalesce(p.username,'')) LIKE '%'||lower(?)||'%')
       ORDER BY e.created_at DESC LIMIT 200 OFFSET ?`).bind(search,search,search,search,offset).all<any>(),
     env.DB.prepare(`SELECT event_type,count(*) AS total FROM security_events WHERE created_at>=datetime('now','-24 hours') GROUP BY event_type ORDER BY total DESC LIMIT 20`).all<any>(),
-    env.DB.prepare("SELECT id,ip_hash,ip_encrypted,reason,status,expires_at,created_at,created_by FROM security_ip_blocks WHERE status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 100").all<any>()
+    env.DB.prepare("SELECT id,ip_hash,ip_encrypted,reason,status,expires_at,created_at,created_by FROM security_ip_blocks WHERE status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 100").all<any>(),
+    env.DB.prepare(`SELECT u.id,u.email,u.status,u.created_at,p.username,p.display_name,e.event_type AS last_ip_event,e.created_at AS last_ip_at,e.ip_hash,e.ip_encrypted
+      FROM users u LEFT JOIN profiles p ON p.user_id=u.id
+      LEFT JOIN security_events e ON e.id=(SELECT se.id FROM security_events se WHERE se.user_id=u.id AND se.event_type IN('login_succeeded','login_failed','admin_login_succeeded','admin_login_failed','account_registered') ORDER BY se.created_at DESC LIMIT 1)
+      WHERE u.status='suspended' ORDER BY u.updated_at DESC LIMIT 100`).all<any>()
   ]);
   const incidentItems=await Promise.all((incidents.results||[]).map(async (item:any)=>({...item,ip_address:await decryptSecurityIp(env,item.ip_encrypted)})));
+  const securityEventItems=await Promise.all((events.results||[]).map(async (item:any)=>({...item,ip_address:await decryptSecurityIp(env,item.ip_encrypted)})));
+  const suspendedAccountItems=await Promise.all((suspendedAccounts.results||[]).map(async (item:any)=>({...item,ip_address:await decryptSecurityIp(env,item.ip_encrypted)})));
   const ipBlockItems=await Promise.all((blocks.results||[]).map(async (item:any)=>({id:item.id,ip_address:await decryptSecurityIp(env,item.ip_encrypted),ip_hash:item.ip_hash,reason:item.reason,expires_at:item.expires_at,created_at:item.created_at,created_by:item.created_by})));
   return json({
     metrics: {
@@ -56,7 +62,8 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       incidentsLast24Hours: Number(counts?.total_24h || 0)
     },
     incidents: incidentItems,
-    securityEvents: events.results || [],
+    securityEvents: securityEventItems,
+    suspendedAccounts: suspendedAccountItems,
     hasMoreIncidents: (incidents.results || []).length === 200,
     hasMoreSecurityEvents: (events.results || []).length === 200,
     offset,
