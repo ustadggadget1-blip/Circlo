@@ -12,18 +12,20 @@ async function recordIncident(context: PagesContext, source: string, severity: s
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const agent = request.headers.get("User-Agent") || "";
   const encryptedIp = ip ? await encryptSecurityIp(context.env,ip) : null;
+  const encryptedIpExpiresAt = new Date(Date.now()+30*86400000).toISOString();
   const metadata = {
     rayId: request.headers.get("CF-Ray") || null,
     colo: (request as Request & { cf?: { colo?: string } }).cf?.colo || null
   };
-  await context.env.DB.prepare(`INSERT INTO system_incidents(id,source,severity,status,user_id,route,method,response_status,message,ip_hash,ip_encrypted,user_agent_hash,metadata_json)
-    VALUES(?,?,?,'open',?,?,?,?,?,?,?,?,?)`)
+  await context.env.DB.prepare(`INSERT INTO system_incidents(id,source,severity,status,user_id,route,method,response_status,message,ip_hash,ip_encrypted,ip_encrypted_expires_at,user_agent_hash,metadata_json)
+    VALUES(?,?,?,'open',?,?,?,?,?,?,?,?,?,?)`)
     .bind(
       crypto.randomUUID(), source, severity, userId,
       new URL(request.url).pathname.slice(0, 300),
       request.method.slice(0, 12), status, message.slice(0, 300),
       ip ? await sha256(ip) : null,
       encryptedIp,
+      encryptedIpExpiresAt,
       agent ? await sha256(agent) : null,
       JSON.stringify(metadata)
     ).run();
@@ -94,6 +96,7 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
 
   if (context.request.method === "GET" || context.request.method === "POST") {
     const cleanup = (async () => {
+      await context.env.DB.batch([context.env.DB.prepare("UPDATE system_incidents SET ip_encrypted=NULL WHERE ip_encrypted IS NOT NULL AND ip_encrypted_expires_at IS NOT NULL AND datetime(ip_encrypted_expires_at)<=CURRENT_TIMESTAMP"),context.env.DB.prepare("UPDATE security_ip_blocks SET ip_encrypted=NULL WHERE ip_encrypted IS NOT NULL AND datetime(expires_at)<=CURRENT_TIMESTAMP")]).catch(()=>undefined);
       const due = (await context.env.DB.prepare("SELECT id,user_id FROM account_deletion_requests WHERE status='pending' AND datetime(scheduled_for)<=CURRENT_TIMESTAMP ORDER BY scheduled_for LIMIT 10").all<{id:string;user_id:string}>()).results;
       for (const item of due) {
         await context.env.DB.prepare("DELETE FROM users WHERE id=? AND EXISTS(SELECT 1 FROM account_deletion_requests WHERE id=? AND user_id=? AND status='pending' AND datetime(scheduled_for)<=CURRENT_TIMESTAMP)").bind(item.user_id,item.id,item.user_id).run();
