@@ -496,3 +496,10 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .account-appeal-card textarea{resize:vertical}
 .account-appeal-card>button[type=submit]{min-height:43px;border:0;border-radius:9px;background:var(--navy);color:#fff;font-weight:700}
 .account-appeal-close{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:50%;background:#f1f5f7;color:var(--navy);font-size:20px}
+
+/* Circlo AI displayed as a first-class conversation in the Messages inbox. */
+.circlo-ai-inbox-avatar{background:var(--teal);color:#fff;font-size:20px}
+.ai-inbox-tag{padding:4px 7px;border-radius:12px;background:#e4f4f3;color:var(--teal);font-size:9px}
+.circlo-ai-embedded{position:relative;right:auto;bottom:auto;z-index:1;width:100%;height:100%;min-height:390px;font-family:inherit}
+.circlo-ai-embedded .circlo-ai-window{position:relative;right:auto;bottom:auto;width:100%;height:100%;min-height:390px;max-height:560px;border:0;border-radius:0;box-shadow:none}
+@media(max-width:650px){.circlo-ai-embedded{min-height:390px}.circlo-ai-embedded .circlo-ai-window{height:430px;min-height:390px;max-height:60dvh}}
