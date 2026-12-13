@@ -64,6 +64,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
     const saved=await env.DB.prepare("SELECT attachments FROM ai_messages WHERE id=? AND userId=?").bind(existing.id,user.id).first<any>();
     let stored:Attachment[]=[];try{stored=JSON.parse(saved?.attachments||"[]")}catch{}
     if(stored[0]?.key){
+     attachments=stored;
      const object=await env.MEDIA.get(stored[0].key);
      if(object){
       const reader=object.body.getReader(),parts:Uint8Array[]=[];let total=0;
