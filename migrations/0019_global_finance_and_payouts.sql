@@ -26,7 +26,8 @@ DROP TRIGGER IF EXISTS creator_subscriptions_usd_update;
 DROP TRIGGER IF EXISTS payments_usd_insert;
 DROP TRIGGER IF EXISTS payments_usd_update;
 
-ALTER TABLE payments ADD COLUMN provider_transaction_id TEXT;\nALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
+ALTER TABLE payments ADD COLUMN provider_transaction_id TEXT;
+ALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
 ALTER TABLE payments ADD COLUMN provider_currency TEXT NOT NULL DEFAULT 'USD';
 ALTER TABLE payments ADD COLUMN provider_minor_unit INTEGER NOT NULL DEFAULT 2 CHECK(provider_minor_unit BETWEEN 0 AND 3);
 ALTER TABLE payments ADD COLUMN fx_rate REAL NOT NULL DEFAULT 1;
