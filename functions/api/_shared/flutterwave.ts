@@ -62,10 +62,10 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string,
       SELECT ?,id,user_id,'wallet_topup','credit',?,balance_minor,'USD','payment',?,?,'{"provider":"flutterwave"}'
       FROM wallets WHERE user_id=? AND currency='USD' AND changes()>0`)
       .bind(ledgerId, payment.amount_minor, payment.id, ledgerKey, payment.user_id),
-    env.DB.prepare(`UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP,wallet_ledger_id=(
+    env.DB.prepare(`UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP,provider_transaction_id=?,wallet_ledger_id=(
       SELECT id FROM wallet_ledger WHERE idempotency_key=?)
       WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM wallet_ledger WHERE idempotency_key=?)`)
-      .bind(ledgerKey, payment.id, ledgerKey)
+      .bind(tx.id, ledgerKey, payment.id, ledgerKey)
   ]);
   const latest = await env.DB.prepare("SELECT status,wallet_ledger_id FROM payments WHERE id=?").bind(payment.id).first<any>();
   if (latest?.status === "successful" && latest?.wallet_ledger_id) return { ok: true };
