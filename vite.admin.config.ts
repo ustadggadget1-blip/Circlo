@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { copyFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
@@ -12,6 +12,7 @@ export default defineConfig({
         // Pages serves the project root from /index.html. Keep admin.html
         // as the source entry while publishing an index.html only in admin-dist.
         copyFileSync("admin-dist/admin.html", "admin-dist/index.html");
+        writeFileSync("admin-dist/robots.txt", "User-agent: *\\nDisallow: /\\n");
       }
     }
   ],
