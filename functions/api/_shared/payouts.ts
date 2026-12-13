@@ -1,0 +1,54 @@
+import type { Env } from "./auth";
+
+export type PayoutQuote={sourceAmountMinor:number;destinationAmountMinor:number;destinationCurrency:string;fxRate:number;providerFeeMinor:number};
+const currency=/^[A-Z]{3}$/;
+export const encryptPayoutAccount=async(env:Env,value:string):Promise<string>=>{
+ const secret=env.PAYOUT_ENCRYPTION_KEY;
+ if(!secret||secret.length<32)throw new Error("PAYOUT_ENCRYPTION_KEY must be configured as a secret of at least 32 characters.");
+ const keyBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(secret));
+ const key=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["encrypt"]);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(value));
+ const bytes=new Uint8Array(iv.length+encrypted.byteLength);bytes.set(iv);bytes.set(new Uint8Array(encrypted),iv.length);
+ return btoa(String.fromCharCode(...bytes));
+};
+export const decryptPayoutAccount=async(env:Env,value:string):Promise<string>=>{
+ const secret=env.PAYOUT_ENCRYPTION_KEY;
+ if(!secret||secret.length<32)throw new Error("PAYOUT_ENCRYPTION_KEY is not configured.");
+ const raw=Uint8Array.from(atob(value),c=>c.charCodeAt(0)),iv=raw.slice(0,12),cipher=raw.slice(12);
+ const keyBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(secret));
+ const key=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["decrypt"]);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,cipher);
+ return new TextDecoder().decode(plain);
+};
+const flw=async(env:Env,path:string,init:RequestInit={}):Promise<any>=>{
+ if(!env.FLW_SECRET_KEY)throw new Error("Flutterwave secret key is not configured.");
+ const r=await fetch("https://api.flutterwave.com"+path,{...init,headers:{Authorization:"Bearer "+env.FLW_SECRET_KEY,Accept:"application/json","Content-Type":"application/json",...(init.headers||{})}});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok||data?.status!=="success")throw new Error(data?.message||"Flutterwave request failed.");
+ return data.data;
+};
+export const quotePayout=async(env:Env,destinationAmountMinor:number,currency:string):Promise<PayoutQuote>=>{
+ if(!Number.isSafeInteger(destinationAmountMinor)||destinationAmountMinor<1||!currency(currency))throw new Error("Invalid payout amount or currency.");
+ const amount=destinationAmountMinor/100;
+ const feeData=await flw(env,`/v3/transfers/fee?amount=${encodeURIComponent(String(amount))}&currency=${encodeURIComponent(currency)}&type=account`);
+ const feeRaw=Array.isArray(feeData)?Number(feeData[0]?.fee||0):Number(feeData?.fee||0);
+ const feeMinor=Math.max(0,Math.round(feeRaw*100));
+ const grossDestMinor=destinationAmountMinor+feeMinor;
+ const rateData=await flw(env,`/v3/transfers/rates?amount=${encodeURIComponent((grossDestMinor/100).toFixed(2))}&destination_currency=${encodeURIComponent(currency)}&source_currency=USD`);
+ const rate=Number(rateData?.rate),sourceAmount=Number(rateData?.source?.amount);
+ if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(sourceAmount)||sourceAmount<=0)throw new Error("Flutterwave did not return a valid FX quote.");
+ return {sourceAmountMinor:Math.ceil(sourceAmount*100),destinationAmountMinor,destinationCurrency:currency,fxRate:rate,providerFeeMinor:feeMinor};
+};
+export const createPayoutTransfer=async(env:Env,input:{accountBank:string;accountNumber:string;accountName:string;amountMinor:number;currency:string;reference:string;country:string}):Promise<{id:string;status:string;reference:string}>=>{
+ const data=await flw(env,"/v3/transfers",{method:"POST",body:JSON.stringify({
+  account_bank:input.accountBank,account_number:input.accountNumber,amount:Number((input.amountMinor/100).toFixed(2)),
+  currency:input.currency,debit_currency:"USD",beneficiary_name:input.accountName,reference:input.reference,
+  narration:"Circlo creator payout",meta:[{beneficiary_country:input.country,transfer_purpose:"Creator earnings payout"}]
+ })});
+ return {id:String(data?.id||""),status:String(data?.status||"NEW").toUpperCase(),reference:String(data?.reference||input.reference)};
+};
+export const getPayoutTransfer=async(env:Env,id:string):Promise<{id:string;status:string}>=>{
+ const data=await flw(env,`/v3/transfers/${encodeURIComponent(id)}`);
+ return {id:String(data?.id||id),status:String(data?.status||"").toUpperCase()};
+};
