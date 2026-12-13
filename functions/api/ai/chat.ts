@@ -50,8 +50,9 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   ].filter(Boolean).join("\n\n");
 
   try {
+    const imageBase64 = image ? image.slice(image.indexOf(",") + 1) : "";
     const result = image
-      ? await env.AI.run(VISION_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: question || "Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send." }], image, max_tokens: 850, temperature: 0.2 })
+      ? await env.AI.run(VISION_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: question || "Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send." }], image: imageBase64, max_tokens: 850, temperature: 0.2 })
       : await env.AI.run(MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: question }], max_tokens: 850, temperature: 0.2 });
     const answer = responseText(result);
     if (!answer) return json({ error: "Circlo AI could not prepare an answer. Please try again." }, 502);
