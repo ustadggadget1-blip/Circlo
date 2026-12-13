@@ -1,4 +1,4 @@
-import { getAuthUser, json, sendAuthEmail, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, sameOrigin, sendAuthEmail, type PagesContext } from "../../_shared/auth";
 const isAdmin=async(env:any,userId:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area IN('owner','support') LIMIT 1").bind(userId).first());
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in required."},401);if(!(await isAdmin(env,user.id)))return json({error:"You do not have permission to view support tickets."},403);
