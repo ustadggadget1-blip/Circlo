@@ -26,9 +26,27 @@ DROP TRIGGER IF EXISTS creator_subscriptions_usd_update;
 DROP TRIGGER IF EXISTS payments_usd_insert;
 DROP TRIGGER IF EXISTS payments_usd_update;
 
-ALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
+ALTER TABLE payments ADD COLUMN provider_transaction_id TEXT;\nALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
 ALTER TABLE payments ADD COLUMN provider_currency TEXT NOT NULL DEFAULT 'USD';
 ALTER TABLE payments ADD COLUMN fx_rate REAL NOT NULL DEFAULT 1;
+
+CREATE TABLE payment_refunds(
+ id TEXT PRIMARY KEY,
+ payment_id TEXT NOT NULL UNIQUE REFERENCES payments(id),
+ user_id TEXT NOT NULL REFERENCES users(id),
+ provider_refund_id TEXT,
+ provider_reference TEXT NOT NULL UNIQUE,
+ provider_amount_minor INTEGER NOT NULL CHECK(provider_amount_minor>0),
+ wallet_debit_minor INTEGER NOT NULL CHECK(wallet_debit_minor>0),
+ currency TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'processing' CHECK(status IN('processing','completed','failed','reconciliation_required')),
+ reason TEXT NOT NULL,
+ failure_reason TEXT,
+ created_by TEXT NOT NULL REFERENCES users(id),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX payment_refunds_status_idx ON payment_refunds(status,created_at DESC);
 
 CREATE TABLE payout_currency_settings(
  currency TEXT PRIMARY KEY,
