@@ -14,6 +14,13 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(!(await rateLimit(request,env,"friend_request",30)))return json({error:"Too many friend requests. Try again later."},429);
  let body:{userId?:string};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const target=(body.userId||"").trim();if(!target||target===user.id)return json({error:"Choose another account."},400);
+ const policyRow=await env.DB.prepare("SELECT json_extract(settings_json,'$.friendRequests') AS policy FROM user_settings WHERE user_id=? AND section='privacy'").bind(target).first<{policy:string|null}>();
+ const friendPolicy=policyRow?.policy||"everyone";
+ if(friendPolicy==="nobody")return json({error:"This person is not accepting friend requests."},403);
+ if(friendPolicy==="friends_of_friends"){
+  const mutual=await env.DB.prepare("SELECT 1 AS ok FROM friendships mine JOIN friendships theirs ON theirs.status='accepted' AND ((theirs.requester_id=mine.requester_id AND theirs.addressee_id<>mine.addressee_id) OR (theirs.addressee_id=mine.requester_id AND theirs.requester_id<>mine.addressee_id)) WHERE mine.status='accepted' AND ((mine.requester_id=? AND mine.addressee_id=?) OR (mine.addressee_id=? AND mine.requester_id=?)) LIMIT 1").bind(user.id,target,target,user.id).first();
+  if(!mutual)return json({error:"This person only accepts requests from friends of friends."},403);
+ }
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,target,target,user.id).first();
  if(blocked)return json({error:"This connection is unavailable."},404);
  const targetUser=await env.DB.prepare("SELECT id FROM users WHERE id=? AND status='active'").bind(target).first();
