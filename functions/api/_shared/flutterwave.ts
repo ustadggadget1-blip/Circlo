@@ -37,13 +37,30 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string,
   if (!tx || tx.id !== transactionId || (expectedTxRef && tx.tx_ref !== expectedTxRef) || tx.status !== "successful" || !tx.currency || !Number.isFinite(tx.amount) || tx.amount <= 0) {
     return { ok: false, error: "Flutterwave could not verify a successful payment." };
   }
-  const payment = await env.DB.prepare(`SELECT id,user_id,provider_reference,amount_minor,currency,status,provider_amount_minor,provider_currency,provider_minor_unit,fx_rate
-    FROM payments WHERE provider='flutterwave' AND purpose='wallet_topup' AND provider_reference=?`)
+  const payment = await env.DB.prepare(`SELECT id,user_id,provider_reference,purpose,amount_minor,currency,status,provider_amount_minor,provider_currency,provider_minor_unit,fx_rate
+    FROM payments WHERE provider='flutterwave' AND provider_reference=?`)
     .bind(tx.tx_ref).first<any>();
   if (!payment) return { ok: false, error: "Payment reference was not found." };
   if (payment.currency !== "USD" || tx.currency !== String(payment.provider_currency || "USD").toUpperCase() || Math.round(tx.amount * (10 ** Number(payment.provider_minor_unit ?? 2))) !== Number(payment.provider_amount_minor ?? payment.amount_minor)) {
     return { ok: false, error: "Verified payment amount or currency does not match the pending wallet top-up." };
   }
+  if(payment.purpose==="paid_verification"){
+    if(payment.status==="successful"){
+      const active=await env.DB.prepare("SELECT verification_badge,verification_expires_at FROM profiles WHERE user_id=?").bind(payment.user_id).first<any>();
+      return active?.verification_badge==="paid"?{ok:true,alreadyProcessed:true}:{ok:false,error:"Paid verification payment needs profile reconciliation."};
+    }
+    if(payment.status!=="pending")return {ok:false,error:"This verification payment is not pending."};
+    const revenueKey="flutterwave-paid-verification:"+payment.id;
+    await env.DB.batch([
+      env.DB.prepare("UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP,provider_transaction_id=? WHERE id=? AND status='pending'").bind(tx.id,payment.id),
+      env.DB.prepare("UPDATE profiles SET verified=1,verification_badge='paid',verification_badge_color='#d6a22a',verification_expires_at=datetime('now','+365 days'),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND changes()>0").bind(payment.user_id),
+      env.DB.prepare("INSERT INTO platform_revenue_entries(id,revenue_type,currency,gross_minor,platform_cut_minor,creator_share_minor,applied_percentage,reference_type,reference_id,idempotency_key,metadata_json) SELECT ?,'verification','USD',amount_minor,amount_minor,0,100,'payment',?,?, '{\"provider\":\"flutterwave\",\"term_days\":365}' FROM payments WHERE id=? AND status='successful' AND NOT EXISTS(SELECT 1 FROM platform_revenue_entries WHERE idempotency_key=?)")
+       .bind(crypto.randomUUID(),payment.id,revenueKey,payment.id,revenueKey)
+    ]);
+    const result=await env.DB.prepare("SELECT p.status,pr.verification_badge,pr.verification_expires_at FROM payments p JOIN profiles pr ON pr.user_id=p.user_id WHERE p.id=?").bind(payment.id).first<any>();
+    return result?.status==="successful"&&result?.verification_badge==="paid"?{ok:true}:{ok:false,error:"Paid verification payment needs reconciliation."};
+  }
+  if(payment.purpose!=="wallet_topup")return {ok:false,error:"Unsupported payment purpose."};
   const ledgerKey = `flutterwave-wallet-topup:${payment.id}`;
   if (payment.status === "successful") {
     const credited = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE idempotency_key=?").bind(ledgerKey).first();
