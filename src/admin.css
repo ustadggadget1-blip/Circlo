@@ -219,3 +219,12 @@
 /* AI moderation queue uses existing admin design tokens. */
 .ops-admin .ops-content-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
 .ops-admin .ops-record-info small{color:var(--muted);font-size:11px}
+
+
+/* Owner-only temporary IP threat controls */
+.security-ip-controls{display:grid;gap:11px;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.security-ip-controls h3{margin:0;font-size:15px}.security-ip-controls h4{margin:7px 0 0;font-size:13px}.security-ip-controls>div>p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.security-reason input,.security-reason select{width:100%;box-sizing:border-box;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;font:inherit;font-size:12px}
+.security-ip-list{display:grid;gap:8px}.security-ip-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--page)}
+.security-ip-item>div{min-width:0}.security-ip-item strong{overflow-wrap:anywhere;font-size:13px}.security-ip-item p{margin:4px 0;color:var(--muted);font-size:12px}.security-ip-item small{color:var(--muted);font-size:10px}.security-ip-item button{flex:0 0 auto}
+@media(max-width:420px){.security-ip-item{align-items:flex-start;flex-direction:column}.security-ip-item button{width:100%}}
