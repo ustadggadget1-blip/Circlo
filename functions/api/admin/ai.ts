@@ -7,12 +7,6 @@ async function owner(request: Request, env: any) {
   if (!role) return { user: null, error: json({ error: "Owner access required." }, 403) };
   return { user, error: null };
 }
-const keys = [
-  "circlo_ai_enabled","circlo_ai_daily_limit","circlo_ai_owner_guidance","circlo_ai_knowledge",
-  "circlo_ai_personality","circlo_ai_tone","circlo_ai_language_mode","circlo_ai_preferred_language",
-  "circlo_ai_response_length","circlo_ai_speed_mode","circlo_ai_temperature","circlo_ai_multilingual",
-  "circlo_ai_image_understanding","circlo_ai_general_questions","circlo_ai_greeting_replies"
-] as const;
 const defaults:Record<string,string> = {
   circlo_ai_enabled:"1",circlo_ai_daily_limit:"50",circlo_ai_owner_guidance:"",circlo_ai_knowledge:"",
   circlo_ai_personality:"",circlo_ai_tone:"friendly",circlo_ai_language_mode:"same",circlo_ai_preferred_language:"",
@@ -41,7 +35,7 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
     guidance:stored.circlo_ai_owner_guidance,knowledge:stored.circlo_ai_knowledge,personality:stored.circlo_ai_personality,
     tone:stored.circlo_ai_tone,languageMode:stored.circlo_ai_language_mode,preferredLanguage:stored.circlo_ai_preferred_language,
     responseLength:stored.circlo_ai_response_length,speedMode:stored.circlo_ai_speed_mode,
-    temperature:Number(stored.circlo_ai_temperature)||0.25,multilingual:asBool(stored.circlo_ai_multilingual),
+    temperature:Number.isFinite(Number(stored.circlo_ai_temperature))?Number(stored.circlo_ai_temperature):0.25,multilingual:asBool(stored.circlo_ai_multilingual),
     imageUnderstanding:asBool(stored.circlo_ai_image_understanding),generalQuestions:asBool(stored.circlo_ai_general_questions),
     greetingReplies:asBool(stored.circlo_ai_greeting_replies)
   },logs:logs.results||[]});
