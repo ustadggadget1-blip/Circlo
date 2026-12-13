@@ -47,7 +47,7 @@ export default function LegalCenter({path,user,navigate,close}:Props){
  useEffect(()=>{setExpanded(0);setExpandAll(false);setTicketNotice("");setFormError("");},[path]);
  useEffect(()=>{if(user){setName(v=>v||user.display_name||"");setEmail(v=>v||user.email||"");}},[user?.id]);
  useEffect(()=>{if(path==="/settings/ad-preferences"&&user)request<{personalisedAds:boolean}>("/api/privacy/preferences").then(v=>setPersonalisedAds(v.personalisedAds)).catch(()=>{});if(path==="/settings/privacy"&&user)request<{saveHistory:boolean}>("/api/ai/preferences").then(v=>setAiSaveHistory(v.saveHistory)).catch(()=>{});},[path,user?.id]);
- useEffect(()=>{const onScroll=()=>setShowTop(window.scrollY>500);window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
+ useEffect(()=>{const onScroll=()=>setShowTop(window.scrollY>600);window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
  function back(){if(window.history.state?.circloLegal){window.history.back();return;}close();}
  function jump(id:string){document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
  async function sendTicket(event:FormEvent){
@@ -83,6 +83,6 @@ export default function LegalCenter({path,user,navigate,close}:Props){
    <section className="legal-footer-card"><h2>Questions?</h2><p>Contact us at <a href={"mailto:"+(supportEmail||"adminsecurebank73@gmail.com")}>{supportEmail||"adminsecurebank73@gmail.com"}</a>.</p><button className="legal-action" onClick={()=>navigate("/support")}>Contact support</button></section>
    <footer className="legal-footer"><button onClick={()=>navigate("/legal")}>Legal Center</button><span>© Circlo</span></footer>
   </main>
-  {showTop&&<button className="legal-top" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}>↑ Back to top</button>}
+  {showTop&&<button className="legal-top" aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>}
  </div>;
 }
