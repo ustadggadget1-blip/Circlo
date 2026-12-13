@@ -2,9 +2,11 @@ import { getAuthUser, json, type PagesContext } from "../_shared/auth";
 interface Context extends PagesContext{params:{key:string};}
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const key=params.key||"";
- let privateGroupCover=false;\n let privateStory=false;
+ let privateGroupCover=false;
+ let privateStory=false;
  const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
- const marketplace=!!marketplaceMatch;\n const storyMatch=key.match(/^story-([0-9a-f-]{36})-([0-9a-f-]{36})\\.(jpg|png|webp|mp4|webm|mov)$/i);
+ const marketplace=!!marketplaceMatch;
+ const storyMatch=key.match(/^story-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp|mp4|webm|mov)$/i);
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  if(!marketplace&&!groupMatch&&!storyMatch)return json({error:"Media not found."},404);
  if(groupMatch){
