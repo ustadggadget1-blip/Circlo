@@ -25,6 +25,18 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const id=body.clientMessageId&&/^[0-9a-f-]{36}$/i.test(body.clientMessageId)?body.clientMessageId:crypto.randomUUID();
  const others=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>?").bind(params.id,user.id).all<{user_id:string}>();
  if(!others.results?.length)return json({error:"Conversation has no other members."},409);
+ const conversation=await env.DB.prepare("SELECT kind FROM conversations WHERE id=?").bind(params.id).first<{kind:string}>();
+ if(conversation?.kind==="direct"){
+  for(const recipient of others.results){
+   const policyRow=await env.DB.prepare("SELECT json_extract(settings_json,'$.whoCanMessage') AS policy FROM user_settings WHERE user_id=? AND section='messages'").bind(recipient.user_id).first<{policy:string|null}>();
+   const policy=policyRow?.policy||"friends";
+   if(policy==="nobody")return json({error:"This person is not accepting messages."},403);
+   if(policy==="friends"){
+    const friendship=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(user.id,recipient.user_id,recipient.user_id,user.id).first();
+    if(!friendship)return json({error:"You can send messages after becoming friends."},403);
+   }
+  }
+ }
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id IN (SELECT user_id FROM conversation_members WHERE conversation_id=?)) OR (blocked_id=? AND blocker_id IN (SELECT user_id FROM conversation_members WHERE conversation_id=?))").bind(user.id,params.id,user.id,params.id).first();
  if(blocked)return json({error:"This conversation is unavailable."},403);
  if(body.replyToId){const parent=await env.DB.prepare("SELECT id FROM messages WHERE id=? AND conversation_id=? AND deleted_at IS NULL").bind(body.replyToId,params.id).first();if(!parent)return json({error:"Reply target not found."},404);}
