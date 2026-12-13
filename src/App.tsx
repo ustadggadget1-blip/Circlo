@@ -5,6 +5,7 @@ import CircloAI from "./CircloAI";
 
 type Section = "Home" | "Friends" | "Groups" | "Messages" | "Reels" | "Marketplace" | "Notifications" | "Settings" | "Legal";
 type User = { id:string; email?:string; username:string; display_name:string; avatar_key?:string|null; cover_key?:string|null; bio?:string|null; phone?:string|null; birthday?:string|null; verified?:number|boolean; verification_badge?:string; verification_badge_color?:string };
+type SavedAccount={id:string;email:string;username:string;display_name:string;avatar_key:string|null};
 type HouseAd = {id:string;title:string;body:string;destination_url:string|null;call_to_action:string|null;media_key:string|null};
 type Post = { id:string; author_id:string; body:string; visibility:string; created_at:string; username:string; display_name:string; avatar_key?:string|null; verified?:number|boolean; verification_badge?:string; verification_badge_color?:string; reaction_count:number; comment_count:number; my_reaction:string|null };
 type SearchGroupResult={id:string;name:string;description:string;topic:string|null;privacy:string;cover_key:string|null;owner_id:string;owner_username:string;owner_name:string};
@@ -59,6 +60,9 @@ function App(){
  const [active,setActive]=useState<Section>(()=>window.location.pathname==="/messages/circlo-ai"?"Messages":"Home");
  const aiRouteActive=useRef(window.location.pathname==="/messages/circlo-ai");
  const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+ const [accountSwitcherOpen,setAccountSwitcherOpen]=useState(false);
+ const [savedAccounts,setSavedAccounts]=useState<SavedAccount[]>(()=>{try{return JSON.parse(localStorage.getItem("circlo_saved_accounts")||"[]");}catch{return [];}});
+
  const [searchOpen,setSearchOpen]=useState(false);
  const [createSheetOpen,setCreateSheetOpen]=useState(false); const [composerOpen,setComposerOpen]=useState(false);
  const [stories,setStories]=useState<Story[]>([]);
@@ -195,6 +199,14 @@ function App(){
   catch{setError("Could not sign out because the server could not be reached. Please try again.");return;}
   setUser(null);setPosts([]);setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setSelectedAIChat(false);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
  }
+ async function switchSavedAccount(account:SavedAccount){
+  setAccountSwitcherOpen(false);
+  if(account.id===user?.id)return;
+  await signOut();setLoginEmail(account.email||"");setLoginPassword("");setAuthView("signin");setNotice("Sign in to switch to "+account.display_name+".");
+ }
+ async function addSavedAccount(){
+  setAccountSwitcherOpen(false);await signOut();setLoginEmail("");setLoginPassword("");setAuthView("signin");setNotice("Sign in to add another account. Saved account details stay on this device.");
+ }
  async function signIn(event:FormEvent){
   event.preventDefault();if(loginBusy)return;setLoginBusy(true);setLoginError("");
   try{const data=await api<{user?:User;mfaRequired?:boolean}>("/api/auth/login",{method:"POST",body:JSON.stringify({email:loginEmail.trim(),password:loginPassword,keepSignedIn,...(loginMfaRequired?{totpCode:loginMfaCode}:{})})});if(data.mfaRequired){setLoginMfaRequired(true);setLoginError("Enter the current authenticator code or an unused recovery code.");return;}if(!data.user)throw new Error("Sign-in could not be completed.");setUser(data.user);void loadMe();setLoginPassword("");setLoginMfaCode("");setLoginMfaRequired(false);setAuthView(data.user.verified?"signin":"verify");setNotice(data.user.verified?"You are signed in.":"Please verify your email. You can continue browsing while unverified.");}
@@ -250,6 +262,8 @@ function App(){
  useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
  useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
  useEffect(()=>{if(user){void loadFeed();void loadFriends();void loadStories();void loadSponsoredAds("home_feed");}else{setSponsoredAds([]);setStories([]);}},[user,loadFeed,loadFriends,loadStories,loadSponsoredAds]);
+ useEffect(()=>{if(!user)return;setSavedAccounts(current=>{const next=[{id:user.id,email:user.email||"",username:user.username,display_name:user.display_name,avatar_key:user.avatar_key||null},...current.filter(item=>item.id!==user.id)].slice(0,5);try{localStorage.setItem("circlo_saved_accounts",JSON.stringify(next));}catch{}return next;});},[user?.id,user?.email,user?.username,user?.display_name,user?.avatar_key]);
+
  useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups"){void loadGroups();void loadGroupInvites();void loadSponsoredAds("groups");}if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();void loadSponsoredAds("marketplace");}if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadGroupInvites,loadConversations,loadListings,loadOrders,loadNotifications,loadSponsoredAds]);
  useEffect(()=>{
   if(search.trim().length<2){setSearchResults([]);setSearchGroups([]);setSearchPosts([]);setSearchMarketplace([]);return;}
@@ -523,7 +537,7 @@ function App(){
   </div>}
   {mobileMenuOpen&&<section className="menu-page" aria-label="Menu">
    <div className="menu-page-header"><h1>Menu</h1><div><button className="header-icon-button" aria-label="Settings" onClick={()=>navigateLegal("/settings")}><AppIcon name="settings"/></button><button className="header-icon-button" aria-label="Search" onClick={()=>{setMobileMenuOpen(false);setSearchOpen(true);}}> <AppIcon name="search"/></button></div></div>
-   <button className="menu-profile-row" onClick={()=>void openProfile(user.username)}><span className="user-avatar">{initials(user.display_name||user.username)}</span><span><strong>{user.display_name||user.username}</strong><small>View your profile</small></span><b>›</b></button>
+   <div className="menu-profile-row"><button className="menu-profile-main" onClick={()=>void openProfile(user.username)}><span className="user-avatar">{user.avatar_key?<img src={"/api/media/"+encodeURIComponent(user.avatar_key)} alt=""/>:initials(user.display_name||user.username)}</span><span><strong>{user.display_name||user.username}</strong><small>View your profile</small></span></button><button className="menu-account-switch-trigger" aria-label="Switch accounts" onClick={()=>setAccountSwitcherOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
    <h3>Shortcuts</h3><div className="menu-shortcuts">{[{label:"Friends",icon:"users"},{label:"Groups",icon:"users"},{label:"Messages",icon:"message-circle"},{label:"Reels",icon:"clapperboard"},{label:"Marketplace",icon:"store"},{label:"Saved",icon:"bookmark"},{label:"Orders",icon:"shopping-bag"},{label:"Explore",icon:"compass"}].map(item=><button key={item.label} onClick={()=>{setMobileMenuOpen(false);if(["Friends","Groups","Messages","Reels","Marketplace"].includes(item.label))go(item.label as Section);else setNotice("");}}><AppIcon name={item.icon}/><strong>{item.label}</strong></button>)}</div>
    <button className="menu-collapse-row" onClick={()=>navigateLegal("/support")}>Help and support <span>›</span></button><button className="menu-collapse-row" onClick={()=>navigateLegal("/settings")}>Settings and privacy <span>›</span></button><button className="menu-collapse-row" onClick={()=>navigateLegal("/legal")}>Legal <span>›</span></button><button className="menu-logout" onClick={()=>void signOut()}>Log out</button>
   </section>}
@@ -535,6 +549,9 @@ function App(){
 
 
   {profileEditOpen&&profileUser&&<div className="profile-edit-overlay" role="dialog" aria-modal="true" aria-label="Edit profile"><form className="profile-edit-sheet" onSubmit={saveProfile}><header><button type="button" className="profile-circle" aria-label="Close" onClick={()=>setProfileEditOpen(false)}>×</button><strong>Edit profile</strong><span/></header><label>Name<input required maxLength={60} value={profileNameDraft} onChange={e=>setProfileNameDraft(e.target.value)}/></label><label>Bio<textarea maxLength={160} placeholder="Tell people a little about yourself" value={profileBioDraft} onChange={e=>setProfileBioDraft(e.target.value)}/></label><button type="submit" disabled={profileSaving||!profileNameDraft.trim()}>{profileSaving?"Saving…":"Save changes"}</button></form></div>}
+
+
+  {accountSwitcherOpen&&<div className="account-switcher-overlay" role="dialog" aria-modal="true" aria-label="Switch account" onClick={()=>setAccountSwitcherOpen(false)}><section className="account-switcher-sheet" onClick={e=>e.stopPropagation()}><header><strong>Switch account</strong><button aria-label="Close" onClick={()=>setAccountSwitcherOpen(false)}>×</button></header>{savedAccounts.map(account=><button className="saved-account-row" key={account.id} onClick={()=>void switchSavedAccount(account)}><span className="saved-account-avatar">{account.avatar_key?<img src={"/api/media/"+encodeURIComponent(account.avatar_key)} alt=""/>:initials(account.display_name||account.username)}</span><span><strong>{account.display_name||account.username}</strong><small>@{account.username}{account.email?" · "+account.email:""}</small></span>{account.id===user.id&&<svg className="saved-account-check" viewBox="0 0 24 24" aria-label="Active account"><path d="m5 12 4 4L19 6"/></svg>}</button>)}<button className="saved-account-add" onClick={()=>void addSavedAccount()}>＋ Add account</button><button className="saved-account-logout" onClick={()=>{setAccountSwitcherOpen(false);void signOut();}}>Log out</button></section></div>}
 
 
  </div>;
