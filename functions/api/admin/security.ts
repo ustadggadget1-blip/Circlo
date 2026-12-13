@@ -1,4 +1,5 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../_shared/auth";
+import { decryptSecurityIp, encryptSecurityIp, hashSecurityIp, isValidIpAddress } from "../_shared/security-ip";
 
 const ownerOnly = async (request: Request, env: any) => {
   const user = await getAuthUser(request, env);
@@ -24,7 +25,7 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
   if (!["all", "open", "investigating", "resolved", "false_positive"].includes(status)) return json({ error: "Invalid incident status filter." }, 400);
   if (!["all", "http_error", "admin_access_denied", "middleware_error", "security_alert"].includes(source)) return json({ error: "Invalid incident source filter." }, 400);
 
-  const [counts, incidents, events, failures] = await Promise.all([
+  const [counts, incidents, events, failures, blocks] = await Promise.all([
     env.DB.prepare(`SELECT
       sum(CASE WHEN status IN('open','investigating') THEN 1 ELSE 0 END) active,
       sum(CASE WHEN severity IN('high','critical') AND status IN('open','investigating') THEN 1 ELSE 0 END) high,
@@ -41,8 +42,11 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       FROM security_events e LEFT JOIN profiles p ON p.user_id=e.user_id
       WHERE (?='' OR lower(e.event_type) LIKE '%'||lower(?)||'%' OR lower(coalesce(e.user_id,'')) LIKE '%'||lower(?)||'%' OR lower(coalesce(p.username,'')) LIKE '%'||lower(?)||'%')
       ORDER BY e.created_at DESC LIMIT 200 OFFSET ?`).bind(search,search,search,search,offset).all<any>(),
-    env.DB.prepare(`SELECT event_type,count(*) AS total FROM security_events WHERE created_at>=datetime('now','-24 hours') GROUP BY event_type ORDER BY total DESC LIMIT 20`).all<any>()
+    env.DB.prepare(`SELECT event_type,count(*) AS total FROM security_events WHERE created_at>=datetime('now','-24 hours') GROUP BY event_type ORDER BY total DESC LIMIT 20`).all<any>(),
+    env.DB.prepare("SELECT id,ip_hash,ip_encrypted,reason,status,expires_at,created_at,created_by FROM security_ip_blocks WHERE status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 100").all<any>()
   ]);
+  const incidentItems=await Promise.all((incidents.results||[]).map(async (item:any)=>({...item,ip_address:await decryptSecurityIp(env,item.ip_encrypted)})));
+  const ipBlockItems=await Promise.all((blocks.results||[]).map(async (item:any)=>({id:item.id,ip_address:await decryptSecurityIp(env,item.ip_encrypted),ip_hash:item.ip_hash,reason:item.reason,expires_at:item.expires_at,created_at:item.created_at,created_by:item.created_by})));
   return json({
     metrics: {
       activeIncidents: Number(counts?.active || 0),
@@ -51,12 +55,14 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       deniedAdminAccessLast24Hours: Number(counts?.denied_24h || 0),
       incidentsLast24Hours: Number(counts?.total_24h || 0)
     },
-    incidents: incidents.results || [],
+    incidents: incidentItems,
     securityEvents: events.results || [],
     hasMoreIncidents: (incidents.results || []).length === 200,
     hasMoreSecurityEvents: (events.results || []).length === 200,
     offset,
-    eventBreakdown: failures.results || []
+    eventBreakdown: failures.results || [],
+    ipBlocks: ipBlockItems,
+    ipEncryptionAvailable: !!env.ADMIN_MFA_ENCRYPTION_KEY
   });
 };
 
@@ -69,6 +75,39 @@ export const onRequestPatch = async ({ request, env }: PagesContext): Promise<Re
   const action = String(body?.action || "");
   const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
   if (reason.length < 8) return json({ error: "Provide an investigation reason of at least 8 characters." }, 400);
+
+  if(action==="block_ip"){
+    const ip=typeof body.ip==="string"?body.ip.trim():"";
+    const hours=Number(body.hours);
+    if(!isValidIpAddress(ip)||![1,6,24].includes(hours))return json({error:"Enter a valid single IP address and choose a 1, 6 or 24 hour block."},400);
+    const currentIp=request.headers.get("CF-Connecting-IP")||"";
+    if(currentIp&&await hashSecurityIp(currentIp)===await hashSecurityIp(ip))return json({error:"You cannot block the IP address used by your current owner session. Use a different network or review the address first."},400);
+    const encrypted=await encryptSecurityIp(env,ip);
+    if(!encrypted)return json({error:"IP encryption is unavailable. Confirm the owner MFA encryption secret is configured before creating IP blocks."},503);
+    const ipHash=await hashSecurityIp(ip);
+    const existing=await env.DB.prepare("SELECT id FROM security_ip_blocks WHERE ip_hash=? AND status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP").bind(ipHash).first<any>();
+    if(existing)return json({error:"This IP address already has an active temporary block."},409);
+    const id=crypto.randomUUID(),expiresAt=new Date(Date.now()+hours*3600000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO security_ip_blocks(id,ip_hash,ip_encrypted,reason,expires_at,created_by) VALUES(?,?,?,?,?,?)").bind(id,ipHash,encrypted,reason,expiresAt,guard.user!.id),
+      env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),guard.user!.id,"security_ip_block_created","ip_address",id,null,JSON.stringify({hours,expires_at:expiresAt,ip_hash:ipHash}),reason),
+      env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,ip_hash,metadata_json) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),guard.user!.id,"admin_ip_block_created",ipHash,JSON.stringify({block_id:id,hours,expires_at:expiresAt}))
+    ]);
+    return json({ok:true,id,expiresAt});
+  }
+
+  if(action==="unblock_ip"){
+    const id=String(body.id||"");
+    if(!id)return json({error:"Choose an IP block to revoke."},400);
+    const before=await env.DB.prepare("SELECT id,ip_hash,status,expires_at,reason FROM security_ip_blocks WHERE id=?").bind(id).first<any>();
+    if(!before||before.status!=="active")return json({error:"Active IP block not found."},404);
+    await env.DB.batch([
+      env.DB.prepare("UPDATE security_ip_blocks SET status='revoked',revoked_by=?,revoked_at=CURRENT_TIMESTAMP,revoke_reason=? WHERE id=? AND status='active'").bind(guard.user!.id,reason,id),
+      env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),guard.user!.id,"security_ip_block_revoked","ip_address",id,JSON.stringify(before),JSON.stringify({status:"revoked"}),reason),
+      env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,ip_hash,metadata_json) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),guard.user!.id,"admin_ip_block_revoked",before.ip_hash,JSON.stringify({block_id:id}))
+    ]);
+    return json({ok:true});
+  }
 
   if (action === "incident_status") {
     const id = String(body.id || "");
