@@ -127,3 +127,5 @@
 .settings-skeleton i{display:block;width:100%;height:42px;border-radius:9px;background:linear-gradient(90deg,var(--line),var(--page),var(--line));background-size:200% 100%;animation:settings-shimmer 1.2s ease-in-out infinite}
 .settings-skeleton i:nth-child(2){width:86%}.settings-skeleton i:nth-child(3){width:72%}.settings-skeleton i:nth-child(4){width:92%}
 @keyframes settings-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+.settings-header .legal-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
