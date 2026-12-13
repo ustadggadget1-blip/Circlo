@@ -1,4 +1,4 @@
-import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, recordSecurityEvent, sameOrigin, verifyPassword, decryptAdminTotpSecret, verifyAdminTotp, type PagesContext } from "../_shared/auth";
+import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, recordSecurityEvent, sameOrigin, verifyPassword, decryptAdminTotpSecret, sha256, verifyAdminTotp, type PagesContext } from "../_shared/auth";
 
 interface LoginRow { id: string; email: string; password_hash: string; status: string; username: string; display_name: string; account_type: string; verified: number; }
 
@@ -29,7 +29,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       : json({ error: "Email or password is incorrect" }, 401);
   }
   if (isAdminAccount) {
-    const mfa = await env.DB.prepare("SELECT totp_enabled,totp_secret_encrypted,last_used_step FROM admin_security_settings WHERE user_id=?").bind(user.id).first<any>();
+    const mfa = await env.DB.prepare("SELECT totp_enabled,totp_secret_encrypted,last_used_step,recovery_codes_json FROM admin_security_settings WHERE user_id=?").bind(user.id).first<any>();
     if (mfa?.totp_enabled) {
       if (!body.totpCode) return json({ ok: true, mfaRequired: true });
       if (!env.ADMIN_MFA_ENCRYPTION_KEY || !mfa.totp_secret_encrypted) return json({ error: "Admin MFA is temporarily unavailable. Contact the platform owner." }, 503);
@@ -40,18 +40,33 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       } catch {
         return json({ error: "Admin MFA verification is unavailable. Contact the platform owner." }, 503);
       }
+      let recoveryUsed = false;
       if (matchedStep === null) {
-        await recordSecurityEvent(request, env, user.id, "admin_mfa_failed");
-        const locked = await recordLoginFailure(env, lockKey);
-        return locked ? json({ error: "Too many attempts. Try again in 10 minutes." }, 429) : json({ error: "Authenticator code is invalid or has already been used." }, 401);
+        const suppliedHash = await sha256(String(body.totpCode).trim().toUpperCase());
+        let recoveryHashes: string[] = [];
+        try { recoveryHashes = JSON.parse(String(mfa.recovery_codes_json || "[]")); } catch { recoveryHashes = []; }
+        const index = Array.isArray(recoveryHashes) ? recoveryHashes.indexOf(suppliedHash) : -1;
+        if (index >= 0) {
+          const nextHashes = recoveryHashes.filter((_: string, i: number) => i !== index);
+          const consumedRecovery = await env.DB.prepare("UPDATE admin_security_settings SET recovery_codes_json=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND recovery_codes_json=? RETURNING user_id")
+            .bind(JSON.stringify(nextHashes), user.id, String(mfa.recovery_codes_json || "[]")).first<{ user_id: string }>();
+          recoveryUsed = !!consumedRecovery;
+        }
+        if (!recoveryUsed) {
+          await recordSecurityEvent(request, env, user.id, "admin_mfa_failed");
+          const locked = await recordLoginFailure(env, lockKey);
+          return locked ? json({ error: "Too many attempts. Try again in 10 minutes." }, 429) : json({ error: "Authenticator or recovery code is invalid or has already been used." }, 401);
+        }
+        await recordSecurityEvent(request, env, user.id, "admin_mfa_recovery_code_used");
+      } else {
+        const consumed = await env.DB.prepare("UPDATE admin_security_settings SET last_used_step=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND (last_used_step IS NULL OR last_used_step<?) RETURNING user_id")
+          .bind(matchedStep, user.id, matchedStep).first<{ user_id: string }>();
+        if (!consumed) {
+          await recordSecurityEvent(request, env, user.id, "admin_mfa_replay_blocked");
+          return json({ error: "That authenticator code has already been used. Wait for the next code." }, 401);
+        }
+        await recordSecurityEvent(request, env, user.id, "admin_mfa_verified");
       }
-      const consumed = await env.DB.prepare("UPDATE admin_security_settings SET last_used_step=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND (last_used_step IS NULL OR last_used_step<?) RETURNING user_id")
-        .bind(matchedStep, user.id, matchedStep).first<{ user_id: string }>();
-      if (!consumed) {
-        await recordSecurityEvent(request, env, user.id, "admin_mfa_replay_blocked");
-        return json({ error: "That authenticator code has already been used. Wait for the next code." }, 401);
-      }
-      await recordSecurityEvent(request, env, user.id, "admin_mfa_verified");
     }
   }
   await clearLoginFailures(env, lockKey);
