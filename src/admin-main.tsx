@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import ReactDOM from "react-dom/client";
 import LegalAdmin from "./LegalAdmin";
 import "./styles.css";
@@ -7,37 +7,58 @@ import "./auth-checkbox.css";
 import "./admin.css";
 
 type AdminUser = { id:string; email:string; username:string; display_name:string };
-const sections = [
-  ["/admin/support","Support tickets"],
-  ["/admin/legal","Legal policies"],
-  ["/admin/settings/support-email","Support email"],
-  ["/admin/revenue","Revenue"],
-  ["/admin/ads-settings","Ads & reach"],
-  ["/admin/ads-campaigns","Campaign review"],
-  ["/admin/house-ads","House ads"]
-] as const;
+type NavItem = { label:string; path:string; icon:string; implemented?:boolean };
+const groups:{title:string;items:NavItem[]}[] = [
+ {title:"Overview",items:[{label:"Dashboard",path:"/admin",icon:"⌂",implemented:true}]},
+ {title:"People",items:[{label:"Users",path:"/admin/users",icon:"♙"},{label:"Creator applications",path:"/admin/creators",icon:"✦"},{label:"Support tickets",path:"/admin/support",icon:"▤",implemented:true}]},
+ {title:"Content",items:[{label:"Reports queue",path:"/admin/reports",icon:"⚑"},{label:"Posts and reels",path:"/admin/content/posts",icon:"▧"},{label:"Groups",path:"/admin/content/groups",icon:"♧"},{label:"Marketplace listings",path:"/admin/content/marketplace",icon:"▣"}]},
+ {title:"Money",items:[{label:"Revenue",path:"/admin/revenue",icon:"＄",implemented:true},{label:"Wallets and ledger",path:"/admin/wallets",icon:"◫"},{label:"Coin packs and gifts",path:"/admin/store",icon:"◇"},{label:"Payout requests",path:"/admin/payouts",icon:"⇧"},{label:"Refunds",path:"/admin/refunds",icon:"↶"}]},
+ {title:"Ads",items:[{label:"Campaign review",path:"/admin/ads-campaigns",icon:"◉",implemented:true},{label:"All ads",path:"/admin/ads",icon:"▤"},{label:"House ads",path:"/admin/house-ads",icon:"▣",implemented:true},{label:"Pricing and reach",path:"/admin/ads-settings",icon:"⌁",implemented:true}]},
+ {title:"Communication",items:[{label:"Announcements",path:"/admin/announcements",icon:"◌"},{label:"Legal policies",path:"/admin/legal",icon:"§",implemented:true},{label:"Support email",path:"/admin/settings/support-email",icon:"✉",implemented:true}]},
+ {title:"System",items:[{label:"Settings",path:"/admin/settings",icon:"⚙"},{label:"Staff and roles",path:"/admin/staff",icon:"♧"},{label:"Audit log",path:"/admin/audit",icon:"≡"}]}
+];
+const allItems=groups.flatMap(g=>g.items);
+const titles:Record<string,string>={};
+for(const item of allItems)titles[item.path]=item.label;
 async function api<T>(url:string, options:RequestInit={}):Promise<T>{
-  const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
-  const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
-  if(!response.ok)throw new Error(data.error||"Request failed.");
-  return data as T;
+ const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ const data=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
+ if(!response.ok)throw new Error(data.error||"Request failed.");
+ return data as T;
 }
 function AdminApp(){
- const [user,setUser]=useState<AdminUser|null>(null),[email,setEmail]=useState("adminsecurebank73@gmail.com"),[password,setPassword]=useState(""),[busy,setBusy]=useState(true),[error,setError]=useState(""),[path,setPath]=useState(location.pathname.startsWith("/admin/")?location.pathname:"/admin/support");
- async function confirmOwner(){
-  const result=await api<{user:AdminUser|null}>("/api/auth/me");
-  if(!result.user)throw new Error("Sign in to the owner account.");
-  await api("/api/admin/monetization/revenue");
-  setUser(result.user);
-  setError("");
- }
+ const [user,setUser]=useState<AdminUser|null>(null),[email,setEmail]=useState("adminsecurebank73@gmail.com"),[password,setPassword]=useState(""),[busy,setBusy]=useState(true),[error,setError]=useState("");
+ const [path,setPath]=useState(location.pathname.startsWith("/admin")?location.pathname:"/admin"),[drawer,setDrawer]=useState(false),[profile,setProfile]=useState(false),[searchOpen,setSearchOpen]=useState(false),[search,setSearch]=useState("");
+ const [showPassword,setShowPassword]=useState(false);
+ async function confirmOwner(){const result=await api<{user:AdminUser|null}>("/api/auth/me");if(!result.user)throw new Error("Sign in to the owner account.");await api("/api/admin/monetization/revenue");setUser(result.user);setError("");}
  useEffect(()=>{void confirmOwner().catch(e=>{if(e instanceof Error&&e.message!=="Sign in to the owner account.")setError(e.message);}).finally(()=>setBusy(false));},[]);
- function navigate(next:string){history.pushState({}, "", next);setPath(next);window.scrollTo(0,0);}
- useEffect(()=>{const onPop=()=>setPath(location.pathname.startsWith("/admin/")?location.pathname:"/admin/support");addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop);},[]);
+ function navigate(next:string){history.pushState({}, "", next);setPath(next);setDrawer(false);setProfile(false);setSearchOpen(false);window.scrollTo(0,0);}
+ useEffect(()=>{const onPop=()=>{setPath(location.pathname.startsWith("/admin")?location.pathname:"/admin");setDrawer(false);};addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop);},[]);
  async function signIn(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({email,password,keepSignedIn:true})});await confirmOwner();setPassword("");}catch(e){setUser(null);setError(e instanceof Error?e.message:"Could not sign in.");}finally{setBusy(false);}}
- async function signOut(){setBusy(true);try{await api("/api/auth/logout",{method:"POST"});}catch{}setUser(null);setBusy(false);navigate("/");}
- if(busy)return <main className="admin-login-wrap"><section className="admin-login-card"><div className="admin-brand"><span className="brand-mark">c</span> Circlo Admin</div><p>Checking secure owner access…</p></section></main>;
- if(!user)return <main className="admin-login-wrap"><form className="admin-login-card" onSubmit={signIn}><div className="admin-brand"><span className="brand-mark">c</span> Circlo Admin</div><p className="admin-eyebrow">PRIVATE OWNER PORTAL</p><h1>Administrator sign in</h1><p className="admin-muted">This dashboard is separate from the public Circlo app. Only accounts with owner-level access can enter.</p>{error&&<p className="admin-error" role="alert">{error}</p>}<label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="admin-submit" disabled={busy||!password}>{busy?"Checking…":"Sign in securely"}</button></form></main>;
- return <div className="admin-app"><header className="admin-topbar"><div className="admin-brand"><span className="brand-mark">c</span> Circlo Admin</div><div className="admin-account"><span>{user.email}</span><button onClick={()=>void signOut()}>Sign out</button></div></header><div className="admin-layout"><aside className="admin-nav"><p className="admin-eyebrow">OWNER CONSOLE</p>{sections.map(([href,label])=><button key={href} className={path===href?"active":""} onClick={()=>navigate(href)}>{label}</button>)}<p className="admin-nav-note">Protected by server-side owner permissions. Public users cannot access these tools.</p></aside><section className="admin-content"><div className="admin-page-heading"><div><p className="admin-eyebrow">CIRCLO CONTROL CENTER</p><h1>Administration</h1><p className="admin-muted">Manage platform operations, monetization, advertising and support.</p></div><span className="admin-owner-pill">Owner access</span></div><LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/></section></div></div>;
+ async function signOut(){setBusy(true);try{await api("/api/auth/logout",{method:"POST"});}catch{}setUser(null);setBusy(false);setProfile(false);navigate("/");}
+ const current=allItems.find(x=>x.path===path), title=path==="/admin"?"Dashboard":current?.label||"Admin";
+ const filtered=useMemo(()=>allItems.filter(x=>x.label.toLowerCase().includes(search.toLowerCase())),[search]);
+ if(busy)return <main className="admin-login-wrap"><section className="admin-login-card"><div className="admin-brand"><span className="brand-mark">c</span> Circlo Admin</div><div className="admin-skeleton-line"/><div className="admin-skeleton-line short"/></section></main>;
+ if(!user)return <main className="admin-login-wrap"><form className="admin-login-card" onSubmit={signIn}><div className="admin-brand"><span className="brand-mark">c</span> Circlo Admin</div><h1>Administrator sign in</h1><p className="admin-muted">Private owner portal. Access is checked by the server.</p>{error&&<p className="admin-error" role="alert">{error}</p>}<label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<div className="admin-password-wrap"><input type={showPassword?"text":"password"} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={showPassword?"Hide password":"Show password"} onClick={()=>setShowPassword(v=>!v)}>{showPassword?"Hide":"Show"}</button></div></label><button className="admin-submit" disabled={busy||!password}>{busy?"Checking…":"Sign in securely"}</button></form></main>;
+ return <div className="admin-app">
+  <header className="admin-topbar">
+   <button className="admin-icon-button admin-menu-trigger" aria-label="Open navigation" onClick={()=>setDrawer(true)}>☰</button>
+   <button className="admin-brand admin-brand-button" onClick={()=>navigate("/admin")}><span className="brand-mark">c</span><span>Circlo <b>Admin</b></span></button>
+   <div className="admin-header-actions">
+    <button className="admin-icon-button" aria-label="Search admin pages" onClick={()=>setSearchOpen(v=>!v)}>⌕</button>
+    <button className="admin-avatar" aria-label="Account menu" onClick={()=>setProfile(v=>!v)}>{(user.display_name||user.email).slice(0,1).toUpperCase()}</button>
+   </div>
+   {profile&&<div className="admin-profile-menu"><strong>{user.display_name||user.email}</strong><small>{user.email}</small><span className="admin-owner-pill">Owner</span><button onClick={()=>{setProfile(false);navigate("/admin/profile");}}>Profile</button><button className="danger-text" onClick={()=>void signOut()}>Sign out</button></div>}
+  </header>
+  {searchOpen&&<div className="admin-global-search"><span>⌕</span><input autoFocus placeholder="Search admin pages…" value={search} onChange={e=>setSearch(e.target.value)}/><button onClick={()=>{setSearch("");setSearchOpen(false);}}>Close</button><div className="admin-search-results">{filtered.slice(0,8).map(x=><button key={x.path} onClick={()=>navigate(x.path)}>{x.label}<span>›</span></button>)}</div></div>}
+  <div className="admin-workspace">
+   <aside className="admin-sidebar">{groups.map(group=><section className="admin-nav-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=><button key={item.path} className={"admin-nav-item "+(path===item.path?"active":"")} onClick={()=>navigate(item.path)}><span className="admin-nav-icon">{item.icon}</span><span>{item.label}</span></button>)}</section>)}</aside>
+   {drawer&&<div className="admin-drawer-layer" onClick={()=>setDrawer(false)}><aside className="admin-drawer" onClick={e=>e.stopPropagation()}><div className="admin-drawer-head"><strong>Circlo Admin</strong><button onClick={()=>setDrawer(false)}>×</button></div>{groups.map(group=><section className="admin-nav-group" key={group.title}><h2>{group.title}</h2>{group.items.map(item=><button key={item.path} className={"admin-nav-item "+(path===item.path?"active":"")} onClick={()=>navigate(item.path)}><span className="admin-nav-icon">{item.icon}</span><span>{item.label}</span></button>)}</section>)}</aside></div>}
+   <main className="admin-main">
+    <div className="admin-mobile-title"><button onClick={()=>history.length>1?history.back():navigate("/admin")}>←</button><div><h1>{title}</h1>{path!=="/admin"&&<p><button onClick={()=>navigate("/admin")}>Dashboard</button> / {title}</p>}</div></div>
+    {path==="/admin"?<section className="admin-dashboard-intro"><h2>Dashboard</h2><p>Platform operations at a glance. Live dashboard metrics will appear here when the corresponding admin summary endpoint is available.</p><div className="admin-quick-links">{[{label:"Review campaigns",path:"/admin/ads-campaigns"},{label:"Support tickets",path:"/admin/support"},{label:"Revenue",path:"/admin/revenue"},{label:"House ads",path:"/admin/house-ads"}].map(x=><button key={x.path} onClick={()=>navigate(x.path)}>{x.label}<span>→</span></button>)}</div></section>:current?.implemented?<LegalAdmin path={path} navigate={navigate} close={()=>void signOut()}/>:<section className="admin-coming-soon"><h2>{title}</h2><p>This section is listed in the new navigation, but its data and server-authorized actions are not implemented in the current admin API yet. It is intentionally not displaying sample or invented records.</p><button onClick={()=>navigate("/admin")}>Back to dashboard</button></section>}
+   </main>
+  </div>
+ </div>;
 }
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><AdminApp/></React.StrictMode>);
