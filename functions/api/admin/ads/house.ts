@@ -27,7 +27,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const id=crypto.randomUUID();
  await env.DB.batch([
   env.DB.prepare("INSERT INTO ads(id,campaign_id,owner_id,title,body,destination_url,is_house_ad,status,call_to_action,creative_type,created_by_admin_id) VALUES(?,NULL,NULL,?,?,?,1,?,?,'text',?)").bind(id,title,text,url,status,cta,user.id),
-  env.DB.prepare("INSERT INTO house_ad_settings(ad_id,placements_json,targeting_json,frequency_cap,daily_cap,start_at,end_at,updated_by) VALUES(?,?,'{\"country\":\"NG\",\"audience\":\"broad\"}',?,?,?,?,?)").bind(id,JSON.stringify(placements),frequency,daily,start,end,user.id),
+  env.DB.prepare("INSERT INTO house_ad_settings(ad_id,placements_json,targeting_json,frequency_cap,daily_cap,start_at,end_at,updated_by) VALUES(?,?,'{\"audience\":\"broad\"}',?,?,?,?,?)").bind(id,JSON.stringify(placements),frequency,daily,start,end,user.id),
   env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,after_json,reason) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),user.id,"house_ad_created","ad",id,JSON.stringify({title,status,placements,frequency,daily,start,end}),reason)
  ]);
  return json({ok:true,id,status},201);
