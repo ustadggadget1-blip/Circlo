@@ -24,7 +24,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   try { body = await request.json(); } catch { return json({ error: "Enter a message for Circlo AI." }, 400); }
   const question = typeof body?.message === "string" ? body.message.trim() : "";
   const image = typeof body?.image === "string" ? body.image : "";
-  const validImage = !image || (/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 4_200_000);
+  const validImage = !image || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 4_200_000);
   if ((!question && !image) || question.length > 4000) return json({ error: "Enter a question or attach an image. Text must be 4,000 characters or fewer." }, 400);
   if (!validImage) return json({ error: "Please attach a PNG, JPG, or WebP image smaller than 3 MB." }, 400);
   const enabled = await setting(env, "circlo_ai_enabled");
@@ -61,6 +61,6 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       .bind(crypto.randomUUID(), conversationId, user?.id || null, question + (image ? "\n[Image attachment]" : ""), answer, image ? VISION_MODEL : MODEL, ip ? await sha256("circlo-ai-ip:" + ip) : null).run();
     return json({ answer, conversationId, assistant: "Circlo AI" });
   } catch {
-    return json({ error: "Circlo AI is temporarily busy. Please try again shortly." }, 503);
+    return json({ error: image ? "I could not read that image right now. Please try again, or paste the message text instead." : "Circlo AI is temporarily busy. Please try again shortly." }, 503);
   }
 };
