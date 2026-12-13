@@ -40,11 +40,11 @@ export const quotePayout=async(env:Env,destinationAmountMinor:number,currency:st
  if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(sourceAmount)||sourceAmount<=0)throw new Error("Flutterwave did not return a valid FX quote.");
  return {sourceAmountMinor:Math.ceil(sourceAmount*100),destinationAmountMinor,destinationCurrency:currency,fxRate:rate,providerFeeMinor:feeMinor};
 };
-export const createPayoutTransfer=async(env:Env,input:{accountBank:string;accountNumber:string;accountName:string;amountMinor:number;currency:string;reference:string;country:string}):Promise<{id:string;status:string;reference:string}>=>{
+export const createPayoutTransfer=async(env:Env,input:{accountBank:string;accountNumber:string;accountName:string;amountMinor:number;currency:string;reference:string;country:string;callbackUrl?:string}):Promise<{id:string;status:string;reference:string}>=>{
  const data=await flw(env,"/v3/transfers",{method:"POST",body:JSON.stringify({
   account_bank:input.accountBank,account_number:input.accountNumber,amount:Number((input.amountMinor/100).toFixed(2)),
   currency:input.currency,debit_currency:"USD",beneficiary_name:input.accountName,reference:input.reference,
-  narration:"Circlo creator payout",meta:[{beneficiary_country:input.country,transfer_purpose:"Creator earnings payout"}]
+  narration:"Circlo creator payout",callback_url:input.callbackUrl,meta:[{beneficiary_country:input.country,transfer_purpose:"Creator earnings payout"}]
  })});
  return {id:String(data?.id||""),status:String(data?.status||"NEW").toUpperCase(),reference:String(data?.reference||input.reference)};
 };
