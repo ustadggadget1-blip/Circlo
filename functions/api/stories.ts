@@ -1,7 +1,7 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "./_shared/auth";
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Sign in to view stories."},401);
- const expired=await env.DB.prepare("SELECT media_key FROM stories WHERE expires_at<=CURRENT_TIMESTAMP AND media_key IS NOT NULL LIMIT 100").all<{media_key:string}>();
+ const expired=await env.DB.prepare("SELECT media_key FROM stories WHERE expires_at<=CURRENT_TIMESTAMP AND media_key IS NOT NULL").all<{media_key:string}>();
  await Promise.all((expired.results||[]).map(row=>env.MEDIA.delete(row.media_key).catch(()=>{})));
  await env.DB.prepare("DELETE FROM stories WHERE expires_at<=CURRENT_TIMESTAMP").run();
  const rows=await env.DB.prepare(`SELECT s.id,s.author_id,s.story_type,s.body,s.caption,s.background_color,s.audience,s.media_key,s.mime_type,s.created_at,s.expires_at,
