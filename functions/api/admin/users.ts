@@ -24,7 +24,7 @@ export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=
   const target=await env.DB.prepare("SELECT status FROM users WHERE id=?").bind(id).first<{status:string}>();
   if(!target||target.status==="deleted"||target.status==="pending")return json({error:"This account is not eligible for verification."},409);
   await env.DB.batch([
-   env.DB.prepare("UPDATE profiles SET verification_badge=?,verification_badge_color=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(badge,color,id),
+   env.DB.prepare("UPDATE profiles SET verification_badge=?,verification_badge_color=?,verification_expires_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(badge,color,id),
    env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,"user_verification_updated","user",id,JSON.stringify(before),JSON.stringify({verification_badge:badge,verification_badge_color:color}),reason),
    env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,metadata_json) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,"admin_verification_updated",JSON.stringify({admin_id:admin.id,badge,color,reason}))
   ]);
