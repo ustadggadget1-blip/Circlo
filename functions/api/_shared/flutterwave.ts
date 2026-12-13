@@ -34,7 +34,7 @@ const verifyFlutterwaveTransaction = async (env: Env, transactionId: string): Pr
 
 export const creditVerifiedWalletTopup = async (env: Env, transactionId: string, expectedTxRef?: string): Promise<{ ok: boolean; alreadyProcessed?: boolean; error?: string }> => {
   const tx = await verifyFlutterwaveTransaction(env, transactionId);
-  if (!tx || tx.id !== transactionId || (expectedTxRef && tx.tx_ref !== expectedTxRef) || tx.status !== "successful" || tx.currency !== "USD" || !Number.isFinite(tx.amount) || tx.amount <= 0) {
+  if (!tx || tx.id !== transactionId || (expectedTxRef && tx.tx_ref !== expectedTxRef) || tx.status !== "successful" || !tx.currency || !Number.isFinite(tx.amount) || tx.amount <= 0) {
     return { ok: false, error: "Flutterwave could not verify a successful USD payment." };
   }
   const payment = await env.DB.prepare(`SELECT id,user_id,provider_reference,amount_minor,currency,status,provider_amount_minor,provider_currency,fx_rate
