@@ -28,6 +28,7 @@ export default function SecurityAdmin(){
   finally{setLoading(false);}
  }
  useEffect(()=>{void load();},[status,source,offset]);
+ useEffect(()=>{const timer=window.setInterval(()=>{void load();},30000);return()=>window.clearInterval(timer);},[status,source,offset]);
  async function startMfa(){
   setBusy("mfa-setup");setError("");setNotice("");
   try{const result=await api<{secret:string}>("/api/admin/security/mfa",{method:"POST",body:JSON.stringify({action:"setup"})});setMfaSecret(result.secret);setMfaCode("");setNotice("Add this one-time setup key to your authenticator app, then enter its six-digit code.");}
@@ -66,7 +67,7 @@ export default function SecurityAdmin(){
   finally{setBusy("");}
  }
  return <section className="security-admin">
-  <div className="security-head"><div><p className="admin-eyebrow">OWNER ONLY · SECURITY OPERATIONS</p><h2>Security centre</h2><p>Review denied admin access, server errors, login security events and incident history. Sensitive network identifiers are stored as hashes, not raw IP addresses.</p></div><button className="admin-refresh" disabled={loading} onClick={()=>void load()}>↻ Refresh</button></div>
+  <div className="security-head"><div><p className="admin-eyebrow">OWNER ONLY · SECURITY OPERATIONS</p><h2>Security centre</h2><p>Review denied admin access, server errors, login security events and incident history. Records refresh automatically every 30 seconds. Sensitive network identifiers are stored as hashes, not raw IP addresses.</p></div><button className="admin-refresh" disabled={loading} onClick={()=>void load()}>↻ Refresh</button></div>
   {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}
   {recoveryCodes.length>0&&<section className="security-recovery"><strong>Save your one-time recovery codes</strong><p>Each code can be used once if you lose your authenticator. They are shown only now. Store them offline in a secure place. Anyone with these codes can sign in as the owner if they also know your password.</p><pre>{recoveryCodes.join("\\n")}</pre><div><button onClick={()=>void navigator.clipboard?.writeText(recoveryCodes.join("\\n"))}>Copy recovery codes</button><button className="secondary" onClick={()=>setRecoveryCodes([])}>I have saved them</button></div></section>}
   <section className="security-mfa">
