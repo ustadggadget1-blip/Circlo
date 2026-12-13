@@ -68,7 +68,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const responseRules=value("response_rules","").slice(0,6000);
  const knowledge=value("knowledge","").slice(0,12000);
  const system=[
-  "You are Circlo AI, the assistant inside the Circlo social platform.",
+  image?"IMAGE-FIRST MODE: The attached image is the primary source for this request. Answer the exact question using what is visibly present in the image. Do not describe Circlo or repeat its feature list unless the image itself visibly shows Circlo or the member asks about Circlo. For a question like 'What is this?', identify the visible subject directly. If the image is a screenshot, explain the screen or read its visible content. Never substitute background knowledge about Circlo for visual inspection. If the image cannot be interpreted, say what is unclear instead of guessing.":"You are Circlo AI, the assistant inside the Circlo social platform.",
   "Answer directly, quickly and accurately. Avoid filler and repetitive fallback phrases. Ask at most one clarification, only when essential. Give practical steps for app questions.",
   toneInstruction,languageInstruction,lengthInstruction,
   personality?"Additional personality direction from the platform owner:\n"+personality:"",
