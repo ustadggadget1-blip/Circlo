@@ -81,6 +81,7 @@ export const onRequestGet=async({request,env}:Context):Promise<Response>=>{
    LEFT JOIN reach_policies rp ON rp.account_type=owner_profile.account_type
    WHERE a.is_house_ad=0 AND a.status='active' AND c.status='active'
     AND instr(c.placements_json,'"'||?||'"')>0
+    AND (COALESCE(json_extract(c.targeting_json,'$.audience'),'broad')='broad' OR COALESCE(json_extract(c.targeting_json,'$.audience'),'broad')=(SELECT account_type FROM profiles WHERE user_id=?))
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND c.spent_minor<c.budget_minor
@@ -95,7 +96,7 @@ export const onRequestGet=async({request,env}:Context):Promise<Response>=>{
       AND d.user_id=? AND d.delivery_date=date('now')),0)<c.daily_frequency_cap
     AND NOT EXISTS(SELECT 1 FROM ad_dismissals x WHERE x.ad_id=a.id AND x.user_id=?)
    ORDER BY c.created_at DESC LIMIT 3
-  `).bind(placement,user.id,user.id,user.id,user.id).all()
+  `).bind(placement,user.id,user.id,user.id,user.id,user.id).all()
  ]);
  const ads=[...(campaigns.results||[]),...(house.results||[])].slice(0,3);
  return json({ads,placement});
@@ -131,6 +132,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND instr(c.placements_json,'"'||?||'"')>0
+    AND (COALESCE(json_extract(c.targeting_json,'$.audience'),'broad')='broad' OR COALESCE(json_extract(c.targeting_json,'$.audience'),'broad')=(SELECT account_type FROM profiles WHERE user_id=?))
     AND rp.account_type IS NOT NULL
     AND (rp.max_campaign_budget_minor IS NULL OR c.budget_minor<=rp.max_campaign_budget_minor)
     AND (rp.max_audience IS NULL OR c.estimated_reach IS NULL OR c.estimated_reach<=rp.max_audience)
@@ -140,7 +142,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
     AND (s.start_at IS NULL OR datetime(s.start_at)<=datetime('now'))
     AND (s.end_at IS NULL OR datetime(s.end_at)>datetime('now'))))
    AND NOT EXISTS(SELECT 1 FROM ad_dismissals x WHERE x.ad_id=a.id AND x.user_id=?)
- `).bind(adId,placement,user.id,user.id,user.id,placement,user.id).first<any>();
+ `).bind(adId,placement,user.id,user.id,user.id,user.id,placement,user.id).first<any>();
  if(!ad)return json({error:"This sponsored item is no longer available."},404);
  if(ad.is_house_ad){
   if(eventType==="click"){
