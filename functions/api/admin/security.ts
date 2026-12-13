@@ -33,7 +33,7 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
       sum(CASE WHEN source='admin_access_denied' AND created_at>=datetime('now','-24 hours') THEN 1 ELSE 0 END) denied_24h,
       sum(CASE WHEN created_at>=datetime('now','-24 hours') THEN 1 ELSE 0 END) total_24h
       FROM system_incidents`).first<any>(),
-    env.DB.prepare(`SELECT i.id,i.source,i.severity,i.status,i.user_id,i.route,i.method,i.response_status,i.message,i.ip_hash,i.user_agent_hash,i.metadata_json,i.created_at,i.updated_at,i.resolved_at,i.resolved_by,p.username,p.display_name
+    env.DB.prepare(`SELECT i.id,i.source,i.severity,i.status,i.user_id,i.route,i.method,i.response_status,i.message,i.ip_hash,i.ip_encrypted,i.user_agent_hash,i.metadata_json,i.created_at,i.updated_at,i.resolved_at,i.resolved_by,p.username,p.display_name
       FROM system_incidents i LEFT JOIN profiles p ON p.user_id=i.user_id
       WHERE (?='all' OR i.status=?) AND (?='all' OR i.source=?) AND (?='' OR lower(i.route) LIKE '%'||lower(?)||'%' OR lower(i.message) LIKE '%'||lower(?)||'%' OR lower(i.user_id) LIKE '%'||lower(?)||'%')
       ORDER BY CASE i.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,i.created_at DESC LIMIT 200 OFFSET ?`)
