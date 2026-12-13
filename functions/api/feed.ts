@@ -32,9 +32,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?))))
    OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
+  AND (? IS NULL OR pr.username=? COLLATE NOCASE)
   AND (? IS NULL OR p.created_at<? OR (p.created_at=? AND p.id<?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT ?
- `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
+ `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
  const posts=rows.results||[];
  const last=posts[posts.length-1];
  return json({posts,nextCursor:posts.length===limit&&last?last.created_at+"~"+last.id:null});
