@@ -4,11 +4,13 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const key=params.key||"";
  let privateGroupCover=false;
  let privateStory=false;
+ let privateProfileCover=false;
  const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  const marketplace=!!marketplaceMatch;
  const storyMatch=key.match(/^story-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp|mp4|webm|mov)$/i);
+ const profileCoverMatch=key.match(/^profile-cover-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp)$/i);
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
- if(!marketplace&&!groupMatch&&!storyMatch)return json({error:"Media not found."},404);
+ if(!marketplace&&!groupMatch&&!storyMatch&&!profileCoverMatch)return json({error:"Media not found."},404);
  if(groupMatch){
   privateGroupCover=true;
   const group=await env.DB.prepare("SELECT id,owner_id,privacy FROM groups WHERE id=? AND cover_key=? AND status='active'").bind(groupMatch[1],key).first<{id:string;owner_id:string;privacy:string}>();
@@ -33,6 +35,20 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
    }
   }
  }
+ if(profileCoverMatch){
+  privateProfileCover=true;
+  const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Image not found."},404);
+  const profile=await env.DB.prepare("SELECT user_id,privacy FROM profiles WHERE user_id=? AND cover_key=?").bind(profileCoverMatch[1],key).first<{user_id:string;privacy:string}>();
+  if(!profile)return json({error:"Image not found."},404);
+  if(profile.user_id!==viewer.id){
+   const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,profile.user_id,profile.user_id,viewer.id).first();
+   if(blocked)return json({error:"Image not found."},404);
+   if(profile.privacy!=="public"){
+    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(profile.user_id,viewer.id,viewer.id,profile.user_id).first();
+    if(!friend)return json({error:"Image not found."},404);
+   }
+  }
+ }
  if(marketplace){
   const user=await getAuthUser(request,env);if(!user)return json({error:"Image not found."},404);
   const listing=await env.DB.prepare(`SELECT l.id FROM marketplace_listings l
@@ -42,7 +58,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
- const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
+ const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privateProfileCover?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
  return new Response(object.body,{headers});
 };
