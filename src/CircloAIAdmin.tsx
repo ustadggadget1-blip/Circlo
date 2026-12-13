@@ -7,14 +7,14 @@ async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
 }
 type Log = { id:string; conversation_id:string; user_id:string|null; user_message:string; assistant_message:string; model_name:string; created_at:string; username:string|null; display_name:string|null; email:string|null };
 export default function CircloAIAdmin() {
-  const [enabled,setEnabled]=useState(true),[guidance,setGuidance]=useState(""),[knowledge,setKnowledge]=useState("");
+  const [enabled,setEnabled]=useState(true),[guidance,setGuidance]=useState(""),[knowledge,setKnowledge]=useState(""),[dailyLimit,setDailyLimit]=useState(50);
   const [logs,setLogs]=useState<Log[]>([]),[q,setQ]=useState(""),[reason,setReason]=useState("");
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   async function load(search="") {
     setLoading(true);setError("");
     try { const params=new URLSearchParams();if(search.trim())params.set("q",search.trim());
-      const data=await api<{enabled:boolean;guidance:string;knowledge:string;logs:Log[]}>("/api/admin/ai?"+params.toString());
-      setEnabled(data.enabled);setGuidance(data.guidance);setKnowledge(data.knowledge);setLogs(data.logs||[]);
+      const data=await api<{enabled:boolean;guidance:string;knowledge:string;dailyLimit:number;logs:Log[]}>("/api/admin/ai?"+params.toString());
+      setEnabled(data.enabled);setGuidance(data.guidance);setKnowledge(data.knowledge);setDailyLimit(data.dailyLimit||50);setLogs(data.logs||[]);
     } catch(e) { setError(e instanceof Error?e.message:"Could not load Circlo AI settings."); }
     finally { setLoading(false); }
   }
@@ -22,7 +22,7 @@ export default function CircloAIAdmin() {
   async function save() {
     if(reason.trim().length<8){setError("Enter an audit reason of at least 8 characters.");return;}
     setSaving(true);setError("");setNotice("");
-    try { await api("/api/admin/ai",{method:"PATCH",body:JSON.stringify({enabled,guidance,knowledge,reason})});setNotice("Circlo AI settings saved.");setReason(""); }
+    try { await api("/api/admin/ai",{method:"PATCH",body:JSON.stringify({enabled,guidance,knowledge,dailyLimit,reason})});setNotice("Circlo AI settings saved.");setReason(""); }
     catch(e){setError(e instanceof Error?e.message:"Could not save AI settings.");}
     finally{setSaving(false);}
   }
@@ -32,6 +32,7 @@ export default function CircloAIAdmin() {
     <div className="ops-editor">
       <h3>Assistant controls</h3>
       <label style={{display:"flex",alignItems:"center",gap:10}}><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> Enable Circlo AI on the public website</label>
+      <label>Daily message limit per account<input type="number" min="1" max="10000" step="1" value={dailyLimit} onChange={e=>setDailyLimit(Math.max(1,Math.min(10000,Number(e.target.value)||1)))}/></label>
       <label>Owner instructions<textarea rows={5} maxLength={6000} value={guidance} onChange={e=>setGuidance(e.target.value)} placeholder="How should Circlo AI behave? Tone, answer format, support steps, escalation rules…"/></label>
       <small>{guidance.length}/6000 characters</small>
       <label>Approved Circlo knowledge<textarea rows={8} maxLength={12000} value={knowledge} onChange={e=>setKnowledge(e.target.value)} placeholder="Add confirmed app features, policies, how-to instructions, business details, pricing and support information. Avoid passwords, API keys and private customer information."/></label>

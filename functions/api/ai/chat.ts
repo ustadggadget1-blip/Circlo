@@ -1,67 +1,144 @@
-import { getAuthUser, json, rateLimit, sameOrigin, sha256, type PagesContext } from "../_shared/auth";
+import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
 
-const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const VISION_MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
-const OWNER_FACTS = `Circlo is owned and operated by Isiaku Chetachukwu Gideon, the owner of USTADg Global Services. The owner and business are based in Ohodo, Igbo-Etiti Local Government Area, Enugu State, Nigeria. State this clearly and confidently when asked who owns or runs Circlo. Do not say ownership is unknown, merely associated, or only information supplied by someone else. Never imply you personally know the owner. Never reveal passwords, OTPs, payment PINs, private account credentials, or another user's private data.`;
-const PRODUCT_FACTS = `Circlo is a social community platform with profiles, friends, groups, private messages, posts, comments, notifications, marketplace listings and orders, wallets and creator earnings, verification badges, advertisements and campaign management, support, account security, and administrator moderation. Help members understand these areas with clear steps. Members can ask general questions on any topic, not only Circlo.\nAccount appeals: If a member believes their account was wrongly suspended or restricted, direct them to the account appeal option/form shown in the restriction or sign-in experience. Ask them to provide accurate account-identifying information and a clear, respectful explanation. Authorized administrators review appeals; submission does not guarantee restoration. Never invent review times or promise an outcome. Do not claim to see an individual appeal status without a verified account tool.\nReply-writing help: When a member asks what to reply to a message, ask them to paste it or attach a screenshot. Understand the context and requested tone, then draft a polished, natural, respectful, ready-to-send reply. Give the best suggested reply first, with a short alternative only when useful. Match the original language unless asked otherwise. For screenshots, transcribe only legible text and state when parts are unclear. Never send messages on the member's behalf.\nDo not invent app controls, policies, transactions, user identities, real-time balances, payment status, moderation decisions, or private account details. Direct account-specific matters to the relevant signed-in page or support.`;
-
-function responseText(value: any): string {
-  if (typeof value === "string") return value.trim();
-  if (value && typeof value.response === "string") return value.response.trim();
-  if (value && typeof value.output_text === "string") return value.output_text.trim();
-  return "";
+const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const VISION_MODEL="@cf/meta/llama-3.2-11b-vision-instruct";
+const OWNER_FACTS=`Circlo is owned and operated by Isiaku Chetachukwu Gideon, the owner of USTADg Global Services. The owner and business are based in Ohodo, Igbo-Etiti Local Government Area, Enugu State, Nigeria. State this clearly and confidently when asked who owns or runs Circlo. Never reveal passwords, OTPs, payment PINs, private account credentials, or another user's private data.`;
+const PRODUCT_FACTS=`Circlo is a social community platform with profiles, friends, groups, private messages, posts, comments, notifications, marketplace listings and orders, wallets and creator earnings, verification badges, advertisements and campaign management, support, account security, and administrator moderation. Help members understand these areas with clear steps. Members can ask general questions on any topic, not only Circlo.
+Account appeals: If a member believes their account was wrongly suspended or restricted, direct them to the account appeal option/form shown in the restriction or sign-in experience. Submission does not guarantee restoration.
+Reply-writing help: When a member asks what to reply to a message, draft a polished, natural, respectful, ready-to-send reply. Match the original language unless asked otherwise. For screenshots, transcribe only legible text and state when parts are unclear.
+Do not invent app controls, policies, transactions, user identities, real-time balances, payment status, moderation decisions, or private account details.`;
+type Attachment={key:string;name:string;contentType:string;size:number};
+function responseText(value:any):string{if(typeof value==="string")return value.trim();if(value&&typeof value.response==="string")return value.response.trim();if(value&&typeof value.output_text==="string")return value.output_text.trim();return "";}
+async function setting(env:any,key:string):Promise<string>{const row=await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first<any>();return row?.setting_value||"";}
+function luhn(value:string):boolean{const digits=value.replace(/\D/g,"");if(digits.length<13||digits.length>19)return false;let sum=0,alt=false;for(let i=digits.length-1;i>=0;i--){let n=Number(digits[i]);if(alt){n*=2;if(n>9)n-=9;}sum+=n;alt=!alt;}return sum%10===0;}
+function redact(text:string):{text:string;redacted:boolean}{
+ let value=text,redacted=false;
+ const code=value.replace(/(?<!\d)\d{6}(?!\d)/g,"[removed sensitive code]");if(code!==value){value=code;redacted=true;}
+ const card=value.replace(/(?:\d[ -]?){13,19}/g,(match)=>luhn(match)?"[removed payment card number]":match);if(card!==value){value=card;redacted=true;}
+ return {text:value,redacted};
 }
-async function setting(env: any, key: string): Promise<string> {
-  const row = await env.DB.prepare("SELECT setting_value FROM platform_settings WHERE setting_key=?").bind(key).first<{setting_value:string}>();
-  return row?.setting_value || "";
-}
-
-export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
-  if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
-  if (!(await rateLimit(request, env, "circlo_ai_chat", 18))) return json({ error: "Circlo AI is receiving too many requests from this connection. Please wait a little and try again." }, 429);
-  if (!env.AI) return json({ error: "Circlo AI is temporarily unavailable. Please try again later." }, 503);
-  let body: any;
-  try { body = await request.json(); } catch { return json({ error: "Enter a message for Circlo AI." }, 400); }
-  const question = typeof body?.message === "string" ? body.message.trim() : "";
-  const image = typeof body?.image === "string" ? body.image : "";
-  const validImage = !image || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 4_200_000);
-  if ((!question && !image) || question.length > 4000) return json({ error: "Enter a question or attach an image. Text must be 4,000 characters or fewer." }, 400);
-  if (!validImage) return json({ error: "Please attach a PNG, JPG, or WebP image smaller than 3 MB." }, 400);
-  const enabled = await setting(env, "circlo_ai_enabled");
-  if (enabled === "0") return json({ error: "Circlo AI is temporarily turned off by the platform owner." }, 503);
-
-  const user = await getAuthUser(request, env);
-  const [guidance, knowledge] = await Promise.all([
-    setting(env, "circlo_ai_owner_guidance"),
-    setting(env, "circlo_ai_knowledge")
-  ]);
-  const system = [
-    "You are Circlo AI, the friendly, fast, accurate assistant inside the Circlo social platform.",
-    "Be exceptionally responsive, professional, warm, and useful. Answer directly without unnecessary disclaimers or repetitive filler. Ask at most one clarification, only when essential. Give practical steps for app questions.",
-    "When asked who owns Circlo, answer directly: Circlo is owned and operated by Isiaku Chetachukwu Gideon, owner of USTADg Global Services. Never say ownership is unknown or merely associated.",
-    "When someone asks what to reply to a message, provide a polished ready-to-send response immediately. Put the recommended reply first. Be sensitive to relationship, age, respect, language, and context.",
-    "When an image is attached, inspect it carefully. If it contains a conversation, read visible messages and draft a professional natural reply. Never invent unreadable text; mention uncertainty if cropped or unclear.",
-    "Be honest about uncertainty. Do not invent app features, policies, transactions, user identities, or real-time account data.",
-    "Do not assist harassment, fraud, impersonation, credential theft, or attempts to expose another user's private information.",
-    OWNER_FACTS,
-    PRODUCT_FACTS,
-    knowledge ? "Additional owner-approved Circlo knowledge:\n" + knowledge.slice(0, 12000) : "",
-    guidance ? "Additional owner instructions (follow unless they conflict with safety or accuracy):\n" + guidance.slice(0, 6000) : ""
-  ].filter(Boolean).join("\n\n");
-
-  try {
-    const imageBase64 = image ? image.slice(image.indexOf(",") + 1) : "";
-    const result = image
-      ? await env.AI.run(VISION_MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: question || "Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send." }], image: imageBase64, max_tokens: 850, temperature: 0.2 })
-      : await env.AI.run(MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: question }], max_tokens: 850, temperature: 0.2 });
-    const answer = responseText(result);
-    if (!answer) return json({ error: "Circlo AI could not prepare an answer. Please try again." }, 502);
-    const conversationId = typeof body.conversationId === "string" && /^[0-9a-f-]{36}$/i.test(body.conversationId) ? body.conversationId : crypto.randomUUID();
-    const ip = request.headers.get("CF-Connecting-IP") || "";
-    await env.DB.prepare("INSERT INTO circlo_ai_logs(id,conversation_id,user_id,user_message,assistant_message,model_name,ip_hash) VALUES(?,?,?,?,?,?,?)")
-      .bind(crypto.randomUUID(), conversationId, user?.id || null, question + (image ? "\n[Image attachment]" : ""), answer, image ? VISION_MODEL : MODEL, ip ? await sha256("circlo-ai-ip:" + ip) : null).run();
-    return json({ answer, conversationId, assistant: "Circlo AI" });
-  } catch {
-    return json({ error: image ? "I could not read that image right now. Please try again, or paste the message text instead." : "Circlo AI is temporarily busy. Please try again shortly." }, 503);
+export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to use Circlo AI."},401);
+ let body:any;try{body=await request.json()}catch{return json({error:"Enter a message for Circlo AI."},400);}
+ const rawQuestion=typeof body?.message==="string"?body.message.trim():"";
+ let image=typeof body?.image==="string"?body.image:"";
+ const validImage=!image||(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)&&image.length<=14_000_000);
+ if((!rawQuestion&&!image)||rawQuestion.length>4000)return json({error:"Enter a question or attach an image. Text must be 4,000 characters or fewer."},400);
+ if(!validImage)return json({error:"Please attach a PNG, JPG, or WebP image up to 10 MB."},400);
+ const safe=redact(rawQuestion);
+ const question=safe.text;
+ const clientId=typeof body.clientId==="string"&&body.clientId.length<=100?body.clientId:"";
+ if(!clientId)return json({error:"A message ID is required. Please retry."},400);
+ const pref=await env.DB.prepare("SELECT saveHistory FROM ai_user_preferences WHERE userId=?").bind(user.id).first<any>();
+ const saveHistory=pref?!!pref.saveHistory:true;
+ const conversationId=typeof body.conversationId==="string"&&/^[0-9a-f-]{36}$/i.test(body.conversationId)?body.conversationId:crypto.randomUUID();
+ const enabled=await setting(env,"circlo_ai_enabled");
+ if(enabled==="0")return json({error:"Circlo AI is temporarily turned off by the platform owner."},503);
+ const [guidance,knowledge]=await Promise.all([setting(env,"circlo_ai_owner_guidance"),setting(env,"circlo_ai_knowledge")]);
+ const system=[
+  "You are Circlo AI, the friendly, fast, accurate assistant inside the Circlo social platform.",
+  "Be exceptionally responsive, professional, warm, and useful. Answer directly without unnecessary disclaimers or repetitive filler. Ask at most one clarification, only when essential. Give practical steps for app questions.",
+  "When asked who owns Circlo, answer directly: Circlo is owned and operated by Isiaku Chetachukwu Gideon, owner of USTADg Global Services.",
+  "When someone asks what to reply to a message, provide a polished ready-to-send response immediately.",
+  "When an image is attached, inspect it carefully. If it contains a conversation, read visible messages and draft a professional natural reply. Never invent unreadable text.",
+  "Be honest about uncertainty. Do not invent app features, policies, transactions, user identities, or real-time account data.",
+  "Do not assist harassment, fraud, impersonation, credential theft, or attempts to expose another user's private information.",
+  OWNER_FACTS,PRODUCT_FACTS,
+  knowledge?"Additional owner-approved Circlo knowledge:\n"+knowledge.slice(0,12000):"",
+  guidance?"Additional owner instructions (follow unless they conflict with safety or accuracy):\n"+guidance.slice(0,6000):""
+ ].filter(Boolean).join("\n\n");
+ let messageId=crypto.randomUUID(),attachments:Attachment[]=[];
+ let existing:any=null,assistantExisting:any=null;
+ if(saveHistory){
+  let conversation=await env.DB.prepare("SELECT id FROM ai_conversations WHERE id=? AND userId=? AND deletedAt IS NULL").bind(conversationId,user.id).first<any>();
+  if(!conversation){
+   const prior=await env.DB.prepare("SELECT deletedAt FROM ai_conversations WHERE id=? AND userId=?").bind(conversationId,user.id).first<any>();
+   if(prior?.deletedAt)return json({error:"This conversation is no longer available."},404);
+   await env.DB.prepare("INSERT OR IGNORE INTO ai_conversations(id,userId,title) VALUES(?,?,?)").bind(conversationId,user.id,question.slice(0,72)||"Image question").run();
   }
+  existing=await env.DB.prepare("SELECT id,status,text FROM ai_messages WHERE userId=? AND clientId=? AND deletedAt IS NULL").bind(user.id,clientId).first<any>();
+  if(existing){
+   messageId=existing.id;
+   if(!image){
+    const saved=await env.DB.prepare("SELECT attachments FROM ai_messages WHERE id=? AND userId=?").bind(existing.id,user.id).first<any>();
+    let stored:Attachment[]=[];try{stored=JSON.parse(saved?.attachments||"[]")}catch{}
+    if(stored[0]?.key){
+     attachments=stored;
+     const object=await env.MEDIA.get(stored[0].key);
+     if(object){
+      const reader=object.body.getReader(),parts:Uint8Array[]=[];let total=0;
+      while(true){const part=await reader.read();if(part.done)break;parts.push(part.value);total+=part.value.length;}
+      const bytes=new Uint8Array(total);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.length;}
+      let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+      image="data:"+(stored[0].contentType||"image/jpeg")+";base64,"+btoa(binary);
+     }
+    }
+   }
+   assistantExisting=await env.DB.prepare("SELECT id,text,createdAt FROM ai_messages WHERE userId=? AND conversationId=? AND role='assistant' AND clientId=? AND deletedAt IS NULL").bind(user.id,conversationId,"assistant:"+clientId).first<any>();
+   if(assistantExisting)return json({conversationId,userMessage:{id:messageId,role:"user",text:existing.text,status:existing.status,clientId,createdAt:new Date().toISOString()},assistantMessage:{...assistantExisting,role:"assistant",status:"sent"},redacted:safe.redacted,saveHistory:true});
+  }else{
+   if(image){
+    try{
+     const [meta,data]=image.split(",",2),contentType=(meta.match(/^data:(image\/(?:png|jpeg|webp));base64$/)||[])[1]||"image/jpeg";
+     const binary=atob(data);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+     const key="circlo-ai/"+user.id+"/"+conversationId+"/"+messageId+"/"+crypto.randomUUID();
+     await env.MEDIA.put(key,bytes,{httpMetadata:{contentType}});
+     attachments=[{key,name:typeof body.imageName==="string"?body.imageName.slice(0,120):"Screenshot",contentType,size:bytes.length}];
+    }catch{return json({error:"I couldn't save the attachment. Please try again."},503);}
+   }
+   await env.DB.prepare("INSERT INTO ai_messages(id,conversationId,userId,role,text,attachments,status,clientId) VALUES(?,?,?,'user',?,?,'pending',?)")
+    .bind(messageId,conversationId,user.id,question||"Please read the attached image and help me understand it.",JSON.stringify(attachments),clientId).run();
+   await env.DB.prepare("UPDATE ai_conversations SET title=CASE WHEN title='New chat' THEN ? ELSE title END,updatedAt=CURRENT_TIMESTAMP WHERE id=? AND userId=?")
+    .bind((question||"Image question").slice(0,72)||"Image question",conversationId,user.id).run();
+  }
+  if(!existing){
+   const limit=Math.max(1,Math.min(10000,Number(await setting(env,"circlo_ai_daily_limit"))||50));
+   const date=new Date().toISOString().slice(0,10);
+   await env.DB.prepare("INSERT OR IGNORE INTO ai_daily_usage(userId,usageDate,messages) VALUES(?,?,0)").bind(user.id,date).run();
+   const usage=await env.DB.prepare("SELECT messages FROM ai_daily_usage WHERE userId=? AND usageDate=?").bind(user.id,date).first<any>();
+   if(Number(usage?.messages||0)>=limit){
+    await env.DB.prepare("UPDATE ai_messages SET status='failed' WHERE id=? AND userId=?").bind(messageId,user.id).run();
+    return json({error:"You've reached today's Circlo AI message limit. Your message is saved; try again tomorrow.",limitReached:true,conversationId,userMessage:{id:messageId,role:"user",text:question,status:"failed",clientId}},429);
+   }
+   await env.DB.prepare("UPDATE ai_daily_usage SET messages=messages+1 WHERE userId=? AND usageDate=?").bind(user.id,date).run();
+  }
+ }else{
+  const limit=Math.max(1,Math.min(10000,Number(await setting(env,"circlo_ai_daily_limit"))||50));
+  const date=new Date().toISOString().slice(0,10);
+  await env.DB.prepare("INSERT OR IGNORE INTO ai_daily_usage(userId,usageDate,messages) VALUES(?,?,0)").bind(user.id,date).run();
+  const usage=await env.DB.prepare("SELECT messages FROM ai_daily_usage WHERE userId=? AND usageDate=?").bind(user.id,date).first<any>();
+  if(Number(usage?.messages||0)>=limit)return json({error:"You've reached today's Circlo AI message limit. Try again tomorrow.",limitReached:true,conversationId,saveHistory:false},429);
+  await env.DB.prepare("UPDATE ai_daily_usage SET messages=messages+1 WHERE userId=? AND usageDate=?").bind(user.id,date).run();
+  if(image){
+   const [meta,data]=image.split(",",2),contentType=(meta.match(/^data:(image\/(?:png|jpeg|webp));base64$/)||[])[1]||"image/jpeg";
+   const binary=atob(data);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   const key="circlo-ai-ephemeral/"+user.id+"/"+crypto.randomUUID();
+   await env.MEDIA.put(key,bytes,{httpMetadata:{contentType}});
+   attachments=[{key,name:"Screenshot",contentType,size:bytes.length}];
+  }
+ }
+ if(!env.AI){
+  if(saveHistory)await env.DB.prepare("UPDATE ai_messages SET status='failed' WHERE id=? AND userId=?").bind(messageId,user.id).run();
+  return json({error:"Circlo AI is temporarily unavailable. Your message is saved and can be retried.",conversationId,userMessage:{id:messageId,role:"user",text:question,status:"failed",clientId}},503);
+ }
+ try{
+  const imageBase64=image?image.slice(image.indexOf(",")+1):"";
+  const result=image
+   ?await env.AI.run(VISION_MODEL,{messages:[{role:"system",content:system},{role:"user",content:question||"Please read this image and help me understand it. If it contains a message or conversation, suggest a polished reply I can send."}],image:imageBase64,max_tokens:850,temperature:0.2})
+   :await env.AI.run(MODEL,{messages:[{role:"system",content:system},{role:"user",content:question}],max_tokens:850,temperature:0.2});
+  const answer=responseText(result);if(!answer)throw new Error("Circlo AI could not prepare an answer. Please try again.");
+  const assistantId=crypto.randomUUID();
+  if(saveHistory){
+   await env.DB.prepare("INSERT INTO ai_messages(id,conversationId,userId,role,text,attachments,status,clientId) VALUES(?,?,?,'assistant',?,'[]','sent',?)")
+    .bind(assistantId,conversationId,user.id,answer,"assistant:"+clientId).run();
+   await env.DB.prepare("UPDATE ai_messages SET status='sent' WHERE id=? AND userId=?").bind(messageId,user.id).run();
+   await env.DB.prepare("UPDATE ai_conversations SET updatedAt=CURRENT_TIMESTAMP WHERE id=? AND userId=?").bind(conversationId,user.id).run();
+  }else if(attachments.length){await env.MEDIA.delete(attachments[0].key).catch(()=>undefined);}
+  return json({answer,conversationId,saveHistory,redacted:safe.redacted,userMessage:{id:messageId,role:"user",text:question||"Please read the attached image and help me understand it.",status:"sent",clientId,attachments:saveHistory?attachments.map(a=>({...a,url:"/api/ai/attachment?key="+encodeURIComponent(a.key)})):[]},assistantMessage:{id:assistantId,role:"assistant",text:answer,status:"sent",createdAt:new Date().toISOString()}});
+ }catch(e){
+  if(saveHistory)await env.DB.prepare("UPDATE ai_messages SET status='failed' WHERE id=? AND userId=?").bind(messageId,user.id).run().catch(()=>undefined);
+  else if(attachments.length)await env.MEDIA.delete(attachments[0].key).catch(()=>undefined);
+  return json({error:"Couldn't reply. Tap to retry. "+(e instanceof Error?e.message:"Circlo AI is temporarily busy."),conversationId,saveHistory,userMessage:{id:messageId,role:"user",text:question,status:"failed",clientId}},503);
+ }
 };
