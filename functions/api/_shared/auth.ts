@@ -90,7 +90,7 @@ export const createSession = async (env: Env, userId: string, sessionDays = SESS
   const sessionId = crypto.randomUUID();
   const tokenHash = await sha256(token);
   const expiresAt = new Date(Date.now() + sessionDays * 86400000).toISOString();
-  await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)")
+  await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at,last_seen_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)")
     .bind(sessionId, userId, tokenHash, expiresAt).run();
   return { token, sessionId };
 };
@@ -107,11 +107,14 @@ export const getAuthUser = async (request: Request, env: Env): Promise<AuthUser 
   const token = getCookieToken(request);
   if (!token) return null;
   const tokenHash = await sha256(token);
-  return env.DB.prepare(`SELECT u.id,u.email,p.username,p.display_name,p.account_type,p.verified
+  const user=await env.DB.prepare(`SELECT u.id,u.email,p.username,p.display_name,p.account_type,p.verified
     FROM sessions s JOIN users u ON u.id=s.user_id
     JOIN profiles p ON p.user_id=u.id
-    WHERE s.token_hash=? AND s.revoked_at IS NULL AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND u.status='active' AND u.deactivated_at IS NULL`)
+    WHERE s.token_hash=? AND s.revoked_at IS NULL AND datetime(s.expires_at)>CURRENT_TIMESTAMP AND u.status='active' AND u.deactivated_at IS NULL
+    AND (NOT EXISTS(SELECT 1 FROM admin_roles ar WHERE ar.user_id=u.id) OR datetime(coalesce(s.last_seen_at,s.created_at))>datetime('now','-30 minutes'))`)
     .bind(tokenHash).first<AuthUser>();
+  if(user)await env.DB.prepare("UPDATE sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE token_hash=? AND revoked_at IS NULL").bind(tokenHash).run();
+  return user;
 };
 
 export const rateLimit = async (request: Request, env: Env, action: string, maxAttempts: number): Promise<boolean> => {
