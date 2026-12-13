@@ -5,7 +5,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const url=new URL(request.url);const q=(url.searchParams.get("q")||"").trim().replace(/[\\%_]/g,"");
  if(q.length<2||q.length>50)return json({users:[]});
  const pattern=`%${q}%`;
- const rows=await env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.account_type,p.verified
+ const rows=await env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.account_type,CASE WHEN p.verification_badge='paid' AND p.verification_expires_at IS NOT NULL AND p.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE p.verification_badge END AS verification_badge,p.verification_badge_color
  FROM users u JOIN profiles p ON p.user_id=u.id
  WHERE u.status='active' AND u.id<>? AND (p.username LIKE ? COLLATE NOCASE OR p.display_name LIKE ? COLLATE NOCASE)
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))

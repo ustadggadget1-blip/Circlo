@@ -2,7 +2,7 @@ name: Circlo CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/circlo-separate-admin-panel]
   pull_request:
     branches: [main]
 
@@ -21,5 +21,5 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Type-check and build
-        run: npm run build
+      - name: Type-check and build public and admin portals
+        run: npm run build && npm run build:admin

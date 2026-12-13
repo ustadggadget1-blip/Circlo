@@ -2,7 +2,7 @@ import { getAuthUser, json, type PagesContext } from "./_shared/auth";
 
 interface FeedRow {
   id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null;
-  username: string; display_name: string; avatar_key: string | null; account_type: string;
+  username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verification_badge:string; verification_badge_color:string;
   reaction_count: number; comment_count: number; my_reaction: string | null;
 }
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
@@ -20,7 +20,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  }
  const rows=await env.DB.prepare(`
  SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
-  pr.username,pr.display_name,pr.avatar_key,pr.account_type,
+  pr.username,pr.display_name,pr.avatar_key,pr.account_type,pr.verified,CASE WHEN pr.verification_badge='paid' AND pr.verification_expires_at IS NOT NULL AND pr.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE pr.verification_badge END AS verification_badge,pr.verification_badge_color,
   (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
    AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
   (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible'

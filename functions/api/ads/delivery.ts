@@ -84,6 +84,7 @@ export const onRequestGet=async({request,env}:Context):Promise<Response>=>{
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND c.spent_minor<c.budget_minor
+    AND rp.account_type IS NOT NULL
     AND (rp.max_campaign_budget_minor IS NULL OR c.budget_minor<=rp.max_campaign_budget_minor)
     AND (rp.max_audience IS NULL OR c.estimated_reach IS NULL OR c.estimated_reach<=rp.max_audience)
     AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=?))
@@ -130,6 +131,7 @@ export const onRequestPost=async({request,env}:Context):Promise<Response>=>{
     AND (c.start_at IS NULL OR datetime(c.start_at)<=datetime('now'))
     AND (c.end_at IS NULL OR datetime(c.end_at)>datetime('now'))
     AND instr(c.placements_json,'"'||?||'"')>0
+    AND rp.account_type IS NOT NULL
     AND (rp.max_campaign_budget_minor IS NULL OR c.budget_minor<=rp.max_campaign_budget_minor)
     AND (rp.max_audience IS NULL OR c.estimated_reach IS NULL OR c.estimated_reach<=rp.max_audience)
     AND NOT EXISTS(SELECT 1 FROM ad_dismissals x WHERE x.ad_id=a.id AND x.user_id=?)

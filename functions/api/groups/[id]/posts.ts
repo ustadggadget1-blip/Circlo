@@ -28,7 +28,21 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const text=(body.text||"").trim();if(!text||text.length>5000)return json({error:"Posts must contain 1–5,000 characters."},400);
  const id=crypto.randomUUID();
  try{
-  await env.DB.prepare("INSERT INTO posts(id,author_id,body,visibility,group_id,status) VALUES(?,?,?,'group',?,'published')").bind(id,user.id,text,params.id).run();
+  const inserted=await env.DB.prepare(`
+   INSERT INTO posts(id,author_id,body,visibility,group_id,status)
+   SELECT ?,?,?,'group',?,'published' FROM profiles pr
+   WHERE pr.user_id=?
+    AND NOT EXISTS(SELECT 1 FROM reach_policies rp
+     WHERE rp.account_type=pr.account_type AND rp.organic_daily_cap IS NOT NULL
+      AND (SELECT COUNT(*) FROM posts p WHERE p.author_id=pr.user_id AND date(p.created_at)=date('now'))>=rp.organic_daily_cap)
+  `).bind(id,user.id,text,params.id,user.id).run();
+  if(!inserted.meta.changes){
+   const profile=await env.DB.prepare("SELECT account_type FROM profiles WHERE user_id=?").bind(user.id).first<any>();
+   if(!profile)return json({error:"Complete your profile before publishing."},400);
+   const policy=await env.DB.prepare("SELECT organic_daily_cap FROM reach_policies WHERE account_type=?").bind(profile.account_type).first<any>();
+   if(policy?.organic_daily_cap!==null&&policy?.organic_daily_cap!==undefined)return json({error:"You have reached today's organic posting limit for your account type."},429);
+   return json({error:"Your group post could not be published. Please try again."},500);
+  }
   const post=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.id=?`).bind(id).first();
   return json({post},201);
  }catch{return json({error:"Your group post could not be published. Please try again."},500);}
