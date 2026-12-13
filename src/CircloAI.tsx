@@ -42,7 +42,7 @@ export default function CircloAI({embedded=false,onBack,userId:accountId}:{embed
   setBusy(true);setError("");if(safe.changed)setNotice("Don't share this, I've removed it.");cache(optimistic,conv,saveHistory);bottom();
   try{
    if(!navigator.onLine)throw Error("Not sent. Tap to retry");
-   const r=await fetch("/api/ai/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:content,conversationId:convId,clientId,image,imageName:attachment?.name})}),d=await r.json();
+   const r=await fetch("/api/ai/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:content,conversationId:convId,clientId,image,imageName:attachment?.name,history:messages.slice(-12).map(m=>({role:m.role,text:m.text}))})}),d=await r.json();
    if(!r.ok){const failed={...userMsg,...(d.userMessage||{}),status:"failed" as const};const next=retry?messages.map(m=>m.clientId===clientId?failed:m):optimistic.map(m=>m.clientId===clientId?failed:m);setMessages(next);cache(next,conv,saveHistory);throw Error(d.error||"Couldn't reply. Tap to retry");}
    const sent={...userMsg,...d.userMessage,status:"sent" as const,attachments:d.userMessage?.attachments||[]},answer=d.assistantMessage as ChatMessage;
    const base=retry?messages.map(m=>m.clientId===clientId?sent:m):optimistic.map(m=>m.clientId===clientId?sent:m);const next=[...base,answer];setMessages(next);setSaveHistory(d.saveHistory!==false);cache(next,conv,d.saveHistory!==false);if(d.redacted)setNotice("Don't share this, I've removed it.");
