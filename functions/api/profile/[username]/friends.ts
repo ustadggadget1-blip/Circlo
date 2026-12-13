@@ -1,4 +1,4 @@
-import { getAuthUser, json, type PagesContext } from "../../../_shared/auth";
+import { getAuthUser, json, type PagesContext } from "../../_shared/auth";
 interface Context extends PagesContext{params:{username:string};}
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Sign in to view friends."},401);
