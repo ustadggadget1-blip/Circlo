@@ -84,6 +84,8 @@ CREATE TABLE payout_requests(
  user_id TEXT NOT NULL REFERENCES users(id),
  source_wallet_id TEXT NOT NULL REFERENCES wallets(id),
  source_amount_minor INTEGER NOT NULL CHECK(source_amount_minor>0),
+ transfer_source_minor INTEGER NOT NULL CHECK(transfer_source_minor>0),
+ service_fee_minor INTEGER NOT NULL DEFAULT 0 CHECK(service_fee_minor>=0),
  source_currency TEXT NOT NULL DEFAULT 'USD',
  destination_amount_minor INTEGER NOT NULL CHECK(destination_amount_minor>0),
  destination_currency TEXT NOT NULL,
