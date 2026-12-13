@@ -9,10 +9,10 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!listing)return json({error:"Listing not found."},404);
  const type=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
  const ext=TYPES[type];if(!ext)return json({error:"Use a JPG, PNG or WebP image."},415);
- const declared=Number(request.headers.get("Content-Length")||0);if(declared>5*1024*1024)return json({error:"Images must be smaller than 5 MB."},413);
+ const declared=Number(request.headers.get("Content-Length")||0);if(declared>10*1024*1024)return json({error:"Images must be 10 MB or smaller."},413);
  if(!request.body)return json({error:"No image was uploaded."},400);
  const reader=request.body.getReader();const chunks:Uint8Array[]=[];let total=0;
- try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>5*1024*1024){await reader.cancel();return json({error:"Images must be smaller than 5 MB."},413);}chunks.push(part.value);}}
+ try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>10*1024*1024){await reader.cancel();return json({error:"Images must be 10 MB or smaller."},413);}chunks.push(part.value);}}
  finally{reader.releaseLock();}
  if(!total)return json({error:"No image was uploaded."},400);
  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
