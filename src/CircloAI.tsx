@@ -43,7 +43,7 @@ export default function CircloAI({ embedded = false, onBack }: { embedded?: bool
   return <div className={"circlo-ai-root "+(embedded ? "circlo-ai-embedded" : "")}>
     {(embedded || open) && <section className="circlo-ai-window" role="dialog" aria-label="Chat with Circlo AI">
       <header className="circlo-ai-head">
-        {embedded && <button type="button" className="circlo-ai-back" onClick={onBack} aria-label="Back to messages">← <span>Back to messages</span></button>}
+        {embedded && <button type="button" className="circlo-ai-back circlo-ai-back-visible" onClick={onBack} aria-label="Back to messages">← <span>Back to messages</span></button>}
         <span className="circlo-ai-avatar">✦</span>
         <span className="circlo-ai-title"><strong>Circlo AI</strong><small>Ask me about Circlo or anything else</small></span>
         {!embedded && <button type="button" aria-label="Close Circlo AI" onClick={() => setOpen(false)}>×</button>}
