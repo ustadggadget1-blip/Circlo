@@ -1,4 +1,4 @@
-import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../_shared/auth";
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update your birthday."},401);
