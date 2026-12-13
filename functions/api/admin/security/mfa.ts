@@ -79,14 +79,25 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     const code = String(body?.code || "").trim();
     const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 500) : "";
     if (reason.length < 8) return json({ error: "Provide a reason of at least 8 characters to disable MFA." }, 400);
-    const row = await env.DB.prepare("SELECT totp_secret_encrypted,last_used_step,totp_enabled FROM admin_security_settings WHERE user_id=?").bind(g.user!.id).first<any>();
+    const row = await env.DB.prepare("SELECT totp_secret_encrypted,last_used_step,totp_enabled,recovery_codes_json FROM admin_security_settings WHERE user_id=?").bind(g.user!.id).first<any>();
     if (!row?.totp_enabled || !row.totp_secret_encrypted) return json({ error: "Authenticator MFA is not enabled." }, 409);
     const secret = await decryptAdminTotpSecret(env, String(row.totp_secret_encrypted));
     const step = await verifyAdminTotp(secret, code, Date.now(), row.last_used_step === null ? null : Number(row.last_used_step));
-    if (step === null) return json({ error: "Authenticator code is invalid or has already been used." }, 401);
-    const consumed = await env.DB.prepare("UPDATE admin_security_settings SET last_used_step=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND (last_used_step IS NULL OR last_used_step<?) RETURNING user_id")
-      .bind(step, g.user!.id, step).first<{ user_id: string }>();
-    if (!consumed) return json({ error: "That authenticator code has already been used." }, 401);
+    if (step !== null) {
+      const consumed = await env.DB.prepare("UPDATE admin_security_settings SET last_used_step=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND (last_used_step IS NULL OR last_used_step<?) RETURNING user_id")
+        .bind(step, g.user!.id, step).first<{ user_id: string }>();
+      if (!consumed) return json({ error: "That authenticator code has already been used." }, 401);
+    } else {
+      const recoveryHash = await sha256(code.toUpperCase());
+      let recoveryHashes: string[] = [];
+      try { recoveryHashes = JSON.parse(String(row.recovery_codes_json || "[]")); } catch { recoveryHashes = []; }
+      const index = Array.isArray(recoveryHashes) ? recoveryHashes.indexOf(recoveryHash) : -1;
+      if (index < 0) return json({ error: "Authenticator or unused recovery code is invalid." }, 401);
+      const nextHashes = recoveryHashes.filter((_: string, i: number) => i !== index);
+      const consumedRecovery = await env.DB.prepare("UPDATE admin_security_settings SET recovery_codes_json=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1 AND recovery_codes_json=? RETURNING user_id")
+        .bind(JSON.stringify(nextHashes), g.user!.id, String(row.recovery_codes_json || "[]")).first<{ user_id: string }>();
+      if (!consumedRecovery) return json({ error: "That recovery code has already been used." }, 401);
+    }
     await env.DB.batch([
       env.DB.prepare("UPDATE admin_security_settings SET totp_enabled=0,totp_secret_encrypted=NULL,pending_secret_encrypted=NULL,pending_expires_at=NULL,last_used_step=NULL,recovery_codes_json='[]',updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND totp_enabled=1")
         .bind(g.user!.id),
