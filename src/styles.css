@@ -511,3 +511,23 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 /* Circlo AI image-assisted reply composer */
 .circlo-ai-compose-row{display:flex;align-items:flex-end;gap:8px;width:100%}.circlo-ai-attach{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--line);border-radius:10px;color:var(--teal);font-size:24px;font-weight:500;cursor:pointer}.circlo-ai-attach input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.circlo-ai-attachment{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:11px}.circlo-ai-attachment img{width:42px;height:42px;object-fit:cover;border-radius:7px}.circlo-ai-attachment span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.circlo-ai-attachment button{border:0;background:transparent;color:var(--danger);font-size:20px}
+
+
+/* Mobile Circlo AI inbox: focus on the selected assistant conversation. */
+@media(max-width:650px){
+  .conversation-list.is-ai-open{display:none}
+  .chat-panel:has(.circlo-ai-embedded){width:100%;min-width:0;min-height:0}
+  .circlo-ai-embedded{width:100%;min-width:0;min-height:0;height:auto}
+  .circlo-ai-embedded .circlo-ai-window{width:100%;min-width:0;height:min(570px,calc(100dvh - 270px));min-height:390px;max-height:none}
+  .circlo-ai-embedded .circlo-ai-head{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 14px}
+  .circlo-ai-embedded .circlo-ai-back{order:0;flex:0 0 100%;width:max-content;max-width:100%;min-height:34px;justify-content:flex-start;padding:6px 10px;font-size:12px}
+  .circlo-ai-embedded .circlo-ai-avatar{order:1;flex:0 0 36px}
+  .circlo-ai-embedded .circlo-ai-title{order:2;flex:1 1 calc(100% - 55px);min-width:0}
+  .circlo-ai-embedded .circlo-ai-title strong{font-size:15px}
+  .circlo-ai-embedded .circlo-ai-title small{font-size:11px;white-space:normal}
+  .circlo-ai-embedded .circlo-ai-history{min-height:180px;padding:14px}
+  .circlo-ai-embedded .circlo-ai-welcome{margin:12px 0;font-size:13px}
+  .circlo-ai-embedded .circlo-ai-privacy{font-size:10px;padding:9px 12px}
+  .circlo-ai-embedded .circlo-ai-compose{gap:7px;padding:10px}
+  .circlo-ai-embedded .circlo-ai-compose textarea{min-width:0;font-size:14px}
+}
