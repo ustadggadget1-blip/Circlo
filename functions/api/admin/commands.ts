@@ -6,6 +6,8 @@ const owner = async (request: Request, env: any) => {
   if (!user) return { user: null, response: json({ error: "Sign in required." }, 401) };
   const role = await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area='owner' LIMIT 1").bind(user.id).first();
   if (!role) return { user: null, response: json({ error: "Owner access required." }, 403) };
+  const mfa = await env.DB.prepare("SELECT totp_enabled FROM admin_security_settings WHERE user_id=?").bind(user.id).first<any>();
+  if (!mfa?.totp_enabled) return { user: null, response: json({ error: "Enable authenticator MFA in Security Centre before using owner commands." }, 428) };
   if (!(await rateLimit(request, env, "owner_command_centre", 30))) return { user: null, response: json({ error: "Too many command requests. Try again shortly." }, 429) };
   return { user, response: null };
 };
