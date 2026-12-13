@@ -38,6 +38,13 @@ If the admin portal is used to initiate transfers, configure its matching transf
 - Wallet credit occurs only after server-side verification of transaction ID, reference, successful status, exact provider charge currency and exact provider charge amount.
 - Wallet credits are idempotent. Client redirect status is never trusted.
 
+## Paid verification
+
+- The user wallet screen offers a one-year paid-verification checkout at the owner-configured `paid_verification` price.
+- The checkout can charge in an enabled local currency; the server snapshots the FX quote and exact charge currency/amount.
+- The badge is activated for 365 days only after server-side transaction verification. The profile feed and people search automatically stop showing the paid badge after expiry.
+- An administrator can still manually grant a paid badge without an expiry, or revoke it, from Admin → Verification.
+
 ## Creator payouts
 
 - User submits a destination country, currency, bank code, beneficiary name and account number/IBAN.
@@ -72,4 +79,4 @@ If the admin portal is used to initiate transfers, configure its matching transf
 5. Test full refund, insufficient wallet balance, refund success, refund failure and retry-safe reconciliation.
 6. Verify the public app and admin portal are deployed with the same D1 binding and the correct secrets before production transactions.
 
-Flutterwave availability, supported currencies, countries, fees, settlement and transfer permissions depend on the merchant account and provider coverage. The currency list in Circlo is owner-configurable but does not override provider restrictions. Use sandbox first and do not enable live transactions until the merchant account and test cases are approved.
+Flutterwave availability, supported currencies, countries, fees, settlement and transfer permissions depend on the merchant account and provider coverage. The initial configuration includes USD, GBP, EUR, NGN, GHS, KES, UGX, TZS, ZAR, XAF, XOF, MWK, SLL, ZMW and RWF, with country mappings for the enabled Flutterwave corridors. The owner can add other ISO currency codes, country mappings and minor-unit precision in Admin → Finance pricing & currencies. This configuration does not override provider restrictions. Use sandbox first and do not enable live transactions until the merchant account and test cases are approved.
