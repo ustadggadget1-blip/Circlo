@@ -327,6 +327,7 @@ function App(){
   {appealOpen&&<div className="account-appeal-overlay" role="dialog" aria-modal="true" aria-label="Appeal account suspension"><form className="account-appeal-card" onSubmit={submitAccountAppeal}><button className="account-appeal-close" type="button" onClick={()=>setAppealOpen(false)} aria-label="Close">×</button><h2>Appeal account restriction</h2><p>Enter the email and username for the restricted account and explain why you believe the restriction should be reviewed. Do not include your password or OTP.</p><label>Email address<input type="email" required maxLength={254} value={appealEmail} onChange={e=>setAppealEmail(e.target.value)}/></label><label>Circlo username<input required minLength={3} maxLength={30} value={appealUsername} onChange={e=>setAppealUsername(e.target.value.replace(/^@/,"").toLowerCase())} placeholder="username"/></label><label>Your appeal<textarea required minLength={20} maxLength={3000} rows={5} value={appealMessage} onChange={e=>setAppealMessage(e.target.value)} placeholder="Explain what happened and why your account should be reviewed."/></label>{loginError&&<p className="auth-error" role="alert">{loginError}</p>}<button type="submit" disabled={appealBusy}>{appealBusy?"Submitting…":"Submit appeal"}</button></form></div>}
   {appealNotice&&<p className="auth-notice" role="status">{appealNotice}</p>}
   {notice&&<p className="auth-notice" role="status">{notice}</p>}
+  <CircloAI />
  </div>;
  return <div className="app-shell">
   <header className="topbar">
