@@ -61,7 +61,7 @@ function App(){
  const aiRouteActive=useRef(window.location.pathname==="/messages/circlo-ai");
  const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
  const [accountSwitcherOpen,setAccountSwitcherOpen]=useState(false);
- const [savedAccounts,setSavedAccounts]=useState<SavedAccount[]>(()=>{try{return JSON.parse(localStorage.getItem("circlo_saved_accounts")||"[]");}catch{return [];}});
+ const [savedAccounts,setSavedAccounts]=useState<SavedAccount[]>(()=>{try{const saved=JSON.parse(localStorage.getItem("circlo_saved_accounts")||"[]");return Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==="string"&&typeof item.username==="string"&&typeof item.display_name==="string").slice(0,5):[];}catch{return [];}});
 
  const [searchOpen,setSearchOpen]=useState(false);
  const [createSheetOpen,setCreateSheetOpen]=useState(false); const [composerOpen,setComposerOpen]=useState(false);
@@ -134,7 +134,7 @@ function App(){
  const [searchGroups,setSearchGroups]=useState<SearchGroupResult[]>([]);
  const [searchPosts,setSearchPosts]=useState<SearchPostResult[]>([]);
  const [searchMarketplace,setSearchMarketplace]=useState<SearchMarketplaceResult[]>([]);
- const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("circlo_recent_searches")||"[]");}catch{return [];}});
+ const [recentSearches,setRecentSearches]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem("circlo_recent_searches")||"[]");return Array.isArray(saved)?saved.filter((item):item is string=>typeof item==="string").slice(0,10):[];}catch{return [];}});
 
  const [incoming,setIncoming]=useState<FriendRow[]>([]);
  const [outgoing,setOutgoing]=useState<FriendRow[]>([]);
