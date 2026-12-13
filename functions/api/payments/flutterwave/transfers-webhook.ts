@@ -4,6 +4,7 @@ const equal=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;fo
 const complete=["SUCCESSFUL","COMPLETED"];
 const failed=["FAILED","REVERSED"];
 const finalizeCreator=async(env:any,p:any,status:string)=>{
+ if(p.status!=="processing")return;
  if(complete.includes(status)){
   await env.DB.batch([
    env.DB.prepare("UPDATE payout_requests SET status='paid',failure_reason=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='processing'").bind(p.id),
