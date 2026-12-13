@@ -1,4 +1,5 @@
-import { cookieHeader, hashPassword, json, randomToken, sha256, rateLimit, recordSecurityEvent, sameOrigin, sendAuthEmail, type PagesContext } from "../_shared/auth";
+import { cookieHeader, hashPassword, json, randomToken, sha256, rateLimit, sameOrigin, sendAuthEmail, type PagesContext } from "../_shared/auth";
+import { recordSecurityEventWithIp } from "../_shared/security-ip";
 
 const ageOn = (birthday: string, now = new Date()): number => {
   const date = new Date(`${birthday}T00:00:00.000Z`);
@@ -83,7 +84,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       await env.DB.prepare("UPDATE auth_email_delivery SET status='failed',last_error='Cloudflare Email Sending is not configured or delivery failed' WHERE user_id=? AND purpose='email_verification' AND status='queued'").bind(userId).run();
     }
     stage = "record-security-event";
-    await recordSecurityEvent(request, env, userId, "account_registered");
+    await recordSecurityEventWithIp(request, env, userId, "account_registered");
     return json({
       ok: true,
       verificationRequired: true,
