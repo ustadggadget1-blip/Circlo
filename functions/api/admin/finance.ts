@@ -56,6 +56,8 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
      SELECT ?,id,user_id,'payout_reversal','credit',?,balance_minor,'USD','payout',?,?,'{"reason":"admin_rejection"}' FROM wallets WHERE id=? AND EXISTS(SELECT 1 FROM payout_requests WHERE id=? AND status='rejected') AND changes()>0`).bind(crypto.randomUUID(),p.source_amount_minor,id,"payout-reject-refund:"+id,p.source_wallet_id,id),
     env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,after_json,reason) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,"payout_rejected","payout",id,JSON.stringify({refundMinor:p.source_amount_minor}),reason)
    ]);
+   const reversal=await env.DB.prepare("SELECT id FROM wallet_ledger WHERE idempotency_key=?").bind("payout-reject-refund:"+id).first();
+   if(!reversal)return json({error:"Payout was already processed or the wallet refund could not be completed."},409);
    return json({ok:true,status:"rejected",refundedMinor:p.source_amount_minor});
   }
   if(action==="approve_payout"){
