@@ -59,7 +59,7 @@ function App(){
  const [legalPath,setLegalPath]=useState<string>(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email","/admin/revenue","/admin/ads-settings","/ads-manager","/admin/ads-campaigns","/admin/house-ads"].includes(window.location.pathname)?window.location.pathname:"");
  function navigateLegal(path:string){setMobileMenuOpen(false);window.history.pushState({circloLegal:true},"",path);setLegalPath(path);setActive(path.startsWith("/settings")?"Settings":"Legal");window.scrollTo(0,0);}
  function closeLegal(){if(window.history.state?.circloLegal){window.history.back();return;}window.history.pushState({},"","/");setLegalPath("");setActive("Home");}
- useEffect(()=>{const onPop=()=>{const p=window.location.pathname;setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email","/admin/revenue","/admin/ads-settings","/ads-manager","/admin/ads-campaigns","/admin/house-ads"].includes(p)?p:"");if(p==="/messages/circlo-ai"){aiRouteActive.current=true;setActive("Messages");setSelectedAIChat(true);}else if(aiRouteActive.current){aiRouteActive.current=false;setSelectedAIChat(false);setActive("Messages");}};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
+ useEffect(()=>{const onPop=()=>{const p=window.location.pathname;if(!p.startsWith("/u/"))setProfileUser(null);setLegalPath(["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support","/settings","/settings/privacy","/settings/ad-preferences","/admin/support","/admin/legal","/admin/settings/support-email","/admin/revenue","/admin/ads-settings","/ads-manager","/admin/ads-campaigns","/admin/house-ads"].includes(p)?p:"");if(p.startsWith("/u/")){setProfileUser(null);const name=decodeURIComponent(p.slice(3));void openProfile(name);}else if(p==="/messages/circlo-ai"){aiRouteActive.current=true;setActive("Messages");setSelectedAIChat(true);}else if(aiRouteActive.current){aiRouteActive.current=false;setSelectedAIChat(false);setActive("Messages");}};window.addEventListener("popstate",onPop);return()=>window.removeEventListener("popstate",onPop);},[]);
  const [user,setUser]=useState<User|null>(null);
  const [authChecked,setAuthChecked]=useState(false);
  const [loginEmail,setLoginEmail]=useState("");
@@ -184,13 +184,8 @@ function App(){
  async function saveNewPassword(event:FormEvent){event.preventDefault();if(resetNewPassword!==resetConfirmPassword){setLoginError("Passwords do not match.");return;}try{const data=await api<{message:string}>("/api/auth/reset-password",{method:"POST",body:JSON.stringify({token:resetToken,password:resetNewPassword})});setNotice(data.message);setLoginError("");setUser(null);setAuthView("signin");window.history.replaceState({},"",window.location.pathname);}catch(e){setLoginError(e instanceof Error?e.message:"Password reset failed. Request a new link.");}}
  const loadFeed=useCallback(async()=>{
   setLoading(true);setError("");
-  try{
-   const data=await api<{posts:Post[]}>("/api/feed?limit=25");const base=data.posts||[];
-   const authors=[...new Set(base.map(p=>p.username).filter(Boolean))];
-   const profiles=await Promise.all(authors.map(async username=>{try{const found=await api<{users:User[]}>("/api/search?q="+encodeURIComponent(username));return found.users?.find(u=>u.username.toLowerCase()===username.toLowerCase())||null;}catch{return null;}}));
-   const byUsername=new Map(profiles.filter(Boolean).map(u=>[u!.username.toLowerCase(),u!]));
-   setPosts(base.map(p=>{const a=byUsername.get(p.username.toLowerCase());return a?{...p,username:a.username,display_name:a.display_name,avatar_key:a.avatar_key,verified:a.verified,verification_badge:a.verification_badge,verification_badge_color:a.verification_badge_color}:p;}));
-  }catch(e){setError(e instanceof Error?e.message:"Could not load your feed.");}
+  try{const data=await api<{posts:Post[]}>("/api/feed?limit=25");setPosts(data.posts||[]);}
+  catch(e){setError(e instanceof Error?e.message:"Could not load your feed.");}
   finally{setLoading(false);}
  },[]);
  const loadSponsoredAds=useCallback(async(placement:"home_feed"|"groups"|"marketplace")=>{try{const data=await api<{ads:HouseAd[]}>("/api/ads/delivery?placement="+placement);if(placement==="home_feed")setSponsoredAds(data.ads||[]);else if(placement==="groups")setGroupSponsoredAds(data.ads||[]);else setMarketplaceSponsoredAds(data.ads||[]);}catch{if(placement==="home_feed")setSponsoredAds([]);else if(placement==="groups")setGroupSponsoredAds([]);else setMarketplaceSponsoredAds([]);}},[]);
@@ -212,7 +207,7 @@ function App(){
  async function acceptTermsUpdate(){if(!termsUpdateNotice)return;try{await api("/api/legal/accept",{method:"POST",body:JSON.stringify({document:termsUpdateNotice.document,version:termsUpdateNotice.version})});setTermsUpdateNotice(null);}catch(e){setError(e instanceof Error?e.message:"Could not save your policy acceptance.");}}
  useEffect(()=>{const v=registerUsername.trim().toLowerCase();if(!v){setUsernameStatus("idle");return;}setUsernameStatus("checking");const t=window.setTimeout(()=>void checkUsername(v),400);return()=>window.clearTimeout(t);},[registerUsername]);
  useEffect(()=>{if(resendCooldown<=0)return;const t=window.setTimeout(()=>setResendCooldown(v=>Math.max(0,v-1)),1000);return()=>window.clearTimeout(t);},[resendCooldown]);
- useEffect(()=>{if(user){void loadFeed();void loadSponsoredAds("home_feed");}else setSponsoredAds([]);},[user,loadFeed,loadSponsoredAds]);
+ useEffect(()=>{if(user){void loadFeed();void loadFriends();void loadSponsoredAds("home_feed");}else setSponsoredAds([]);},[user,loadFeed,loadFriends,loadSponsoredAds]);
  useEffect(()=>{if(!user)return;if(active==="Friends")void loadFriends();if(active==="Groups"){void loadGroups();void loadGroupInvites();void loadSponsoredAds("groups");}if(active==="Messages")void loadConversations();if(active==="Marketplace"){void loadListings();void loadOrders();void loadSponsoredAds("marketplace");}if(active==="Notifications")void loadNotifications();},[active,user,loadFriends,loadGroups,loadGroupInvites,loadConversations,loadListings,loadOrders,loadNotifications,loadSponsoredAds]);
  useEffect(()=>{
   if(search.trim().length<2){setSearchResults([]);return;}
@@ -328,7 +323,7 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"Could not update notifications.");}
  }
  function go(section:Section){setActive(section);setProfileUser(null);setError("");setNotice("");}
- async function openProfile(username:string){if(!username)return;setProfileLoading(true);setProfileUser(null);setMobileMenuOpen(false);try{const result=await api<{users:User[]}>("/api/search?q="+encodeURIComponent(username));const found=result.users?.find(x=>x.username.toLowerCase()===username.toLowerCase());if(!found){setError("This profile could not be found.");return;}setProfileUser(found);window.history.pushState({circloProfile:true},"","/u/"+encodeURIComponent(found.username));window.scrollTo(0,0);}catch(e){setError(e instanceof Error?e.message:"Could not open this profile.");}finally{setProfileLoading(false);}}
+ async function openProfile(username:string){if(!username)return;setProfileLoading(true);setProfileUser(null);setMobileMenuOpen(false);try{const found=username.toLowerCase()===user.username.toLowerCase()?user:(await api<{users:User[]}>("/api/search?q="+encodeURIComponent(username))).users?.find(x=>x.username.toLowerCase()===username.toLowerCase());if(!found){setError("This profile could not be found.");return;}setProfileUser(found);window.history.pushState({circloProfile:true},"","/u/"+encodeURIComponent(found.username));window.scrollTo(0,0);}catch(e){setError(e instanceof Error?e.message:"Could not open this profile.");}finally{setProfileLoading(false);}}
  if(legalPath)return <LegalCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal}/>;
  if(!authChecked)return <div className="boot-screen"><div className="circlo-logo"><i/><b/></div><strong>Opening Circlo…</strong></div>;
  if(!user || ["verify","forgot","reset","change-email"].includes(authView))return <div className="auth-needed">
