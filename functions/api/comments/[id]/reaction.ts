@@ -1,0 +1,28 @@
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
+interface Context extends PagesContext { params:{id:string}; }
+type CommentAccess={id:string;author_id:string;post_author_id:string;visibility:string;group_id:string|null;status:string;post_status:string};
+export const onRequestPut=async({request,env,params}:Context):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to react to comments."},401);
+ if(!(await rateLimit(request,env,"comment_reaction",60)))return json({error:"You are reacting too quickly."},429);
+ const comment=await env.DB.prepare(`SELECT c.id,c.author_id,c.status,p.author_id AS post_author_id,p.visibility,p.group_id,p.status AS post_status
+ FROM post_comments c JOIN posts p ON p.id=c.post_id WHERE c.id=?`).bind(params.id).first<CommentAccess>();
+ if(!comment||comment.status!=="visible"||comment.post_status!=="published")return json({error:"Comment not found."},404);
+ if(comment.author_id!==user.id){
+  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,comment.author_id,comment.author_id,user.id).first();
+  if(blocked)return json({error:"You cannot react to this comment."},403);
+ }
+ if(comment.post_author_id!==user.id&&comment.visibility!=="public"){
+  const allowed=comment.visibility==="friends"
+   ?await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(comment.post_author_id,user.id,user.id,comment.post_author_id).first()
+   :comment.visibility==="group"&&comment.group_id
+    ?await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(comment.group_id,user.id).first()
+    :null;
+  if(!allowed)return json({error:"You cannot react to this comment."},403);
+ }
+ const existing=await env.DB.prepare("SELECT reaction FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).first<{reaction:string}>();
+ if(existing)await env.DB.prepare("DELETE FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).run();
+ else await env.DB.prepare("INSERT INTO comment_reactions(comment_id,user_id,reaction) VALUES(?,?,'like')").bind(params.id,user.id).run();
+ const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM comment_reactions WHERE comment_id=?").bind(params.id).first<{count:number}>();
+ return json({liked:!existing,reactionCount:count?.count||0});
+};
