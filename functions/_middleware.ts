@@ -56,14 +56,30 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
   const adminApi = path.startsWith("/api/admin/");
   if (adminApi) {
     try {
-      if (!(await rateLimit(context.request, context.env, "admin_api_global", 300))) {
-        context.waitUntil(recordIncident(context, "security_alert", "medium", 429, "Admin API rate limit exceeded.", null).catch(() => undefined));
-        response = new Response(JSON.stringify({ error: "Too many admin requests. Try again in 15 minutes." }), {
-          status: 429,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "900" }
+      const adminUser = await getAuthUser(context.request, context.env);
+      if (!adminUser) {
+        response = new Response(JSON.stringify({ error: "Sign in required." }), {
+          status: 401,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
         });
       } else {
-        response = await context.next();
+        const hasAdminRole = await context.env.DB.prepare(
+          "SELECT 1 AS ok FROM admin_roles WHERE user_id=? LIMIT 1"
+        ).bind(adminUser.id).first<{ ok: number }>();
+        if (!hasAdminRole) {
+          response = new Response(JSON.stringify({ error: "Administrator access required." }), {
+            status: 403,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+          });
+        } else if (!(await rateLimit(context.request, context.env, "admin_api_global", 300))) {
+          context.waitUntil(recordIncident(context, "security_alert", "medium", 429, "Admin API rate limit exceeded.", adminUser.id).catch(() => undefined));
+          response = new Response(JSON.stringify({ error: "Too many admin requests. Try again in 15 minutes." }), {
+            status: 429,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "900" }
+          });
+        } else {
+          response = await context.next();
+        }
       }
     } catch {
       response = new Response(JSON.stringify({ error: "Admin security check is temporarily unavailable." }), {
