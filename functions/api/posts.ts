@@ -39,7 +39,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     }
     await recordSecurityEvent(request,env,user.id,"post_created");
     const post = await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
-      pr.username,pr.display_name,pr.avatar_key,pr.account_type,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction
+      pr.username,pr.display_name,pr.avatar_key,pr.account_type,pr.verified,pr.paid_verified,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction
       FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.id=?`).bind(id).first();
     return json({ post },201);
   } catch {
