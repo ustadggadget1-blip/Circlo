@@ -1,6 +1,7 @@
 import {getAuthUser,json,rateLimit,sameOrigin,type PagesContext} from "../_shared/auth";
 import {decryptPayoutAccount,encryptPayoutAccount,quotePayout,createPayoutTransfer,getPayoutTransfer,findPayoutTransferByReference} from "../_shared/payouts";
 
+const sepaCountries=["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IS","IE","IT","LV","LI","LT","LU","MT","MC","NL","NO","PL","PT","RO","SM","SK","SI","ES","SE","CH"];
 const isFinance=async(env:any,id:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area IN('owner','finance') LIMIT 1").bind(id).first());
 const isOwner=async(env:any,id:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area='owner' LIMIT 1").bind(id).first());
 const platformAvailable=async(env:any)=>{
@@ -81,7 +82,7 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
   if(!Number.isSafeInteger(amount)||amount<=0||!/^[A-Z]{3}$/.test(currency)||!/^[A-Z]{2}$/.test(country)||!bankCode||accountName.length<2||!/^[A-Za-z0-9 -]{6,34}$/.test(accountNumber))return json({error:"Enter valid withdrawal and beneficiary details."},400);
   const enabled=await env.DB.prepare("SELECT countries_json FROM payout_currency_settings WHERE currency=? AND active=1").bind(currency).first<any>();
   if(!enabled)return json({error:"Destination currency is not enabled."},400);
-  const countries=JSON.parse(enabled.countries_json||"[]");if(!countries.includes(country)&&!(currency==="EUR"&&countries.includes("SEPA")))return json({error:"Country and currency combination is not enabled."},400);
+  const countries=JSON.parse(enabled.countries_json||"[]");if(!countries.includes(country)&&!(currency==="EUR"&&countries.includes("SEPA")&&sepaCountries.includes(country)))return json({error:"Country and currency combination is not enabled."},400);
   let quote;try{quote=await quotePayout(env,amount,currency);}catch(e){return json({error:e instanceof Error?e.message:"Could not quote withdrawal."},502);}
   const available=await platformAvailable(env);if(quote.sourceAmountMinor>available)return json({error:"The requested withdrawal exceeds available platform earnings.",availableMinor:available},409);
   const ciphertext=await encryptPayoutAccount(env,accountNumber);
