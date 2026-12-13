@@ -16,7 +16,9 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  if(!(await canManage(env,user.id)))return json({error:"House ad administration access required."},403);
  let body:any;try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Invalid request body."},400);
- const reason=clean(body.reason,500);\n if(reason.length<8)return json({error:"Provide an audit reason of at least 8 characters."},400);\n const title=clean(body.title,100),text=clean(body.body,2000),destination=clean(body.destinationUrl,500),url=httpsUrl(destination),cta=clean(body.callToAction,24)||"Learn more";
+ const reason=clean(body.reason,500);
+ if(reason.length<8)return json({error:"Provide an audit reason of at least 8 characters."},400);
+ const title=clean(body.title,100),text=clean(body.body,2000),destination=clean(body.destinationUrl,500),url=httpsUrl(destination),cta=clean(body.callToAction,24)||"Learn more";
  const placements=Array.isArray(body.placements)?[...new Set(body.placements.filter((x:unknown)=>["home_feed","groups","marketplace"].includes(String(x))).map(String))]:[];
  const frequency=Number(body.frequencyCap??3),daily=body.dailyCap===null||body.dailyCap===""||body.dailyCap===undefined?null:Number(body.dailyCap);
  const start=dateValue(body.startAt),end=dateValue(body.endAt),status=body.status==="draft"?"draft":"active";
