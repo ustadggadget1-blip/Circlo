@@ -154,4 +154,13 @@ CREATE TABLE admin_withdrawals(
 );
 CREATE INDEX admin_withdrawals_status_idx ON admin_withdrawals(status,created_at DESC);
 
+-- Sensible editable launch defaults for ads and server-side reach policies.
+INSERT OR IGNORE INTO ad_pricing_settings(currency,min_budget_minor,min_duration_days,max_duration_days,cpm_minor,cpc_minor,tax_percentage,platform_fee_percentage,active)
+VALUES('USD',500,1,30,250,10,0,10,1);
+INSERT OR IGNORE INTO reach_policies(id,account_type,organic_daily_cap,max_campaign_budget_minor,max_audience,frequency_cap,settings_json)
+VALUES
+ ('reach-personal','personal',20,10000000,1000000,3,'{"default":"launch"}'),
+ ('reach-creator','creator',50,10000000,1000000,3,'{"default":"launch"}'),
+ ('reach-business','business',50,10000000,1000000,3,'{"default":"launch"}');
+
 INSERT INTO schema_migrations(migration_name) VALUES('0019_global_finance_and_payouts.sql');
