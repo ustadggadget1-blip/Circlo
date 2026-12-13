@@ -28,6 +28,7 @@ DROP TRIGGER IF EXISTS payments_usd_update;
 
 ALTER TABLE payments ADD COLUMN provider_transaction_id TEXT;\nALTER TABLE payments ADD COLUMN provider_amount_minor INTEGER;
 ALTER TABLE payments ADD COLUMN provider_currency TEXT NOT NULL DEFAULT 'USD';
+ALTER TABLE payments ADD COLUMN provider_minor_unit INTEGER NOT NULL DEFAULT 2 CHECK(provider_minor_unit BETWEEN 0 AND 3);
 ALTER TABLE payments ADD COLUMN fx_rate REAL NOT NULL DEFAULT 1;
 
 CREATE TABLE payment_refunds(
@@ -51,27 +52,28 @@ CREATE INDEX payment_refunds_status_idx ON payment_refunds(status,created_at DES
 CREATE TABLE payout_currency_settings(
  currency TEXT PRIMARY KEY,
  currency_name TEXT NOT NULL,
+ minor_unit INTEGER NOT NULL DEFAULT 2 CHECK(minor_unit BETWEEN 0 AND 3),
  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),
  countries_json TEXT NOT NULL DEFAULT '[]',
  updated_by TEXT REFERENCES users(id),
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-INSERT INTO payout_currency_settings(currency,currency_name,countries_json) VALUES
- ('USD','US Dollar','["US","NG"]'),
- ('GBP','Pound Sterling','["GB"]'),
- ('EUR','Euro','["SEPA"]'),
- ('NGN','Nigerian Naira','["NG"]'),
- ('GHS','Ghanaian Cedi','["GH"]'),
- ('KES','Kenyan Shilling','["KE"]'),
- ('UGX','Ugandan Shilling','["UG"]'),
- ('TZS','Tanzanian Shilling','["TZ"]'),
- ('ZAR','South African Rand','["ZA"]'),
- ('XAF','Central African CFA Franc','["CM"]'),
- ('XOF','West African CFA Franc','["CI","SN"]'),
- ('MWK','Malawian Kwacha','["MW"]'),
- ('SLL','Sierra Leonean Leone','["SL"]'),
- ('ZMW','Zambian Kwacha','["ZM"]'),
- ('RWF','Rwandan Franc','["RW"]');
+INSERT INTO payout_currency_settings(currency,currency_name,minor_unit,countries_json) VALUES
+ ('USD','US Dollar',2,'["US","NG"]'),
+ ('GBP','Pound Sterling',2,'["GB"]'),
+ ('EUR','Euro',2,'["SEPA"]'),
+ ('NGN','Nigerian Naira',2,'["NG"]'),
+ ('GHS','Ghanaian Cedi',2,'["GH"]'),
+ ('KES','Kenyan Shilling',2,'["KE"]'),
+ ('UGX','Ugandan Shilling',0,'["UG"]'),
+ ('TZS','Tanzanian Shilling',2,'["TZ"]'),
+ ('ZAR','South African Rand',2,'["ZA"]'),
+ ('XAF','Central African CFA Franc',0,'["CM"]'),
+ ('XOF','West African CFA Franc',0,'["CI","SN"]'),
+ ('MWK','Malawian Kwacha',2,'["MW"]'),
+ ('SLL','Sierra Leonean Leone',2,'["SL"]'),
+ ('ZMW','Zambian Kwacha',2,'["ZM"]'),
+ ('RWF','Rwandan Franc',0,'["RW"]');
 
 CREATE TABLE finance_pricing(
  price_key TEXT PRIMARY KEY,
