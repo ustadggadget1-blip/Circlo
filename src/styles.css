@@ -669,13 +669,13 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .profile-posts{display:grid;gap:12px;padding:0 16px 16px}
 .profile-posts .post-card{margin:0}
 .profile-empty-card{margin:0;padding:20px;text-align:center;color:var(--muted)}
-.profile-about{display:grid;gap:10px;margin:12px}
+.profile-about{display:grid;gap:10px;margin:16px}
 .profile-about h3{margin:0;color:var(--navy);font-size:16px}
 .profile-about p{margin:0;color:var(--navy-strong);font-size:13px;line-height:1.6}
 .profile-about>div{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
 .profile-about small{color:var(--muted);font-size:11px}
 .profile-about strong{color:var(--navy);font-size:13px}
-.profile-friends-list{display:grid;gap:0;margin:12px}
+.profile-friends-list{display:grid;gap:0;margin:16px}
 .profile-friends-list>button{display:flex;align-items:center;gap:10px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
 .profile-friends-list>button>span:last-child{display:grid;gap:3px}
 .profile-friends-list strong{color:var(--navy);font-size:13px}
