@@ -1108,3 +1108,12 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .unfriend-sheet>div{display:flex;gap:10px}
 .unfriend-sheet>div button{flex:1;min-height:42px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:750}
 .unfriend-sheet>div button.secondary{border:1px solid var(--line);background:var(--card);color:var(--navy)}
+
+.notification-row.unread{background:color-mix(in srgb,var(--teal) 9%,var(--card))}
+.chat-route-active .page-backbar{display:none}
+.chat-route-active .layout{padding:0 0 calc(72px + env(safe-area-inset-bottom))}
+.chat-route-active .main-content{padding:0}
+.chat-header-avatar-button{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;padding:0;border:0;border-radius:50%;background:transparent}
+.chat-header-avatar{width:40px;height:40px}
+.message-compose{position:sticky;bottom:0}
+.reels-page:has(.reels-empty>button) .reels-heading>button{display:none}
