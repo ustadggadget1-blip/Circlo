@@ -7,12 +7,12 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  if(!viewer)return json({error:"Sign in to view reactions."},401);
  if(!(await rateLimit(request,env,"reaction_list",90)))return json({error:"You are loading reactions too quickly."},429);
  const item=kind==="post"
-  ?await env.DB.prepare("SELECT id,author_id,visibility,status,group_id FROM posts WHERE id=?").bind(params.id).first<{id:string;author_id:string;visibility:string;status:string;group_id:string|null}>()
-  :await env.DB.prepare("SELECT c.id,c.author_id,p.author_id AS post_author_id,p.visibility,p.status AS post_status,p.group_id,c.status AS comment_status FROM post_comments c JOIN posts p ON p.id=c.post_id WHERE c.id=?").bind(params.id).first<{id:string;author_id:string;post_author_id:string;visibility:string;status:string;group_id:string|null;comment_status:string}>();
+  ?await env.DB.prepare("SELECT p.id,p.author_id,p.visibility,p.status,p.group_id,u.status AS author_status,u.deactivated_at AS author_deactivated FROM posts p JOIN users u ON u.id=p.author_id WHERE p.id=?").bind(params.id).first<{id:string;author_id:string;visibility:string;status:string;group_id:string|null}>()
+  :await env.DB.prepare("SELECT c.id,c.author_id,p.author_id AS post_author_id,p.visibility,p.status AS post_status,p.group_id,c.status AS comment_status,u.status AS author_status,u.deactivated_at AS author_deactivated FROM post_comments c JOIN posts p ON p.id=c.post_id JOIN users u ON u.id=p.author_id WHERE c.id=?").bind(params.id).first<{id:string;author_id:string;post_author_id:string;visibility:string;status:string;group_id:string|null;comment_status:string;author_status:string;author_deactivated:string|null}>();
  if(!item)return json({error:"Item not found."},404);
  const postStatus=kind==="post"?(item as any).status:(item as any).post_status;
  const authorId=kind==="post"?(item as any).author_id:(item as any).post_author_id;
- if(postStatus!=="published"||(kind==="comment"&&(item as any).comment_status!=="visible"))return json({error:"Item not found."},404);
+ if((item as any).author_status!=="active"||(item as any).author_deactivated!==null||postStatus!=="published"||(kind==="comment"&&(item as any).comment_status!=="visible"))return json({error:"Item not found."},404);
  const visibility=(item as any).visibility as string;
  const groupId=(item as any).group_id as string|null;
  if(authorId!==viewer.id){
