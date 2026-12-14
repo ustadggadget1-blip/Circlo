@@ -417,8 +417,9 @@ function App(){
    await api("/api/comments/"+encodeURIComponent(comment.id),{method:"DELETE"});
    const hasReplies=(comments[postId]||[]).some(row=>(row.root_comment_id||row.parent_id)===comment.id&&row.parent_id);
    setComments(current=>({...current,[postId]:(current[postId]||[]).flatMap(row=>{
-    if(row.id!==comment.id)return [row];
-    return comment.parent_id||!hasReplies?[]:[{...row,status:"removed",body:"This comment was deleted"}];
+    if(row.id===comment.id)return comment.parent_id||!hasReplies?[]:[{...row,status:"removed",body:"This comment was deleted"}];
+    if(comment.parent_id&&row.id===(comment.root_comment_id||comment.parent_id))return [{...row,reply_count:Math.max(0,(row.reply_count||0)-1)}];
+    return [row];
    })}));
    setPosts(current=>current.map(p=>p.id===postId?{...p,comment_count:Math.max(0,p.comment_count-1)}:p));
    setCommentMenuOpen(null);
