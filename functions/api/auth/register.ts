@@ -90,7 +90,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
       verificationRequired: true,
       emailDeliveryReady: emailSent,
       message: emailSent ? "Check your email for a six-digit verification code." : "Your account is created, but email delivery is waiting for your Circlo domain to be connected.",
-      user: { id: userId, email, username, display_name: displayName, verified: false }
+      user: { id: userId, email, username, display_name: displayName, emailVerified:false, verified:false, verifiedUntil:null, verifiedSource:null }
     }, 201, { "Set-Cookie": cookieHeader(sessionToken) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
