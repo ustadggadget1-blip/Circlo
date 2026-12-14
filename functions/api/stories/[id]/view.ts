@@ -25,6 +25,16 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const story=await env.DB.prepare("SELECT id,author_id FROM stories WHERE id=? AND status='published'").bind(params.id).first<{id:string;author_id:string}>();
  if(!story)return json({error:"Story not found."},404);
  if(story.author_id!==user.id)return json({error:"Only the story owner can view its viewers."},403);
+ const url=new URL(request.url);
+ const limit=Math.max(1,Math.min(20,Number(url.searchParams.get("limit"))||20));
+ const rawCursor=url.searchParams.get("cursor");
+ let cursor:{seenAt:string;viewerId:string}|null=null;
+ if(rawCursor){try{const value=JSON.parse(atob(rawCursor.replace(/-/g,"+").replace(/_/g,"/")));if(!value||typeof value.seenAt!=="string"||typeof value.viewerId!=="string"||!value.viewerId)throw new Error();cursor=value;}catch{return json({error:"Invalid viewer cursor."},400);}}
+ const cursorSql=cursor?" AND (sv.seen_at<? OR (sv.seen_at=? AND sv.viewer_id>?))":"";
+ const cursorBinds=cursor?[cursor.seenAt,cursor.seenAt,cursor.viewerId]:[];
+ const total=await env.DB.prepare(`SELECT COUNT(*) AS count FROM story_views sv JOIN users u ON u.id=sv.viewer_id
+ WHERE sv.story_id=? AND u.status='active' AND u.deactivated_at IS NULL
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))`).bind(story.id,user.id,user.id).first<{count:number}>();
  const rows=await env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.avatar_key,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  sv.seen_at,
@@ -33,7 +43,12 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  ELSE 'none' END AS relationship
  FROM story_views sv JOIN users u ON u.id=sv.viewer_id JOIN profiles p ON p.user_id=u.id
  WHERE sv.story_id=? AND u.status='active' AND u.deactivated_at IS NULL
- AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
- ORDER BY sv.seen_at DESC LIMIT 200`).bind(user.id,user.id,user.id,story.id,user.id,user.id).all();
- return json({viewers:rows.results||[]});
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))${cursorSql}
+ ORDER BY sv.seen_at DESC,sv.viewer_id ASC LIMIT ?`).bind(user.id,user.id,user.id,story.id,user.id,user.id,...cursorBinds,limit+1).all<any>();
+ const result=rows.results||[];
+ const hasMore=result.length>limit;
+ const viewers=result.slice(0,limit);
+ const last=viewers[viewers.length-1];
+ const nextCursor=hasMore&&last?btoa(JSON.stringify({seenAt:last.seen_at,viewerId:last.id})).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""):null;
+ return json({viewers,total:total?.count||0,nextCursor,hasMore});
 };
