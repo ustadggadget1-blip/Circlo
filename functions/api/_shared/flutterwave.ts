@@ -46,8 +46,8 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string,
   }
   if(payment.purpose==="paid_verification"){
     if(payment.status==="successful"){
-      const active=await env.DB.prepare("SELECT verification_badge,verification_expires_at FROM profiles WHERE user_id=?").bind(payment.user_id).first<any>();
-      return active?.verification_badge==="paid"?{ok:true,alreadyProcessed:true}:{ok:false,error:"Paid verification payment needs profile reconciliation."};
+      const active=await env.DB.prepare("SELECT verified,verified_until,verified_source FROM users WHERE id=?").bind(payment.user_id).first<any>();
+      return active?.verified===1&&active?.verified_source==="paid_subscription"?{ok:true,alreadyProcessed:true}:{ok:false,error:"Paid verification payment needs user-record reconciliation."};
     }
     if(payment.status!=="pending")return {ok:false,error:"This verification payment is not pending."};
     const revenueKey="flutterwave-paid-verification:"+payment.id;
@@ -56,12 +56,13 @@ export const creditVerifiedWalletTopup = async (env: Env, transactionId: string,
     const platformCutMinor=Math.round(Number(payment.amount_minor)*appliedPercentage/100);
     await env.DB.batch([
       env.DB.prepare("UPDATE payments SET status='successful',verified_at=CURRENT_TIMESTAMP,provider_transaction_id=? WHERE id=? AND status='pending'").bind(tx.id,payment.id),
-      env.DB.prepare("UPDATE profiles SET verified=1,verification_badge='paid',verification_badge_color='#d6a22a',verification_expires_at=datetime('now','+365 days'),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND changes()>0").bind(payment.user_id),
+      env.DB.prepare("UPDATE users SET verified=1,verified_until=datetime('now','+365 days'),verified_source='paid_subscription',verified_granted_by=NULL,verified_grant_reason=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND changes()>0").bind(payment.user_id),
+      env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) SELECT ?,?,NULL,'verification_changed','user',?,? WHERE changes()>0").bind(crypto.randomUUID(),payment.user_id,payment.user_id,JSON.stringify({verified:1,source:"paid_subscription"})),
       env.DB.prepare("INSERT INTO platform_revenue_entries(id,revenue_type,currency,gross_minor,platform_cut_minor,creator_share_minor,applied_percentage,reference_type,reference_id,idempotency_key,metadata_json) SELECT ?,'verification','USD',amount_minor,?,0,?,'payment',?,?,? FROM payments WHERE id=? AND status='successful' AND NOT EXISTS(SELECT 1 FROM platform_revenue_entries WHERE idempotency_key=?)")
        .bind(crypto.randomUUID(),platformCutMinor,appliedPercentage,payment.id,revenueKey,JSON.stringify({provider:"flutterwave",term_days:365}),payment.id,revenueKey)
     ]);
-    const result=await env.DB.prepare("SELECT p.status,pr.verification_badge,pr.verification_expires_at FROM payments p JOIN profiles pr ON pr.user_id=p.user_id WHERE p.id=?").bind(payment.id).first<any>();
-    return result?.status==="successful"&&result?.verification_badge==="paid"?{ok:true}:{ok:false,error:"Paid verification payment needs reconciliation."};
+    const result=await env.DB.prepare("SELECT p.status,u.verified,u.verified_source,u.verified_until FROM payments p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(payment.id).first<any>();
+    return result?.status==="successful"&&result?.verified===1&&result?.verified_source==="paid_subscription"?{ok:true}:{ok:false,error:"Paid verification payment needs reconciliation."};
   }
   if(payment.purpose!=="wallet_topup")return {ok:false,error:"Unsupported payment purpose."};
   const ledgerKey = `flutterwave-wallet-topup:${payment.id}`;
