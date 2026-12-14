@@ -2,7 +2,7 @@ import { getAuthUser, json, type PagesContext } from "./_shared/auth";
 
 interface FeedRow {
   id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null;
-  username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verification_badge:string; verification_badge_color:string;
+  username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verifiedUntil:string|null; verifiedSource:string|null;
   reaction_count: number; comment_count: number; my_reaction: string | null;
 }
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
