@@ -249,11 +249,18 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 @media(min-width:651px){.top-tabs{display:none}}
 
 
+/* Navigation back bars: keep the mobile tab row and page title aligned. */
+.page-backbar{display:flex;align-items:center;gap:12px;width:100%;height:56px;min-height:56px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line);color:var(--navy)}
+.page-backbar>strong{min-width:0;overflow:hidden;font-size:17px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.page-back-button,.menu-back-button{display:grid;flex:0 0 40px;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#eef0f3;color:var(--navy)}
+.page-back-button svg,.menu-back-button svg{width:20px;height:20px}
+@media(min-width:651px){.page-backbar{display:none}}
+
 /* Full-page Menu and consistent shortcut icons. */
 .menu-page{width:100%;min-height:calc(100dvh - 104px);padding:14px 16px 24px;background:var(--page)}
-.menu-page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:12px}
+.menu-page-header{display:flex;align-items:center;justify-content:space-between;gap:10px;height:56px;min-height:56px;margin:-14px -16px 12px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .menu-page-header h1{margin:0;color:var(--navy);font-size:24px;font-weight:800}
-.menu-page-header>div{display:flex;gap:8px}
+.menu-page-header>div{display:flex;gap:8px}.menu-page-header .header-icon-button{width:40px;height:40px;min-width:40px;border-radius:50%;background:#eef0f3;color:var(--navy)}.menu-page-header h1{flex:1;font-size:20px}
 .menu-page .menu-profile-row{padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .menu-page>h3{margin:20px 0 10px;color:var(--navy);font-size:17px}
 .menu-page .menu-shortcuts{gap:10px;margin:0 0 16px}
@@ -722,7 +729,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .menu-profile-main strong{font-size:14px}.menu-profile-main small{color:var(--muted);font-size:11px}
 .menu-profile-main .user-avatar{display:grid;flex:0 0 44px;place-items:center;width:44px;height:44px;overflow:hidden;border-radius:50%}
 .menu-profile-main .user-avatar img{width:100%;height:100%;object-fit:cover}
-.menu-account-switch-trigger{display:grid;flex:0 0 40px;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--page);color:var(--navy)}
+.menu-account-switch-trigger{display:grid;flex:0 0 44px;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--page);color:var(--navy);cursor:pointer}
 .menu-account-switch-trigger svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .account-switcher-overlay{position:fixed;inset:0;z-index:96;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--navy) 34%,transparent)}
 .account-switcher-sheet{display:grid;gap:0;width:min(100%,560px);max-height:75dvh;overflow:auto;padding:0 16px calc(14px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--card)}
