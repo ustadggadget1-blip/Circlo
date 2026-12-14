@@ -8,7 +8,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  if(blocked)return json({error:"This conversation is unavailable."},403);
  const url=new URL(request.url);const before=url.searchParams.get("before");const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||30)||30));
  const rows=await env.DB.prepare(`SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,m.edited_at,
- p.username,p.display_name,
+ p.username,p.display_name,\n (SELECT mm.object_key FROM message_media mm WHERE mm.message_id=m.id LIMIT 1) AS media_key,\n (SELECT mm.mime_type FROM message_media mm WHERE mm.message_id=m.id LIMIT 1) AS mime_type,
  CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN sender.verified_until ELSE NULL END AS verifiedUntil,
  (SELECT read_at FROM message_receipts r WHERE r.message_id=m.id AND r.user_id=?) AS read_at
