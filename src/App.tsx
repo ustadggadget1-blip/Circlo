@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import LegalCenter from "./LegalCenter";
 import CircloAI from "./CircloAI";
-import VerifiedBadge from "./VerifiedBadge";
+import VerifiedBadge from "./VerifiedBadge";\nimport Avatar from "./Avatar";
 import ReactionsTrigger from "./ReactionsTrigger";
 
 type Section = "Home" | "Friends" | "Groups" | "Messages" | "Reels" | "Marketplace" | "Notifications" | "Settings" | "Legal" | "Menu";
@@ -51,7 +51,7 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  return data as T;
 }
 function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
-function Avatar({name="",avatarKey,size,className="",children}:{name?:string;avatarKey?:string|null;size?:number;className?:string;children?:any}){return <span className={"circlo-avatar "+className} style={size?{width:size,height:size,flexBasis:size}:undefined}>{children??(avatarKey?<img src={"/api/media/"+encodeURIComponent(avatarKey)} alt=""/>:initials(name))}</span>;}
+
 function relativeTime(value:string){const ms=Date.now()-new Date(value).getTime();if(!Number.isFinite(ms))return "";const m=Math.floor(ms/60000);if(m<1)return "Just now";if(m<60)return m+"m";const h=Math.floor(m/60);if(h<24)return h+"h";if(h<48)return "Yesterday";return new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric"});}
 function visibilityIcon(value:string){return value==="friends"?"users":value==="private"?"lock":"globe";}
 async function compressListingPhoto(file:File):Promise<Blob>{const bitmap=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const context=canvas.getContext("2d");if(!context)throw new Error("Photo compression is unavailable in this browser.");context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Photo compression failed.")),"image/jpeg",0.82));return blob;}
