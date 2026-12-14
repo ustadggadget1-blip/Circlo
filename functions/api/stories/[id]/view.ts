@@ -14,7 +14,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   }
   await env.DB.prepare("INSERT OR IGNORE INTO story_views(story_id,viewer_id) VALUES(?,?)").bind(story.id,user.id).run();
  }
- const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM story_views WHERE story_id=?").bind(story.id).first<{count:number}>();
+ const count=await env.DB.prepare(`SELECT COUNT(*) AS count FROM story_views sv JOIN users u ON u.id=sv.viewer_id AND u.status='active' AND u.deactivated_at IS NULL
+  WHERE sv.story_id=? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=sv.viewer_id) OR (b.blocker_id=sv.viewer_id AND b.blocked_id=?))`).bind(story.id,story.author_id,story.author_id).first<{count:number}>();
  return json({seen:true,viewCount:count?.count||0});
 };
 
