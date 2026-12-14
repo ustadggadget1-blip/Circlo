@@ -8,13 +8,13 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view group discussions."},401);
  const group=await groupAccess(env,params.id,user.id);if(!group)return json({error:"Group not found."},404);
  if(group.privacy==="private"&&group.owner_id!==user.id&&(group.status!=="active"||group.owner_blocked))return json({error:"You must be an approved member to view this discussion."},403);
- const rows=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,
+ const rows=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN au.verified_until ELSE NULL END AS verifiedUntil,
  (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
   AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
  (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible'
   AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
- FROM posts p JOIN profiles pr ON pr.user_id=p.author_id
+ FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id
  WHERE p.group_id=? AND p.visibility='group' AND p.status='published'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,user.id,user.id,user.id,user.id,params.id,user.id,user.id).all();
@@ -48,7 +48,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   }
   await saveModerationEvent(env,{targetType:"post",targetId:id,authorId:user.id,text,decision});
   if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"This group post was held because the safety checker detected potentially harmful content.":"This group post is hidden until a moderator can review it."},202);
-  const post=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.id=?`).bind(id).first();
+  const post=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN au.verified_until ELSE NULL END AS verifiedUntil,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id WHERE p.id=?`).bind(id).first();
   return json({post},201);
  }catch{return json({error:"Your group post could not be published. Please try again."},500);}
 };
