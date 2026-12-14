@@ -4,8 +4,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const url=new URL(request.url);const q=(url.searchParams.get("q")||"").trim().slice(0,80);const category=(url.searchParams.get("category")||"").trim().slice(0,60);
  const rows=await env.DB.prepare(`SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.created_at,
  p.username AS seller_username,p.display_name AS seller_name,
+ CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS seller_verified,
+ CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN seller.verified_until ELSE NULL END AS seller_verified_until,
  (SELECT object_key FROM listing_media lm WHERE lm.listing_id=l.id ORDER BY lm.sort_order LIMIT 1) AS image_key
- FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id
+ FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id JOIN users seller ON seller.id=l.seller_id
  WHERE l.status='active' AND (?='' OR l.title LIKE '%'||?||'%' OR l.description LIKE '%'||?||'%')
  AND (?='' OR l.category=?) AND l.seller_id<>?
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))
@@ -28,6 +30,6 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const id=crypto.randomUUID();
  await env.DB.prepare("INSERT INTO marketplace_listings(id,seller_id,title,description,price_minor,currency,category,condition,location_label) VALUES(?,?,?,?,?,?,?,?,?)")
  .bind(id,user.id,title,description,Number(price),currency,(typeof body.category==="string"?body.category.trim():"").slice(0,60)||null,(typeof body.condition==="string"?body.condition.trim():"").slice(0,30)||null,(typeof body.location==="string"?body.location.trim():"").slice(0,100)||null).run();
- const listing=await env.DB.prepare("SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.created_at,p.username AS seller_username,p.display_name AS seller_name FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id WHERE l.id=?").bind(id).first();
+ const listing=await env.DB.prepare("SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.created_at,p.username AS seller_username,p.display_name AS seller_name,CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS seller_verified,CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN seller.verified_until ELSE NULL END AS seller_verified_until FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id JOIN users seller ON seller.id=l.seller_id WHERE l.id=?").bind(id).first();
  return json({listing},201);
 };
