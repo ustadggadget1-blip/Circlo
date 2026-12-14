@@ -10,12 +10,12 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const [price,unit,profile,pending]=await Promise.all([
   env.DB.prepare("SELECT amount_minor FROM finance_pricing WHERE price_key='paid_verification' AND active=1").first<any>(),
   env.DB.prepare("SELECT minor_unit FROM payout_currency_settings WHERE currency=? AND active=1").bind(currency).first<any>(),
-  env.DB.prepare("SELECT verification_badge,verification_expires_at FROM profiles WHERE user_id=?").bind(user.id).first<any>(),
+  env.DB.prepare("SELECT verified,verified_until,verified_source FROM users WHERE id=?").bind(user.id).first<any>(),
   env.DB.prepare("SELECT id FROM payments WHERE user_id=? AND purpose='paid_verification' AND status='pending' AND created_at>datetime('now','-1 hour') LIMIT 1").bind(user.id).first<any>()
  ]);
  if(!price||Number(price.amount_minor)<=0)return json({error:"Paid verification is not currently available."},409);
  if(!unit)return json({error:"This payment currency is not enabled."},400);
- if(profile?.verification_badge==="paid"&&(!profile.verification_expires_at||new Date(profile.verification_expires_at).getTime()>Date.now()))return json({error:"This account already has active paid verification."},409);
+ if(profile?.verified===1&&profile?.verified_source==="paid_subscription"&&(!profile.verified_until||new Date(profile.verified_until).getTime()>Date.now()))return json({error:"This account already has active paid verification."},409);
  if(pending)return json({error:"A paid verification checkout is already pending. Complete it or wait for it to expire."},409);
  const usdMinor=Number(price.amount_minor),minorUnit=Number(unit.minor_unit??2),scale=10**minorUnit;
  let providerMinor=usdMinor,rate=1;
