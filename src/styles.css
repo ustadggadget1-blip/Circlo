@@ -202,7 +202,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .conversation-item{min-height:72px;padding:10px 12px}.mini-avatar{width:56px;height:56px;font-size:15px}
  .conversation-copy strong{font-size:15px}.conversation-copy small{font-size:13px}
  .chat-panel{min-height:380px;border:0;border-radius:0}.message-history{max-height:none;min-height:280px;padding:14px;background:#f1f2f4}
- .message-bubble{max-width:75%;padding:10px 13px;border-radius:18px}.message-mine{background:var(--navy);color:#fff}.message-mine p{color:#fff}.message-bubble p{font-size:15px}
+ .message-bubble{max-width:75%;padding:10px 13px;border-radius:18px}.message-mine{background:var(--navy);color:var(--card)}.message-mine p{color:#fff}.message-bubble p{font-size:15px}
  .message-compose{position:sticky;bottom:56px;padding:10px 12px}.message-compose input{min-height:44px;background:#f0f2f5;border:0;font-size:15px}
  .message-compose button{min-width:54px;min-height:44px;border-radius:22px;font-size:14px}
  .listing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.listing-card{border:0;border-radius:8px;background:#fff}
@@ -996,7 +996,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .profile-avatar{width:120px;height:120px;font-size:28px}
 .story-create{background:var(--card);padding-bottom:12px}
 .story-create-avatar{top:18px;left:50%;width:64px;height:64px;transform:translateX(-50%);font-size:18px}
-.story-plus{top:72px;left:calc(50% + 12px);z-index:2;width:28px;height:28px;border:3px solid var(--card);border-radius:50%;background:var(--navy);color:#fff;font-size:19px;line-height:22px}
+.story-plus{top:72px;left:calc(50% + 12px);z-index:2;width:28px;height:28px;border:3px solid var(--card);border-radius:50%;background:var(--navy);color:var(--card);font-size:19px;line-height:22px}
 .story-create>strong{position:relative;z-index:1;margin-top:0;padding:8px 0 0;background:var(--card);font-size:12px}
 .new-chat-button{width:40px;height:40px;min-width:40px;border-radius:50%;background:var(--page);color:var(--navy)}
 .chats-page{padding:0}
@@ -1034,7 +1034,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .message-compose input{flex:1;min-width:0;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:24px;background:var(--page);color:var(--navy);font:inherit;font-size:14px}
 .chat-attach-button,.chat-send-button{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:var(--page);color:var(--navy);font-size:25px}
 .chat-send-button{background:var(--page);color:var(--muted)}
-.chat-send-button.has-text{background:var(--navy);color:#fff}
+.chat-send-button.has-text{background:var(--navy);color:var(--card)}
 .chat-send-button svg{width:19px;height:19px}
 .notifications-page{padding:0 16px 16px}
 .notifications-page>.section-heading{padding:14px 0 8px}
@@ -1085,7 +1085,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .notification-main{display:flex;align-items:center;flex:1;min-width:0;gap:12px;min-height:56px;padding:8px 0;border:0;background:transparent;color:var(--navy);text-align:left}
 .notification-avatar-wrap{position:relative;display:block;flex:0 0 48px;width:48px;height:48px}
 .notification-avatar{width:48px;height:48px}
-.notification-type-badge{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--teal);color:#fff;font-size:12px;font-style:normal;font-weight:800}
+.notification-type-badge{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--teal);color:var(--card);font-size:12px;font-style:normal;font-weight:800}
 .notification-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:3px}
 .notification-copy strong{display:flex;align-items:center;gap:3px;overflow:hidden;color:var(--navy);font-size:14px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
 .notification-copy>span{color:var(--navy);font-size:13px;line-height:1.35}
@@ -1105,7 +1105,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .unfriend-sheet h2{margin:0;font-size:18px}
 .unfriend-sheet p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 .unfriend-sheet>div{display:flex;gap:10px}
-.unfriend-sheet>div button{flex:1;min-height:42px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:750}
+.unfriend-sheet>div button{flex:1;min-height:42px;border:0;border-radius:10px;background:var(--navy);color:var(--card);font-weight:750}
 .unfriend-sheet>div button.secondary{border:1px solid var(--line);background:var(--card);color:var(--navy)}
 
 .notification-row.unread{background:color-mix(in srgb,var(--teal) 9%,var(--card))}
