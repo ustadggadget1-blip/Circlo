@@ -6,6 +6,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  p.username AS seller_username,p.display_name AS seller_name,
  CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS seller_verified,
  CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN seller.verified_until ELSE NULL END AS seller_verified_until,
+ CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN seller.verified_until ELSE NULL END AS sellerVerifiedUntil,
  (SELECT object_key FROM listing_media lm WHERE lm.listing_id=l.id ORDER BY lm.sort_order LIMIT 1) AS image_key
  FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id JOIN users seller ON seller.id=l.seller_id
  WHERE l.status='active' AND (?='' OR l.title LIKE '%'||?||'%' OR l.description LIKE '%'||?||'%')
