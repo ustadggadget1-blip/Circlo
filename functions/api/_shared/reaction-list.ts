@@ -66,7 +66,7 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
     OR (vf.addressee_id=? AND vf.requester_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)))) AS mutual_count
  FROM ${table} r JOIN users u ON u.id=r.user_id JOIN profiles p ON p.user_id=r.user_id
  WHERE ${baseWhere}${whereType}${cursorWhere}
- ORDER BY _sort_order ASC,r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,...cursorBinds,viewer.id,viewer.id,viewer.id,limit+1).all<any>();
+ ORDER BY _sort_order ASC,r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,...cursorBinds,limit+1).all<any>();
  const result=rows.results||[];
  const hasMore=result.length>limit;
  const page=result.slice(0,limit);
