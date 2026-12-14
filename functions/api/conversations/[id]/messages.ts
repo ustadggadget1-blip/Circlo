@@ -9,8 +9,10 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const url=new URL(request.url);const before=url.searchParams.get("before");const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||30)||30));
  const rows=await env.DB.prepare(`SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,m.edited_at,
  p.username,p.display_name,
+ CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+ CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN sender.verified_until ELSE NULL END AS verifiedUntil,
  (SELECT read_at FROM message_receipts r WHERE r.message_id=m.id AND r.user_id=?) AS read_at
- FROM messages m JOIN profiles p ON p.user_id=m.sender_id
+ FROM messages m JOIN profiles p ON p.user_id=m.sender_id JOIN users sender ON sender.id=m.sender_id
  WHERE m.conversation_id=? AND m.deleted_at IS NULL AND (? IS NULL OR m.created_at<?)
  ORDER BY m.created_at DESC,m.id DESC LIMIT ?`).bind(user.id,params.id,before,before,limit).all();
  return json({messages:(rows.results||[]).reverse()});
@@ -46,7 +48,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   if(setting?.enabled!==0)notificationStatements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'new_message','conversation',?,?)").bind(crypto.randomUUID(),recipient.user_id,user.id,params.id,JSON.stringify({messageId:id})));
  }
  const prior=await env.DB.prepare("SELECT id FROM messages WHERE id=? AND conversation_id=? AND sender_id=?").bind(id,params.id,user.id).first();
- if(prior){const message=await env.DB.prepare("SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,p.username,p.display_name FROM messages m JOIN profiles p ON p.user_id=m.sender_id WHERE m.id=?").bind(id).first();return json({message,duplicate:true});}
+ if(prior){const message=await env.DB.prepare("SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,p.username,p.display_name,CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN sender.verified_until ELSE NULL END AS verifiedUntil FROM messages m JOIN profiles p ON p.user_id=m.sender_id JOIN users sender ON sender.id=m.sender_id WHERE m.id=?").bind(id).first();return json({message,duplicate:true});}
  const statements=[
   env.DB.prepare("INSERT INTO messages(id,conversation_id,sender_id,body,message_type,reply_to_id) VALUES(?,?,?,?,'text',?)").bind(id,params.id,user.id,text,body.replyToId||null),
   env.DB.prepare("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(params.id),
