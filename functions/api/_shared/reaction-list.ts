@@ -33,8 +33,8 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  if(type&&!reactionTypes.includes(type))return json({error:"Unsupported reaction type."},400);
  const limit=Math.max(1,Math.min(20,Number(new URL(request.url).searchParams.get("limit"))||20));
  const cursor=new URL(request.url).searchParams.get("cursor");
- let offset=0;
- if(cursor){try{const decoded=atob(cursor.replace(/-/g,"+").replace(/_/g,"/"));offset=Number(decoded);if(!Number.isSafeInteger(offset)||offset<0)throw new Error();}catch{return json({error:"Invalid reaction cursor."},400);}}
+ let cursorState:{sortOrder:number;createdAt:string;userId:string}|null=null;
+ if(cursor){try{const decoded=JSON.parse(atob(cursor.replace(/-/g,"+").replace(/_/g,"/")));if(!decoded||![0,1,2].includes(decoded.sortOrder)||typeof decoded.createdAt!=="string"||typeof decoded.userId!=="string"||!decoded.userId)throw new Error();cursorState=decoded;}catch{return json({error:"Invalid reaction cursor."},400);}}
  const baseWhere=`r.${itemColumn}=? AND u.status='active' AND u.deactivated_at IS NULL
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))`;
  const binds=[params.id,viewer.id,viewer.id];
@@ -45,7 +45,12 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  const whereType=type?" AND r.reaction=?":"";
  const filterBinds:any[]=[...binds];
  if(type)filterBinds.push(type);
+ const sortOrderExpr=`CASE WHEN r.user_id=? THEN 0
+  WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=? AND f.addressee_id=r.user_id) OR (f.requester_id=r.user_id AND f.addressee_id=?))) THEN 1 ELSE 2 END`;
+ const cursorWhere=cursorState?` AND (${sortOrderExpr}>? OR (${sortOrderExpr}=? AND (r.created_at<? OR (r.created_at=? AND r.user_id>?))))`: "";
+ const cursorBinds=cursorState?[viewer.id,viewer.id,viewer.id,cursorState.sortOrder,viewer.id,viewer.id,viewer.id,cursorState.sortOrder,cursorState.createdAt,cursorState.createdAt,cursorState.userId]:[];
  const rows=await env.DB.prepare(`SELECT r.user_id AS id,r.reaction AS reaction_type,r.created_at,
+ ${sortOrderExpr} AS _sort_order,
  p.username,p.display_name,p.avatar_key,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN r.user_id=? THEN 'self'
@@ -60,14 +65,13 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
    AND ((vf.requester_id=? AND vf.addressee_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)
     OR (vf.addressee_id=? AND vf.requester_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)))) AS mutual_count
  FROM ${table} r JOIN users u ON u.id=r.user_id JOIN profiles p ON p.user_id=r.user_id
- WHERE ${baseWhere}${whereType}
- ORDER BY CASE WHEN r.user_id=? THEN 0
-  WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=? AND f.addressee_id=r.user_id) OR (f.requester_id=r.user_id AND f.addressee_id=?))) THEN 1 ELSE 2 END,
-  r.created_at DESC,r.user_id ASC LIMIT ? OFFSET ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,viewer.id,viewer.id,viewer.id,limit+1,offset).all<any>();
+ WHERE ${baseWhere}${whereType}${cursorWhere}
+ ORDER BY _sort_order ASC,r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,...cursorBinds,viewer.id,viewer.id,viewer.id,limit+1).all<any>();
  const result=rows.results||[];
  const hasMore=result.length>limit;
  const page=result.slice(0,limit);
  const last=page[page.length-1];
- const nextCursor=hasMore?btoa(String(offset+limit)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""):null;
- return json({total,counts,users:page,nextCursor,hasMore});
+ const nextCursor=hasMore&&last?btoa(JSON.stringify({sortOrder:last._sort_order,createdAt:last.created_at,userId:last.id})).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,""):null;
+ const users=page.map(({_sort_order,...user}:any)=>user);
+ return json({total,counts,users,nextCursor,hasMore});
 }
