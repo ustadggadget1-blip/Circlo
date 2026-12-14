@@ -91,7 +91,6 @@ function App(){
  const storyGalleryRef=useRef<HTMLInputElement|null>(null);
  const storyCameraRef=useRef<HTMLInputElement|null>(null);
   const [legalPath,setLegalPath]=useState<string>(()=>{const path=normalizeSettingsPath(window.location.pathname);return ["/legal","/terms","/privacy","/community-standards","/cookies","/ads-policy","/monetization-terms","/refund-policy","/support",...SETTINGS_PATHS].includes(path)?path:"";});
-  const menuReturnTab=useRef<Section>("Home");
   function navigateLegal(path:string,replace=false){const target=normalizeSettingsPath(path);setMobileMenuOpen(false);if(replace)window.history.replaceState({...window.history.state,circloRoute:!!window.history.state?.circloRoute,circloLegal:true},"",target);else if(window.location.pathname!==target)window.history.pushState({circloRoute:true,circloLegal:true},"",target);setLegalPath(target);setActive(target.startsWith("/settings")?"Settings":"Legal");window.scrollTo(0,0);}
   function goBack(){if(window.history.state?.circloRoute){window.history.back();return;}window.history.replaceState({circloRoute:false},"","/");setLegalPath("");setMobileMenuOpen(false);setProfileUser(null);setSelectedConversation(null);setSelectedAIChat(false);setActive("Home");window.scrollTo(0,0);}
   function closeLegal(){goBack();}
