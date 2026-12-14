@@ -3,8 +3,8 @@ interface Context extends PagesContext{params:{id:string};}
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view this listing."},401);
  const listing=await env.DB.prepare(`SELECT l.id,l.seller_id,l.title,l.description,l.price_minor,l.currency,l.category,l.condition,l.location_label,l.status,l.created_at,l.updated_at,
- p.username AS seller_username,p.display_name AS seller_name
- FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id
+ p.username AS seller_username,p.display_name AS seller_name,CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS seller_verified,CASE WHEN seller.verified=1 AND (seller.verified_until IS NULL OR datetime(seller.verified_until)>CURRENT_TIMESTAMP) THEN seller.verified_until ELSE NULL END AS seller_verified_until
+ FROM marketplace_listings l JOIN profiles p ON p.user_id=l.seller_id JOIN users seller ON seller.id=l.seller_id
  WHERE l.id=? AND l.status='active'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))`).bind(params.id,user.id,user.id).first();
  if(!listing)return json({error:"Listing not found."},404);
