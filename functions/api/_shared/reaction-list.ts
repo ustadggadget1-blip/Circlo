@@ -55,12 +55,17 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
   WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=? AND f.addressee_id=r.user_id) OR (f.requester_id=r.user_id AND f.addressee_id=?))) THEN 'friend'
   WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='pending' AND f.requester_id=? AND f.addressee_id=r.user_id) THEN 'requested'
   ELSE 'none' END AS relationship,
- (SELECT COUNT(*) FROM friendships mf JOIN friendships vf ON vf.status='accepted' AND ((vf.requester_id=? AND vf.addressee_id=mf.requester_id) OR (vf.requester_id=mf.requester_id AND vf.addressee_id=?)) WHERE mf.status='accepted' AND mf.requester_id=r.user_id OR mf.status='accepted' AND mf.addressee_id=r.user_id) AS mutual_count
+ (SELECT f.id FROM friendships f WHERE f.status='pending' AND f.requester_id=? AND f.addressee_id=r.user_id LIMIT 1) AS request_id,
+ (SELECT COUNT(DISTINCT CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)
+  FROM friendships mf WHERE mf.status='accepted' AND (mf.requester_id=r.user_id OR mf.addressee_id=r.user_id)
+  AND EXISTS(SELECT 1 FROM friendships vf WHERE vf.status='accepted'
+   AND ((vf.requester_id=? AND vf.addressee_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)
+    OR (vf.addressee_id=? AND vf.requester_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)))) AS mutual_count
  FROM ${table} r JOIN users u ON u.id=r.user_id JOIN profiles p ON p.user_id=r.user_id
  WHERE ${baseWhere}${whereType}${whereCursor}
  ORDER BY CASE WHEN r.user_id=? THEN 0
   WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=? AND f.addressee_id=r.user_id) OR (f.requester_id=r.user_id AND f.addressee_id=?))) THEN 1 ELSE 2 END,
-  r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...queryBinds).all<any>();
+  r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...queryBinds).all<any>();
  const result=rows.results||[];
  const hasMore=result.length>limit;
  const page=result.slice(0,limit);
