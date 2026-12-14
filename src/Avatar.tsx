@@ -10,7 +10,7 @@ type AvatarProps = {
 };
 
 function initials(name: string) {
-  return (name || "U").trim().split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+  return (name || "U").trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
 }
 
 export default function Avatar({ name = "", avatarKey, size, className = "", children, badge }: AvatarProps) {
