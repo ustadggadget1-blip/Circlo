@@ -4,7 +4,7 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
   const user = await getAuthUser(request, env);
   if (!user) return json({ error: "Sign in to continue." }, 401);
-  if (user.verified) return json({ ok: true, message: "Your email is already verified." });
+  if (user.emailVerified) return json({ ok: true, message: "Your email is already verified." });
   const recent = await env.DB.prepare("SELECT created_at FROM auth_email_delivery WHERE user_id=? AND purpose='email_verification' ORDER BY created_at DESC LIMIT 1")
     .bind(user.id).first<{created_at:string}>();
   if (recent && Date.now() - new Date(recent.created_at.replace(" ","T")+"Z").getTime() < 60000)
