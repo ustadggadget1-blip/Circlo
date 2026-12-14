@@ -24,6 +24,19 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!member)return json({error:"Conversation not found."},404);
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=? AND other.user_id<>?").bind(user.id,user.id,params.id,user.id).first();
  if(blocked)return json({error:"This conversation is unavailable."},403);
+ const conversation=await env.DB.prepare("SELECT kind FROM conversations WHERE id=?").bind(params.id).first<{kind:string}>();
+ if(conversation?.kind==="direct"){
+  const recipient=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>? LIMIT 1").bind(params.id,user.id).first<{user_id:string}>();
+  if(recipient){
+   const policyRow=await env.DB.prepare("SELECT json_extract(settings_json,'$.whoCanMessage') AS policy FROM user_settings WHERE user_id=? AND section='messages'").bind(recipient.user_id).first<{policy:string|null}>();
+   const policy=policyRow?.policy||"friends";
+   if(policy==="nobody")return json({error:"This person is not accepting messages."},403);
+   if(policy==="friends"){
+    const friendship=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(user.id,recipient.user_id,recipient.user_id,user.id).first();
+    if(!friendship)return json({error:"You can send messages after becoming friends."},403);
+   }
+  }
+ }
  const type=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase(),spec=TYPES[type];
  if(!spec)return json({error:"Attach a JPG, PNG, WebP, MP4, WebM or MOV file."},415);
  const declared=Number(request.headers.get("Content-Length")||0);if(declared>spec.limit)return json({error:"This file is larger than the upload limit."},413);
