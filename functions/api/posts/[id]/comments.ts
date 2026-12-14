@@ -27,13 +27,13 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  CASE WHEN reply_user.verified=1 AND (reply_user.verified_until IS NULL OR datetime(reply_user.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS reply_to_verified,
  CASE WHEN reply_user.verified=1 AND (reply_user.verified_until IS NULL OR datetime(reply_user.verified_until)>CURRENT_TIMESTAMP) THEN reply_user.verified_until ELSE NULL END AS replyToVerifiedUntil,
  (SELECT COUNT(*) FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.parent_id IS NOT NULL AND child.status='visible') AS reply_count,
- (SELECT COUNT(*) FROM comment_reactions cr WHERE cr.comment_id=c.id) AS reaction_count,
+ (SELECT COUNT(*) FROM comment_reactions cr JOIN users cru ON cru.id=cr.user_id AND cru.status='active' AND cru.deactivated_at IS NULL WHERE cr.comment_id=c.id AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=cr.user_id) OR (rb.blocker_id=cr.user_id AND rb.blocked_id=?))) AS reaction_count,
  (SELECT cr.reaction FROM comment_reactions cr WHERE cr.comment_id=c.id AND cr.user_id=? LIMIT 1) AS my_reaction
  FROM post_comments c JOIN profiles p ON p.user_id=c.author_id JOIN users author ON author.id=c.author_id
  LEFT JOIN profiles rp ON rp.user_id=c.reply_to_user_id LEFT JOIN users reply_user ON reply_user.id=c.reply_to_user_id
- WHERE c.post_id=? AND (c.status='visible' OR (c.status='removed' AND EXISTS(SELECT 1 FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.status='visible')))
+ WHERE c.post_id=? AND author.status='active' AND author.deactivated_at IS NULL AND (c.status='visible' OR (c.status='removed' AND EXISTS(SELECT 1 FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.status='visible')))
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.author_id) OR (b.blocker_id=c.author_id AND b.blocked_id=?))
- ORDER BY COALESCE((SELECT root.created_at FROM post_comments root WHERE root.id=COALESCE(c.root_comment_id,c.id)),c.created_at),CASE WHEN c.parent_id IS NULL THEN 0 ELSE 1 END,c.created_at ASC LIMIT 500`).bind(viewer.id,params.id,viewer.id,viewer.id).all();
+ ORDER BY COALESCE((SELECT root.created_at FROM post_comments root WHERE root.id=COALESCE(c.root_comment_id,c.id)),c.created_at),CASE WHEN c.parent_id IS NULL THEN 0 ELSE 1 END,c.created_at ASC LIMIT 500`).bind(viewer.id,viewer.id,viewer.id,params.id,viewer.id,viewer.id).all();
  return json({comments:rows.results||[]});
 };
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
