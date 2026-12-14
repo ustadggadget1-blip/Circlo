@@ -23,6 +23,9 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
  const existing=await env.DB.prepare("SELECT reaction FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).first<{reaction:string}>();
  if(existing)await env.DB.prepare("DELETE FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).run();
  else await env.DB.prepare("INSERT INTO comment_reactions(comment_id,user_id,reaction) VALUES(?,?,'like')").bind(params.id,user.id).run();
- const count=await env.DB.prepare("SELECT COUNT(*) AS count FROM comment_reactions WHERE comment_id=?").bind(params.id).first<{count:number}>();
+ const count=await env.DB.prepare(`SELECT COUNT(*) AS count FROM comment_reactions r
+ JOIN users u ON u.id=r.user_id AND u.status='active' AND u.deactivated_at IS NULL
+ WHERE r.comment_id=? AND NOT EXISTS(SELECT 1 FROM blocks b
+  WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))`).bind(params.id,user.id,user.id).first<{count:number}>();
  return json({liked:!existing,reactionCount:count?.count||0});
 };
