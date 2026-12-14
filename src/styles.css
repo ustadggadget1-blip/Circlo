@@ -863,7 +863,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .marketplace-filter-tabs{padding:0;gap:8px}
 .marketplace-filter-select,.marketplace-location-filter{width:100%;margin:0 0 12px}
 .marketplace-page .listing-grid,.marketplace-page .market-empty,.marketplace-page .orders-link-row{margin-left:0;margin-right:0}
-.marketplace-page .orders-link-row{padding-left:0;padding-right:0}
+.marketplace-page .orders-link-row{padding-left:0;padding-right:0;margin-top:0}.marketplace-page .listing-grid{margin-top:0}.marketplace-page .chat-search{margin:0}.marketplace-page .marketplace-filter-select,.marketplace-page .marketplace-location-filter{margin:0}
 .marketplace-page>.section-card{padding:0}
 .reels-empty,.market-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:220px;height:220px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
 .reels-empty>svg,.market-empty>svg{display:block;width:48px;height:48px;flex:0 0 48px;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
