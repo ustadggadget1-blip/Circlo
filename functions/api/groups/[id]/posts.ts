@@ -9,9 +9,9 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const group=await groupAccess(env,params.id,user.id);if(!group)return json({error:"Group not found."},404);
  if(group.privacy==="private"&&group.owner_id!==user.id&&(group.status!=="active"||group.owner_blocked))return json({error:"You must be an approved member to view this discussion."},403);
  const rows=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.created_at,p.edited_at,pr.username,pr.display_name,pr.avatar_key,CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN au.verified_until ELSE NULL END AS verifiedUntil,
- (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
+ (SELECT COUNT(*) FROM post_reactions r JOIN users ru ON ru.id=r.user_id AND ru.status='active' AND ru.deactivated_at IS NULL WHERE r.post_id=p.id
   AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
- (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible'
+ (SELECT COUNT(*) FROM post_comments c JOIN users cu ON cu.id=c.author_id AND cu.status='active' AND cu.deactivated_at IS NULL WHERE c.post_id=p.id AND c.status='visible'
   AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id
