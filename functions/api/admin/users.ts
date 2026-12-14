@@ -3,10 +3,13 @@ import { decryptSecurityIp } from "../_shared/security-ip";
 const allowed=async(env:any,id:string)=>!!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area IN('owner','users') LIMIT 1").bind(id).first());
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const admin=await getAuthUser(request,env);if(!admin)return json({error:"Sign in required."},401);if(!(await allowed(env,admin.id)))return json({error:"User administration access required."},403);
- const url=new URL(request.url),q=(url.searchParams.get("q")||"").trim().slice(0,80),status=(url.searchParams.get("status")||"all").toLowerCase();
+ const url=new URL(request.url),q=(url.searchParams.get("q")||"").trim().slice(0,80),status=(url.searchParams.get("status")||"all").toLowerCase(),verifiedOnly=url.searchParams.get("verified")==="1"?1:0;
  const valid=["all","active","suspended","pending","deleted"];if(!valid.includes(status))return json({error:"Invalid status filter."},400);
  const rows=await env.DB.prepare(`SELECT u.id,u.email,u.phone,u.status,u.created_at,u.updated_at,u.email_verified_at,
- p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.website_url,p.location_label,p.privacy,p.account_type,p.verified,p.verification_badge,p.verification_badge_color,
+ p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.website_url,p.location_label,p.privacy,p.account_type,
+ CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+ CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verified_until,
+ u.verified_source,u.verified_granted_by,u.verified_grant_reason,
  w.currency AS wallet_currency,w.balance_minor AS wallet_balance_minor,
  (SELECT COALESCE(SUM(COALESCE(l.creator_share_minor,0)),0) FROM wallet_ledger l WHERE l.user_id=u.id) AS lifetime_creator_earnings_minor,
  (SELECT COUNT(*) FROM posts x WHERE x.author_id=u.id) AS post_count,
@@ -19,7 +22,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  (SELECT e.ip_hash FROM security_events e WHERE e.user_id=u.id ORDER BY e.created_at DESC LIMIT 1) AS last_ip_hash
  FROM users u LEFT JOIN profiles p ON p.user_id=u.id LEFT JOIN wallets w ON w.user_id=u.id
  WHERE (?='' OR u.status=?) AND (?='' OR lower(coalesce(u.email,'')) LIKE '%'||lower(?)||'%' OR lower(coalesce(p.username,'')) LIKE '%'||lower(?)||'%' OR lower(coalesce(p.display_name,'')) LIKE '%'||lower(?)||'%')
- ORDER BY u.created_at DESC LIMIT 100`).bind(status==="all"?"":status,status==="all"?"":status,q,q,q,q).all<any>();
+ AND (?=0 OR (u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP)))
+ ORDER BY u.created_at DESC LIMIT 100`).bind(status==="all"?"":status,status==="all"?"":status,q,q,q,q,verifiedOnly).all<any>();
  const users=await Promise.all((rows.results||[]).map(async (row:any)=>({ ...row,
   last_ip_address:await decryptSecurityIp(env,row.last_ip_encrypted),
   avatar_url:row.avatar_key?"/api/admin/users/"+encodeURIComponent(row.id)+"/avatar":null,
@@ -34,19 +38,25 @@ export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=
  let b:any;try{b=await request.json();}catch{return json({error:"Invalid request."},400);}
  const id=String(b.id||""),action=String(b.action||""),reason=typeof b.reason==="string"?b.reason.trim().slice(0,500):"";
  if(!id||reason.length<8)return json({error:"Choose a user and provide an audit reason of at least 8 characters."},400);
- if(action==="set_verification"){
-  const badge=String(b.verificationBadge||"none"),color=String(b.badgeColor||"").trim();
-  if(!["none","normal","paid"].includes(badge)||!/^#[0-9a-fA-F]{6}$/.test(color))return json({error:"Choose a valid badge type and six-digit hex colour."},400);
-  const before=await env.DB.prepare("SELECT verification_badge,verification_badge_color FROM profiles WHERE user_id=?").bind(id).first<{verification_badge:string;verification_badge_color:string}>();
-  if(!before)return json({error:"User profile not found."},404);
-  const target=await env.DB.prepare("SELECT status FROM users WHERE id=?").bind(id).first<{status:string}>();
-  if(!target||target.status==="deleted"||target.status==="pending")return json({error:"This account is not eligible for verification."},409);
+ if(action==="grant_verification"||action==="remove_verification"||action==="set_verification"){
+  const target=await env.DB.prepare("SELECT id,status,verified,verified_until,verified_source,verified_granted_by,verified_grant_reason FROM users WHERE id=?").bind(id).first<any>();
+  if(!target)return json({error:"User not found."},404);
+  if(target.status==="deleted"||target.status==="pending")return json({error:"This account is not eligible for verification."},409);
+  const grant=action==="grant_verification"||(action==="set_verification"&&String(b.verificationBadge||"none")!=="none");
+  let until:string|null=null;
+  if(grant&&b.verifiedUntil){
+   const date=String(b.verifiedUntil);
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+"T00:00:00Z")))return json({error:"Choose a valid verification end date."},400);
+   until=new Date(date+"T23:59:59.999Z").toISOString();
+  }
+  const after={verified:grant?1:0,verified_until:grant?until:null,verified_source:grant?"admin_grant":null,verified_granted_by:grant?admin.id:null,verified_grant_reason:grant?reason:null};
   await env.DB.batch([
-   env.DB.prepare("UPDATE profiles SET verification_badge=?,verification_badge_color=?,verification_expires_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(badge,color,id),
-   env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,"user_verification_updated","user",id,JSON.stringify(before),JSON.stringify({verification_badge:badge,verification_badge_color:color}),reason),
-   env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,metadata_json) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,"admin_verification_updated",JSON.stringify({admin_id:admin.id,badge,color,reason}))
+   env.DB.prepare("UPDATE users SET verified=?,verified_until=?,verified_source=?,verified_granted_by=?,verified_grant_reason=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(after.verified,after.verified_until,after.verified_source,after.verified_granted_by,after.verified_grant_reason,id),
+   env.DB.prepare("INSERT INTO admin_audit_log(id,admin_id,action,target_type,target_id,before_json,after_json,reason) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),admin.id,grant?"user_verification_granted":"user_verification_removed","user",id,JSON.stringify({verified:target.verified,verified_until:target.verified_until,verified_source:target.verified_source,verified_granted_by:target.verified_granted_by}),JSON.stringify(after),reason),
+   env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'verification_changed','user',?,?)").bind(crypto.randomUUID(),id,admin.id,id,JSON.stringify({verified:after.verified,verifiedUntil:after.verified_until})),
+   env.DB.prepare("INSERT INTO security_events(id,user_id,event_type,metadata_json) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,grant?"admin_verification_granted":"admin_verification_removed",JSON.stringify({admin_id:admin.id,reason,verifiedUntil:after.verified_until}))
   ]);
-  return json({ok:true,verification_badge:badge,verification_badge_color:color});
+  return json({ok:true,...after});
  }
  if(!["suspend","restore","remove"].includes(action))return json({error:"Invalid user action."},400);
  if(action==="remove" && !(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? AND area='owner' LIMIT 1").bind(admin.id).first()))return json({error:"Only the platform owner can remove accounts."},403);
