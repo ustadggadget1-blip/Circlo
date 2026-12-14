@@ -53,7 +53,8 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
 }
 function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
 
-function activityStatus(value?:string|null){if(!value)return "";const elapsed=Date.now()-new Date(value).getTime();if(!Number.isFinite(elapsed)||elapsed>60*60*1000)return "";const minutes=Math.max(0,Math.floor(elapsed/60000));return minutes<2?"Active now":`Active ${minutes}m ago`; }\nfunction relativeTime(value:string){const ms=Date.now()-new Date(value).getTime();if(!Number.isFinite(ms))return "";const m=Math.floor(ms/60000);if(m<1)return "Just now";if(m<60)return m+"m";const h=Math.floor(m/60);if(h<24)return h+"h";if(h<48)return "Yesterday";return new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric"});}
+function activityStatus(value?:string|null){if(!value)return "";const elapsed=Date.now()-new Date(value).getTime();if(!Number.isFinite(elapsed)||elapsed>60*60*1000)return "";const minutes=Math.max(0,Math.floor(elapsed/60000));return minutes<2?"Active now":`Active ${minutes}m ago`; }
+function relativeTime(value:string){const ms=Date.now()-new Date(value).getTime();if(!Number.isFinite(ms))return "";const m=Math.floor(ms/60000);if(m<1)return "Just now";if(m<60)return m+"m";const h=Math.floor(m/60);if(h<24)return h+"h";if(h<48)return "Yesterday";return new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric"});}
 function visibilityIcon(value:string){return value==="friends"?"users":value==="private"?"lock":"globe";}
 async function compressListingPhoto(file:File):Promise<Blob>{const bitmap=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const context=canvas.getContext("2d");if(!context)throw new Error("Photo compression is unavailable in this browser.");context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Photo compression failed.")),"image/jpeg",0.82));return blob;}
 
@@ -225,7 +226,10 @@ function App(){
  const [selectedConversation,setSelectedConversation]=useState<string|null>(null);
  const [selectedAIChat,setSelectedAIChat]=useState(()=>window.location.pathname==="/messages/circlo-ai");
  const [messages,setMessages]=useState<Message[]>([]);
- const [messageDraft,setMessageDraft]=useState("");\n const [chatAttachmentBusy,setChatAttachmentBusy]=useState(false);\n const chatAttachmentRef=useRef<HTMLInputElement|null>(null);\n const [notificationMenuId,setNotificationMenuId]=useState<string|null>(null);
+ const [messageDraft,setMessageDraft]=useState("");
+ const [chatAttachmentBusy,setChatAttachmentBusy]=useState(false);
+ const chatAttachmentRef=useRef<HTMLInputElement|null>(null);
+ const [notificationMenuId,setNotificationMenuId]=useState<string|null>(null);
  const [loadingMessages,setLoadingMessages]=useState(false);
  const [sendingMessage,setSendingMessage]=useState(false);
  const [listings,setListings]=useState<Listing[]>([]);
