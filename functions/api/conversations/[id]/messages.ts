@@ -11,10 +11,10 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  p.username,p.display_name,p.avatar_key,\n (SELECT mm.object_key FROM message_media mm WHERE mm.message_id=m.id LIMIT 1) AS media_key,\n (SELECT mm.mime_type FROM message_media mm WHERE mm.message_id=m.id LIMIT 1) AS mime_type,
  CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN sender.verified_until ELSE NULL END AS verifiedUntil,
- (SELECT read_at FROM message_receipts r WHERE r.message_id=m.id AND r.user_id=?) AS read_at
+ (SELECT MAX(read_at) FROM message_receipts r WHERE r.message_id=m.id AND r.user_id<>m.sender_id) AS read_at
  FROM messages m JOIN profiles p ON p.user_id=m.sender_id JOIN users sender ON sender.id=m.sender_id
  WHERE m.conversation_id=? AND m.deleted_at IS NULL AND (? IS NULL OR m.created_at<?)
- ORDER BY m.created_at DESC,m.id DESC LIMIT ?`).bind(user.id,params.id,before,before,limit).all();
+ ORDER BY m.created_at DESC,m.id DESC LIMIT ?`).bind(params.id,before,before,limit).all();
  return json({messages:(rows.results||[]).reverse()});
 };
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
