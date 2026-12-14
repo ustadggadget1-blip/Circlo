@@ -12,7 +12,16 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const postMatch=key.match(/^post-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp|mp4|webm|mov)$/i);
  const profileCoverMatch=key.match(/^profile-cover-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp)$/i);
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
- if(!marketplace&&!groupMatch&&!storyMatch&&!postMatch&&!profileCoverMatch)return json({error:"Media not found."},404);
+ if(!marketplace&&!groupMatch&&!storyMatch&&!postMatch&&!profileCoverMatch&&!messageMatch)return json({error:"Media not found."},404);
+ if(messageMatch){
+  const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Media not found."},404);
+  const attachment=await env.DB.prepare(`SELECT mm.object_key,m.conversation_id FROM message_media mm JOIN messages m ON m.id=mm.message_id
+   JOIN conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=?
+   WHERE m.id=? AND mm.object_key=? AND m.deleted_at IS NULL`).bind(viewer.id,messageMatch[1],key).first<{object_key:string;conversation_id:string}>();
+  if(!attachment)return json({error:"Media not found."},404);
+  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=? AND other.user_id<>?").bind(viewer.id,viewer.id,attachment.conversation_id,viewer.id).first();
+  if(blocked)return json({error:"Media not found."},404);
+ }
  if(groupMatch){
   privateGroupCover=true;
   const group=await env.DB.prepare("SELECT id,owner_id,privacy FROM groups WHERE id=? AND cover_key=? AND status='active'").bind(groupMatch[1],key).first<{id:string;owner_id:string;privacy:string}>();
@@ -81,7 +90,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
- const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privatePost||privateProfileCover?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
+ const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privatePost||privateProfileCover||messageMatch?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
  return new Response(object.body,{headers});
 };
