@@ -9,12 +9,14 @@ export const onRequestGet = async ({request,env}:PagesContext):Promise<Response>
     AND m.created_at>COALESCE((SELECT last_read_at FROM conversation_members WHERE conversation_id=c.id AND user_id=?),'1970-01-01')) AS unread_count,
   (SELECT p.username FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_username,
   (SELECT p.display_name FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_display_name,
-  (SELECT cm.user_id FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_user_id
+  (SELECT cm.user_id FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_user_id,
+  (SELECT CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END FROM conversation_members cm JOIN users ou ON ou.id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_verified,
+  (SELECT CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN ou.verified_until ELSE NULL END FROM conversation_members cm JOIN users ou ON ou.id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_verified_until
  FROM conversations c JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=?
  WHERE c.kind='direct'
  AND NOT EXISTS(SELECT 1 FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=c.id AND other.user_id<>?)
  ORDER BY COALESCE(last_message_at,c.updated_at) DESC LIMIT 100`)
- .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+ .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
  return json({conversations:rows.results||[]});
 };
 
