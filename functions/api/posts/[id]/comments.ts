@@ -25,6 +25,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,
  rp.username AS reply_to_username,rp.display_name AS reply_to_display_name,
  CASE WHEN reply_user.verified=1 AND (reply_user.verified_until IS NULL OR datetime(reply_user.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS reply_to_verified,
+ CASE WHEN reply_user.verified=1 AND (reply_user.verified_until IS NULL OR datetime(reply_user.verified_until)>CURRENT_TIMESTAMP) THEN reply_user.verified_until ELSE NULL END AS replyToVerifiedUntil,
  (SELECT COUNT(*) FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.parent_id IS NOT NULL AND child.status='visible') AS reply_count,
  (SELECT COUNT(*) FROM comment_reactions cr WHERE cr.comment_id=c.id) AS reaction_count,
  (SELECT cr.reaction FROM comment_reactions cr WHERE cr.comment_id=c.id AND cr.user_id=? LIMIT 1) AS my_reaction
