@@ -752,3 +752,40 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 .listing-photo-progress{position:absolute;right:5px;bottom:5px;left:5px;height:5px;overflow:hidden;border-radius:5px;background:color-mix(in srgb,var(--card) 70%,transparent)}
 .listing-photo-progress i{display:block;height:100%;background:var(--teal);transition:width .12s linear}
+
+/* Comment threads: compact nesting and accessible reply actions */
+.comment-thread{min-width:0}
+.comment-thread-controls{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:start;margin:0 0 12px 46px}
+.comment-thread-line{grid-column:1;grid-row:1 / span 8;width:1px;min-height:18px;margin:1px auto 0;background:var(--line)}
+.comment-thread-controls>button{justify-self:start;padding:2px 0;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:750}
+.comment-thread-replies{grid-column:2;min-width:0}
+.comment-sheet-row.comment-sheet-reply{gap:8px;margin:8px 0 10px}
+.comment-sheet-reply .comment-sheet-avatar{flex-basis:28px;width:28px;height:28px;font-size:9px}
+.comment-sheet-reply .comment-sheet-content{max-width:calc(100% - 36px)}
+.comment-sheet-reply .comment-sheet-bubble{padding:8px 10px}
+.comment-sheet-reply .comment-sheet-meta{gap:10px;padding-left:7px}
+.comment-sheet-reply .comment-sheet-meta time{font-size:10px}
+.comment-replying{gap:8px;justify-content:flex-start;min-width:0}
+.comment-replying>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comment-replying strong,.comment-mention-token{color:var(--teal);font-weight:800}
+.comment-replying button{flex:0 0 28px;width:28px;height:28px;border-radius:50%;font-size:19px}
+.comment-mention-token{flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.comment-more{font-size:16px!important;line-height:1}
+.comment-action-menu{display:flex;justify-content:flex-end;gap:8px;padding:4px 8px}
+.comment-action-menu button,.comment-edit-inline button{padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font-size:11px;font-weight:700}
+.comment-edit-inline{display:grid;gap:7px;margin-top:7px}
+.comment-edit-inline textarea{width:100%;min-height:64px;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font:inherit;font-size:13px}
+.comment-edit-inline>div{display:flex;justify-content:flex-end;gap:7px}
+.comment-deleted .comment-sheet-bubble p{color:var(--muted);font-style:italic}
+.notification-row{width:100%;border:0;text-align:left;cursor:pointer}
+@media(max-width:380px){
+ .comments-sheet-list{padding-left:10px;padding-right:10px}
+ .comment-thread-controls{margin-left:38px;column-gap:6px}
+ .comment-sheet-row{gap:8px}
+ .comment-sheet-avatar{flex-basis:32px;width:32px;height:32px}
+ .comment-sheet-content{max-width:calc(100% - 40px)}
+ .comment-sheet-reply .comment-sheet-avatar{flex-basis:26px;width:26px;height:26px}
+ .comment-sheet-reply .comment-sheet-content{max-width:calc(100% - 34px)}
+ .comment-sheet-meta{gap:10px;padding-left:7px}
+ .comment-compose-field{gap:5px;padding-left:10px}
+}
