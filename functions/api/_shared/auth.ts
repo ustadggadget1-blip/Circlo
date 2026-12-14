@@ -102,6 +102,7 @@ export interface AuthUser {
   display_name: string;
   account_type: string;
   verified: number;
+  emailVerified: number;
   verifiedUntil: string | null;
   verifiedSource: string | null;
   verifiedGrantedBy: string | null;
@@ -112,6 +113,7 @@ export const getAuthUser = async (request: Request, env: Env): Promise<AuthUser 
   const tokenHash = await sha256(token);
   const user=await env.DB.prepare(`SELECT u.id,u.email,p.username,p.display_name,p.account_type,
     CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+    CASE WHEN u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END AS emailVerified,
     CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil,
     CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_source ELSE NULL END AS verifiedSource,
     u.verified_granted_by AS verifiedGrantedBy
