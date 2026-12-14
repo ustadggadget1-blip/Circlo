@@ -35,8 +35,6 @@ export default function LegalCenter({path,user,navigate,close,onUserUpdate}:Prop
  const [sending,setSending]=useState(false);
  const [ticketNotice,setTicketNotice]=useState("");
  const [formError,setFormError]=useState("");
- const [actionNotice,setActionNotice]=useState("");
- const [busy,setBusy]=useState(false);
  const [faqOpen,setFaqOpen]=useState<number|null>(null);
  const [remoteDoc,setRemoteDoc]=useState<any>(null);
  useEffect(()=>{request<{email:string}>("/api/settings/public").then(v=>setSupportEmail(v.email||"")).catch(()=>{});},[path]);
