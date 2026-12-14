@@ -3,9 +3,9 @@ import { getAuthUser, json, type PagesContext } from "../_shared/auth";
 export const onRequestGet = async ({ request, env }: PagesContext): Promise<Response> => {
   const user = await getAuthUser(request, env);
   if (!user) return json({ user: null }, 401);
-  const badgeExpiry=await env.DB.prepare("SELECT verified_until,CASE WHEN datetime(verified_until)<=CURRENT_TIMESTAMP THEN 'verification_expired' WHEN datetime(verified_until)<=datetime('now','+3 days') THEN 'verification_expiring' ELSE NULL END AS notice_type FROM users WHERE id=? AND verified=1 AND verified_until IS NOT NULL").bind(user.id).first<{verified_until:string;notice_type:string|null}>();
+  const badgeExpiry=await env.DB.prepare("SELECT verified_until,CAST(julianday(date(verified_until))-julianday(date('now')) AS INTEGER) AS days_left,CASE WHEN datetime(verified_until)<=CURRENT_TIMESTAMP THEN 'verification_expired' WHEN datetime(verified_until)<=datetime('now','+3 days') THEN 'verification_expiring' ELSE NULL END AS notice_type FROM users WHERE id=? AND verified=1 AND verified_until IS NOT NULL").bind(user.id).first<{verified_until:string;days_left:number;notice_type:string|null}>();
   if(badgeExpiry?.notice_type){
-   const message=badgeExpiry.notice_type==="verification_expired"?"Your verification badge has expired":"Your verification badge expires in 3 days";
+   const message=badgeExpiry.notice_type==="verification_expired"?"Your verification badge has expired":badgeExpiry.days_left===1?"Your verification badge expires in 1 day":badgeExpiry.days_left===0?"Your verification badge expires today":`Your verification badge expires in ${badgeExpiry.days_left} days`;
    await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO verification_notice_log(user_id,event_type,verified_until) VALUES(?,?,?)").bind(user.id,badgeExpiry.notice_type,badgeExpiry.verified_until),
     env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) SELECT ?,?,NULL,?,'user',?,? WHERE changes()=1").bind(crypto.randomUUID(),user.id,badgeExpiry.notice_type,user.id,JSON.stringify({message,verifiedUntil:badgeExpiry.verified_until}))
