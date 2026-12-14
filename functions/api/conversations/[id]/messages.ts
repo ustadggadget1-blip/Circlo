@@ -56,6 +56,6 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   ...notificationStatements
  ];
  await env.DB.batch(statements);
- const message=await env.DB.prepare("SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,p.username,p.display_name FROM messages m JOIN profiles p ON p.user_id=m.sender_id WHERE m.id=?").bind(id).first();
+ const message=await env.DB.prepare("SELECT m.id,m.conversation_id,m.sender_id,m.body,m.message_type,m.reply_to_id,m.created_at,p.username,p.display_name,CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN sender.verified_until ELSE NULL END AS verifiedUntil FROM messages m JOIN profiles p ON p.user_id=m.sender_id JOIN users sender ON sender.id=m.sender_id WHERE m.id=?").bind(id).first();
  return json({message},201);
 };
