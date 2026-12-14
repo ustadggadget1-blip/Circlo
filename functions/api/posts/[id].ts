@@ -1,3 +1,35 @@
+export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
+ const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Sign in to view this post."},401);
+ const post=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.group_id,p.created_at,p.edited_at,
+  pr.username,pr.display_name,pr.avatar_key,
+  CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+  CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,
+  (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id) AS reaction_count,
+  (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible') AS comment_count,
+  (SELECT reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS my_reaction
+  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users author ON author.id=p.author_id
+  WHERE p.id=? AND p.status='published'`).bind(viewer.id,params.id).first<any>();
+ if(!post)return json({error:"Post not found."},404);
+ if(post.author_id!==viewer.id){
+  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,post.author_id,post.author_id,viewer.id).first();
+  if(blocked||post.visibility==="private")return json({error:"Post not found."},404);
+  if(post.visibility==="friends"){
+   const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first();
+   if(!friend)return json({error:"Post not found."},404);
+  }
+  if(post.visibility==="group"){
+   if(!post.group_id)return json({error:"Post not found."},404);
+   const group=await env.DB.prepare("SELECT privacy,owner_id,status FROM groups WHERE id=?").bind(post.group_id).first<{privacy:string;owner_id:string;status:string}>();
+   if(!group||group.status!=="active")return json({error:"Post not found."},404);
+   if(group.privacy==="private"&&group.owner_id!==viewer.id){
+    const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,viewer.id).first();
+    if(!member)return json({error:"Post not found."},404);
+   }
+  }
+ }
+ const media=await env.DB.prepare("SELECT object_key AS key,media_type AS type,mime_type AS mimeType,sort_order AS sortOrder FROM post_media WHERE post_id=? ORDER BY sort_order").bind(post.id).all();
+ return json({post:{...post,media:media.results||[]}});
+};
 import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
 import { moderateUserText, saveModerationEvent } from "../_shared/moderation";
 interface Context extends PagesContext { params:{id:string}; }
