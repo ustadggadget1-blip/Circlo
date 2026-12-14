@@ -23,7 +23,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const user=await getAuthUser(request,env);
  if(!user)return json({error:"Sign in to view story viewers."},401);
  if(!(await rateLimit(request,env,"story_viewers",60)))return json({error:"You are loading viewers too quickly."},429);
- const story=await env.DB.prepare("SELECT id,author_id FROM stories WHERE id=? AND status='published'").bind(params.id).first<{id:string;author_id:string}>();
+ const story=await env.DB.prepare("SELECT id,author_id FROM stories WHERE id=? AND status='published' AND expires_at>CURRENT_TIMESTAMP").bind(params.id).first<{id:string;author_id:string}>();
  if(!story)return json({error:"Story not found."},404);
  if(story.author_id!==user.id)return json({error:"Only the story owner can view its viewers."},403);
  const url=new URL(request.url);
