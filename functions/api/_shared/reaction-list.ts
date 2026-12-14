@@ -8,16 +8,21 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  if(!(await rateLimit(request,env,"reaction_list",90)))return json({error:"You are loading reactions too quickly."},429);
  const item=kind==="post"
   ?await env.DB.prepare("SELECT p.id,p.author_id,p.visibility,p.status,p.group_id,u.status AS author_status,u.deactivated_at AS author_deactivated FROM posts p JOIN users u ON u.id=p.author_id WHERE p.id=?").bind(params.id).first<{id:string;author_id:string;visibility:string;status:string;group_id:string|null}>()
-  :await env.DB.prepare("SELECT c.id,c.author_id,p.author_id AS post_author_id,p.visibility,p.status AS post_status,p.group_id,c.status AS comment_status,u.status AS author_status,u.deactivated_at AS author_deactivated FROM post_comments c JOIN posts p ON p.id=c.post_id JOIN users u ON u.id=p.author_id WHERE c.id=?").bind(params.id).first<{id:string;author_id:string;post_author_id:string;visibility:string;status:string;group_id:string|null;comment_status:string;author_status:string;author_deactivated:string|null}>();
+  :await env.DB.prepare("SELECT c.id,c.author_id,p.author_id AS post_author_id,p.visibility,p.status AS post_status,p.group_id,c.status AS comment_status,u.status AS author_status,u.deactivated_at AS author_deactivated,cu.status AS comment_author_status,cu.deactivated_at AS comment_author_deactivated FROM post_comments c JOIN posts p ON p.id=c.post_id JOIN users u ON u.id=p.author_id JOIN users cu ON cu.id=c.author_id WHERE c.id=?").bind(params.id).first<{id:string;author_id:string;post_author_id:string;visibility:string;status:string;group_id:string|null;comment_status:string;author_status:string;author_deactivated:string|null;comment_author_status:string;comment_author_deactivated:string|null}>();
  if(!item)return json({error:"Item not found."},404);
  const postStatus=kind==="post"?(item as any).status:(item as any).post_status;
  const authorId=kind==="post"?(item as any).author_id:(item as any).post_author_id;
- if((item as any).author_status!=="active"||(item as any).author_deactivated!==null||postStatus!=="published"||(kind==="comment"&&(item as any).comment_status!=="visible"))return json({error:"Item not found."},404);
+ const commentAuthorId=kind==="comment"?(item as any).author_id:null;
+ if((item as any).author_status!=="active"||(item as any).author_deactivated!==null||postStatus!=="published"||(kind==="comment"&&((item as any).comment_status!=="visible"||(item as any).comment_author_status!=="active"||(item as any).comment_author_deactivated!==null)))return json({error:"Item not found."},404);
  const visibility=(item as any).visibility as string;
  const groupId=(item as any).group_id as string|null;
  if(authorId!==viewer.id){
   const blockedAuthor=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,authorId,authorId,viewer.id).first();
   if(blockedAuthor)return json({error:"You cannot view these reactions."},403);
+  if(commentAuthorId&&commentAuthorId!==viewer.id){
+   const blockedCommentAuthor=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,commentAuthorId,commentAuthorId,viewer.id).first();
+   if(blockedCommentAuthor)return json({error:"You cannot view these reactions."},403);
+  }
   if(visibility==="private")return json({error:"You cannot view these reactions."},403);
   if(visibility==="friends"){
    const friendship=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(authorId,viewer.id,viewer.id,authorId).first();
