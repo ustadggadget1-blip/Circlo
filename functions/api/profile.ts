@@ -13,5 +13,5 @@ export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=
  if(!publish)return json({error:"Your bio needs review before it can be saved."},422);
  await env.DB.prepare("UPDATE profiles SET display_name=?,bio=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(displayName,bio,user.id).run();
  await saveModerationEvent(env,{targetType:"profile_bio",targetId:user.id,authorId:user.id,text:bio,decision});
- return json({profile:{id:user.id,username:user.username,display_name:displayName,bio}});
+ return json({profile:{id:user.id,username:user.username,display_name:displayName,bio,verified:!!user.verified,verifiedUntil:user.verifiedUntil,verifiedSource:user.verifiedSource}});
 };
