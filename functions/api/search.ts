@@ -6,7 +6,12 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  if(q.length<2||q.length>50)return json({users:[]});
  const pattern=`%${q}%`;
  const [people,groups,posts,marketplace]=await Promise.all([
-  env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.account_type,CASE WHEN p.verification_badge='paid' AND p.verification_expires_at IS NOT NULL AND p.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE p.verification_badge END AS verification_badge,p.verification_badge_color
+  env.DB.prepare(`SELECT u.id,p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.account_type,
+   CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+   CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil,
+   CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_source ELSE NULL END AS verifiedSource,
+   (SELECT COUNT(*) FROM friendships f WHERE f.status='accepted' AND (f.requester_id=u.id OR f.addressee_id=u.id)) AS friend_count,
+   (SELECT COUNT(*) FROM follows f WHERE f.followed_user_id=u.id) AS follower_count
    FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.status='active' AND u.id<>? AND COALESCE((SELECT json_extract(us.settings_json,'$.discoverable') FROM user_settings us WHERE us.user_id=u.id AND us.section='privacy'),1)=1 AND (p.username LIKE ? COLLATE NOCASE OR p.display_name LIKE ? COLLATE NOCASE)
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
    ORDER BY CASE WHEN p.username=? COLLATE NOCASE THEN 0 ELSE 1 END,p.display_name LIMIT 12`).bind(user.id,pattern,pattern,user.id,user.id,q).all(),
@@ -15,8 +20,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    AND (g.privacy='public' OR g.owner_id=? OR EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=g.id AND gm.user_id=? AND gm.status='active'))
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=g.owner_id) OR (b.blocker_id=g.owner_id AND b.blocked_id=?))
    ORDER BY g.created_at DESC LIMIT 8`).bind(pattern,pattern,pattern,user.id,user.id,user.id,user.id).all(),
-  env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.author_id,pr.username,pr.display_name
-   FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.status='published' AND p.body LIKE ? COLLATE NOCASE
+  env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.author_id,pr.username,pr.display_name,
+   CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+   CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN au.verified_until ELSE NULL END AS verifiedUntil
+   FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id WHERE p.status='published' AND p.body LIKE ? COLLATE NOCASE
    AND (p.author_id=? OR p.visibility='public' OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?)))) OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
    ORDER BY p.created_at DESC LIMIT 8`).bind(pattern,user.id,user.id,user.id,user.id,user.id,user.id).all(),
