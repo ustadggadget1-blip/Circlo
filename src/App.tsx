@@ -65,7 +65,7 @@ function SponsoredCard({ad,placement}:{ad:HouseAd;placement:"home_feed"|"groups"
 function App(){
  const [announcement,setAnnouncement]=useState<{title:string;message:string;url:string|null}|null>(null);
  useEffect(()=>{let live=true;void api<{announcement:{title:string;message:string;url:string|null}|null}>("/api/settings/public").then(v=>{if(live)setAnnouncement(v.announcement);}).catch(()=>{});return()=>{live=false;};},[]);
- const [active,setActive]=useState<Section>(()=>routeTab(window.location.pathname)??("Home" as Section));
+ const [active,setActive]=useState<Section>(()=>routeTab(window.location.pathname)??"Menu");
  const aiRouteActive=useRef(window.location.pathname==="/messages/circlo-ai");
  const [mobileMenuOpen,setMobileMenuOpen]=useState(()=>window.location.pathname==="/menu");
  const [accountSwitcherOpen,setAccountSwitcherOpen]=useState(false);
