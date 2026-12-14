@@ -6,9 +6,11 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  await env.DB.prepare("DELETE FROM stories WHERE expires_at<=CURRENT_TIMESTAMP").run();
  const rows=await env.DB.prepare(`SELECT s.id,s.author_id,s.story_type,s.body,s.caption,s.background_color,s.audience,s.media_key,s.mime_type,s.created_at,s.expires_at,
  p.username,p.display_name,p.avatar_key,
+ CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+ CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,
  (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id=s.id) AS view_count,
  EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=?) AS viewer_seen
- FROM stories s JOIN profiles p ON p.user_id=s.author_id
+ FROM stories s JOIN profiles p ON p.user_id=s.author_id JOIN users author ON author.id=s.author_id
  WHERE s.status='published' AND s.expires_at>CURRENT_TIMESTAMP
  AND (s.author_id=? OR s.audience='public' OR (s.audience='friends' AND EXISTS(
   SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.author_id AND f.addressee_id=?) OR (f.addressee_id=s.author_id AND f.requester_id=?))
