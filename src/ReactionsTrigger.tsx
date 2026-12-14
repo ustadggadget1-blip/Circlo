@@ -6,7 +6,6 @@ type ReactionUser={id:string;username:string;display_name:string;avatar_key:stri
 type Data={total:number;counts:Record<string,number>;users:ReactionUser[];nextCursor:string|null;hasMore:boolean};
 const types=[["like","👍"],["love","❤️"],["care","🤗"],["haha","😂"],["wow","😮"],["sad","😢"],["angry","😡"]] as const;
 const emoji=(type:string)=>types.find(x=>x[0]===type)?.[1]||"👍";
-const initials=(name:string)=>name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
 async function request<T>(url:string,init?:RequestInit):Promise<T>{const response=await fetch(url,{...init,credentials:"same-origin",headers:{"Content-Type":"application/json",...(init?.headers||{})}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed.");return data;}
 export default function ReactionsTrigger({kind,itemId,count,currentUserId,onProfile,onMessage,onChanged}:{kind:"post"|"comment";itemId:string;count:number;currentUserId:string;onProfile:(username:string)=>void;onMessage?:(userId:string)=>void;onChanged?:()=>void}){
  const [open,setOpen]=useState(false),[tab,setTab]=useState(""),[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(false),[showSkeleton,setShowSkeleton]=useState(false),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState("");
