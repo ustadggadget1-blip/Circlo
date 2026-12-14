@@ -33,8 +33,8 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  if(type&&!reactionTypes.includes(type))return json({error:"Unsupported reaction type."},400);
  const limit=Math.max(1,Math.min(20,Number(new URL(request.url).searchParams.get("limit"))||20));
  const cursor=new URL(request.url).searchParams.get("cursor");
- let cursorCreated="",cursorUser="";
- if(cursor){try{const decoded=atob(cursor.replace(/-/g,"+").replace(/_/g,"/"));const split=decoded.indexOf("~");if(split<1)throw new Error();cursorCreated=decoded.slice(0,split);cursorUser=decoded.slice(split+1);if(!cursorUser)throw new Error();}catch{return json({error:"Invalid reaction cursor."},400);}}
+ let offset=0;
+ if(cursor){try{const decoded=atob(cursor.replace(/-/g,"+").replace(/_/g,"/"));offset=Number(decoded);if(!Number.isSafeInteger(offset)||offset<0)throw new Error();}catch{return json({error:"Invalid reaction cursor."},400);}}
  const baseWhere=`r.${itemColumn}=? AND u.status='active' AND u.deactivated_at IS NULL
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))`;
  const binds=[params.id,viewer.id,viewer.id];
@@ -43,10 +43,8 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  for(const row of grouped.results||[])if(reactionTypes.includes(row.reaction))counts[row.reaction]=row.count;
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
  const whereType=type?" AND r.reaction=?":"";
- const whereCursor=cursor?" AND (r.created_at<? OR (r.created_at=? AND r.user_id>?))":"";
  const filterBinds:any[]=[...binds];
  if(type)filterBinds.push(type);
- if(cursor)filterBinds.push(cursorCreated,cursorCreated,cursorUser);
  const rows=await env.DB.prepare(`SELECT r.user_id AS id,r.reaction AS reaction_type,r.created_at,
  p.username,p.display_name,p.avatar_key,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
@@ -62,14 +60,14 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
    AND ((vf.requester_id=? AND vf.addressee_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)
     OR (vf.addressee_id=? AND vf.requester_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)))) AS mutual_count
  FROM ${table} r JOIN users u ON u.id=r.user_id JOIN profiles p ON p.user_id=r.user_id
- WHERE ${baseWhere}${whereType}${whereCursor}
+ WHERE ${baseWhere}${whereType}
  ORDER BY CASE WHEN r.user_id=? THEN 0
   WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=? AND f.addressee_id=r.user_id) OR (f.requester_id=r.user_id AND f.addressee_id=?))) THEN 1 ELSE 2 END,
-  r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,viewer.id,viewer.id,viewer.id,limit+1).all<any>();
+  r.created_at DESC,r.user_id ASC LIMIT ? OFFSET ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,viewer.id,viewer.id,viewer.id,limit+1,offset).all<any>();
  const result=rows.results||[];
  const hasMore=result.length>limit;
  const page=result.slice(0,limit);
  const last=page[page.length-1];
- const nextCursor=hasMore&&last?btoa(last.created_at+"~"+last.id).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""):null;
+ const nextCursor=hasMore?btoa(String(offset+limit)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""):null;
  return json({total,counts,users:page,nextCursor,hasMore});
 }
