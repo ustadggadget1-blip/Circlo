@@ -1120,3 +1120,5 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .notification-copy-line{display:block;overflow-wrap:anywhere;color:var(--navy);font-size:13px;line-height:1.4}
 .notification-copy-line strong{display:inline;color:var(--navy);font-size:14px;font-weight:800}
 .notification-copy-line .verified-badge{display:inline-flex;vertical-align:middle}
+
+.group-detail-avatar,.group-avatar-tile{border-radius:50%;background:color-mix(in srgb,var(--teal) 12%,var(--page));color:var(--navy);font-weight:800}
