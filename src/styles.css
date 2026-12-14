@@ -813,7 +813,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .verified-learn-more{justify-self:start;background:transparent;color:var(--teal);padding:0}
 .profile-topbar{grid-template-columns:40px minmax(0,1fr) auto}
 .profile-topbar>strong{position:static;left:auto;max-width:100%;transform:none}
-.profile-title-group{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%}
+.profile-title-group{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:4px;width:calc(100% - 184px);min-width:0;max-width:560px}
 .profile-title-group strong{min-width:0;overflow:hidden;color:var(--navy);font-size:15px;text-align:center;text-overflow:ellipsis;white-space:nowrap}
 .profile-top-actions{display:flex;gap:7px}
 .profile-cover-area{height:180px;background:color-mix(in srgb,var(--teal) 12%,var(--page))}
