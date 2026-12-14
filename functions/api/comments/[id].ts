@@ -33,6 +33,6 @@ export const onRequestDelete=async({request,env,params}:Context):Promise<Respons
  if(!comment||comment.status!=="visible")return json({error:"Comment not found."},404);
  const permitted=comment.author_id===user.id||comment.post_author_id===user.id||await canModerate(env,comment.group_id,user.id);
  if(!permitted)return json({error:"Only the comment author, post author, or group admin/moderator can delete this comment."},403);
- await env.DB.prepare("UPDATE post_comments SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='visible'").bind(params.id).run();
+ await env.DB.prepare("UPDATE post_comments SET status='removed',body='This comment was deleted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='visible'").bind(params.id).run();
  return json({ok:true});
 };
