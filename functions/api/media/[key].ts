@@ -9,6 +9,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  const marketplace=!!marketplaceMatch;
  const storyMatch=key.match(/^story-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp|mp4|webm|mov)$/i);
+ const postMatch=key.match(/^post-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp|mp4|webm|mov)$/i);
  const profileCoverMatch=key.match(/^profile-cover-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp)$/i);
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  if(!marketplace&&!groupMatch&&!storyMatch&&!postMatch&&!profileCoverMatch)return json({error:"Media not found."},404);
