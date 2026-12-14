@@ -870,3 +870,36 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .reels-empty>strong,.market-empty>strong{color:var(--navy);font-size:17px;font-weight:750}
 .reels-empty>p,.market-empty>p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
 .reels-empty>button,.market-empty>button{margin-top:2px}
+
+/* Who-reacted sheet: use existing Circlo color tokens only. */
+.reaction-count-trigger{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-width:44px;min-height:44px;padding:4px 8px;border:0;border-radius:22px;background:transparent;color:var(--muted);font-size:13px}
+.reaction-count-emojis{display:inline-flex;align-items:center}
+.reaction-count-emojis span{display:grid;place-items:center;width:19px;height:19px;margin-right:-4px;border:1px solid var(--card);border-radius:50%;background:var(--card);font-size:12px}
+.reactions-sheet-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,24,36,.48)}
+.reactions-sheet{display:flex;flex-direction:column;width:min(100%,560px);max-height:85dvh;min-height:240px;overflow:hidden;border-radius:20px 20px 0 0;background:var(--card);color:var(--navy);box-shadow:0 -8px 32px rgba(0,0,0,.16);padding-bottom:env(safe-area-inset-bottom)}
+.reactions-sheet-handle{width:38px;height:4px;flex:0 0 4px;margin:9px auto 5px;border-radius:4px;background:var(--line)}
+.reactions-sheet-header{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 18px;border-bottom:1px solid var(--line)}
+.reactions-sheet-header h2{margin:0;font-size:17px;font-weight:750}
+.reactions-sheet-header h2 span{margin-left:5px;color:var(--muted);font-weight:600}
+.reactions-sheet-header>button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--navy);font-size:27px}
+.reactions-sheet-tabs{display:flex;gap:18px;min-height:48px;padding:0 16px;overflow-x:auto;white-space:nowrap;border-bottom:1px solid var(--line);scrollbar-width:none}
+.reactions-sheet-tabs button{position:relative;flex:0 0 auto;padding:0 2px;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650}
+.reactions-sheet-tabs button.selected{color:var(--navy)}
+.reactions-sheet-tabs button.selected:after{position:absolute;right:0;bottom:0;left:0;height:3px;border-radius:3px 3px 0 0;background:var(--teal);content:""}
+.reactions-sheet-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 14px}
+.reaction-user-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px;border-bottom:1px solid var(--line)}
+.reaction-user-main{display:flex;align-items:center;flex:1;min-width:0;gap:11px;padding:6px 0;border:0;background:transparent;color:var(--navy);text-align:left}
+.reaction-user-avatar{position:relative;display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;overflow:visible;border-radius:50%;background:var(--page);color:var(--navy);font-size:14px;font-weight:700}
+.reaction-user-avatar img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.reaction-user-avatar i{position:absolute;right:-3px;bottom:-2px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--card);font-size:12px;font-style:normal}
+.reaction-user-copy{display:flex;flex-direction:column;min-width:0;gap:3px}
+.reaction-user-copy strong{display:flex;align-items:center;gap:3px;overflow:hidden;color:var(--navy);font-size:13px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
+.reaction-user-copy small{color:var(--muted);font-size:11px}
+.reaction-friend,.reaction-message{flex:0 0 auto;min-height:36px;padding:0 10px;border:0;border-radius:18px;background:var(--teal);color:white;font-size:11px;font-weight:700}
+.reaction-message{background:var(--page);color:var(--navy)}
+.reaction-remove{flex:0 0 auto;padding:8px 3px;border:0;background:transparent;color:var(--danger);font-size:12px;font-weight:700}
+.reactions-empty{display:grid;place-items:center;min-height:150px;color:var(--muted);font-size:14px}
+.reactions-error{padding:8px;color:var(--danger);font-size:12px}
+.reaction-user-skeleton{height:56px;margin:5px 0;border-radius:12px;background:var(--page);animation:reactionPulse 1.2s ease-in-out infinite alternate}
+.reaction-loading-more{text-align:center;padding:12px;color:var(--muted);font-size:12px}
+@keyframes reactionPulse{from{opacity:.55}to{opacity:1}}
