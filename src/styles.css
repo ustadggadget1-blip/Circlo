@@ -1056,7 +1056,6 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .profile-posts{padding:0 16px 16px}
 .profile-posts .post-card{margin:0;padding:16px}
 .reels-page,.marketplace-page{padding-left:0;padding-right:0}
-.reels-page:has(.reels-empty) .reels-heading>button{display:none}
 .story-creator{max-height:100dvh;overflow-y:auto}
 .story-creator-preview,.story-text-preview{width:min(100%,calc((100dvh - 310px)*9/16));max-width:100%;aspect-ratio:9/16;min-height:0;max-height:calc(100dvh - 310px);margin:0 auto;overflow:hidden}
 .story-creator-preview img,.story-creator-preview video{width:100%;height:100%;object-fit:contain}
