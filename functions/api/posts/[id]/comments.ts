@@ -29,7 +29,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  LEFT JOIN profiles rp ON rp.user_id=c.reply_to_user_id
  WHERE c.post_id=? AND (c.status='visible' OR (c.status='removed' AND EXISTS(SELECT 1 FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.status='visible')))
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.author_id) OR (b.blocker_id=c.author_id AND b.blocked_id=?))
- ORDER BY COALESCE(c.root_comment_id,c.id),CASE WHEN c.parent_id IS NULL THEN 0 ELSE 1 END,c.created_at ASC LIMIT 500`).bind(viewer.id,params.id,viewer.id,viewer.id).all();
+ ORDER BY COALESCE((SELECT root.created_at FROM post_comments root WHERE root.id=COALESCE(c.root_comment_id,c.id)),c.created_at),CASE WHEN c.parent_id IS NULL THEN 0 ELSE 1 END,c.created_at ASC LIMIT 500`).bind(viewer.id,params.id,viewer.id,viewer.id).all();
  return json({comments:rows.results||[]});
 };
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
