@@ -9,7 +9,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,
  (SELECT COUNT(*) FROM story_views sv JOIN users vu ON vu.id=sv.viewer_id AND vu.status='active' AND vu.deactivated_at IS NULL
-  WHERE sv.story_id=s.id AND NOT EXISTS(SELECT 1 FROM blocks vb WHERE (vb.blocker_id=? AND vb.blocked_id=sv.viewer_id) OR (vb.blocker_id=sv.viewer_id AND vb.blocked_id=?))) AS view_count,
+  WHERE sv.story_id=s.id AND NOT EXISTS(SELECT 1 FROM blocks vb WHERE (vb.blocker_id=s.author_id AND vb.blocked_id=sv.viewer_id) OR (vb.blocker_id=sv.viewer_id AND vb.blocked_id=s.author_id))) AS view_count,
  EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=?) AS viewer_seen
  FROM stories s JOIN profiles p ON p.user_id=s.author_id JOIN users author ON author.id=s.author_id
  WHERE s.status='published' AND s.expires_at>CURRENT_TIMESTAMP
@@ -17,7 +17,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.author_id AND f.addressee_id=?) OR (f.addressee_id=s.author_id AND f.requester_id=?))
  )))
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.author_id) OR (b.blocker_id=s.author_id AND b.blocked_id=?))
- ORDER BY s.created_at DESC LIMIT 200`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).all();
+ ORDER BY s.created_at DESC LIMIT 200`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).all();
  return json({stories:rows.results||[]});
 };
 export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>{
