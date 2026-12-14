@@ -1116,3 +1116,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .chat-header-avatar{width:40px;height:40px}
 .message-compose{position:sticky;bottom:0}
 .reels-page:has(.reels-empty>button) .reels-heading>button{display:none}
+
+.notification-copy-line{display:block;overflow-wrap:anywhere;color:var(--navy);font-size:13px;line-height:1.4}
+.notification-copy-line strong{display:inline;color:var(--navy);font-size:14px;font-weight:800}
+.notification-copy-line .verified-badge{display:inline-flex;vertical-align:middle}
