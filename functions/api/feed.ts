@@ -3,7 +3,7 @@ import { getAuthUser, json, type PagesContext } from "./_shared/auth";
 interface FeedRow {
   id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null;
   username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verifiedUntil:string|null; verifiedSource:string|null;
-  reaction_count: number; comment_count: number; my_reaction: string | null;
+  reaction_count: number; comment_count: number; my_reaction: string | null; media_json:string;
 }
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const viewer=await getAuthUser(request,env);
@@ -11,6 +11,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const url=new URL(request.url);
  const limit=Math.min(30,Math.max(1,Number(url.searchParams.get("limit"))||20));
  const cursor=url.searchParams.get("before");
+ const mediaType=url.searchParams.get("media");
+ if(mediaType&&mediaType!=="image"&&mediaType!=="video")return json({error:"Invalid media filter."},400);
  let beforeAt:string|null=null,beforeId:string|null=null;
  if(cursor){
   const split=cursor.indexOf("~");
@@ -28,7 +30,9 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
   (SELECT COUNT(*) FROM post_comments c JOIN users cu ON cu.id=c.author_id AND cu.status='active' AND cu.deactivated_at IS NULL WHERE c.post_id=p.id AND c.status='visible'
    AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
-  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
+  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction,
+  (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type,'sortOrder',pm.sort_order))
+   FROM post_media pm WHERE pm.post_id=p.id) AS media_json
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
  WHERE p.status='published'
   AND (p.author_id=? OR p.visibility='public'
@@ -36,10 +40,12 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
   AND (? IS NULL OR pr.username=? COLLATE NOCASE)
+  AND (? IS NULL OR EXISTS(SELECT 1 FROM post_media pmf WHERE pmf.post_id=p.id AND pmf.media_type=?))
   AND (? IS NULL OR p.created_at<? OR (p.created_at=? AND p.id<?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT ?
- `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
- const posts=rows.results||[];
- const last=posts[posts.length-1];
- return json({posts,nextCursor:posts.length===limit&&last?last.created_at+"~"+last.id:null});
+ `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),mediaType,mediaType,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
+ const rawPosts=rows.results||[];
+ const posts=rawPosts.map(({media_json,...post})=>({...post,media:(()=>{try{return JSON.parse(media_json||"[]");}catch{return [];}})()}));
+ const last=rawPosts[rawPosts.length-1];
+ return json({posts,nextCursor:rawPosts.length===limit&&last?last.created_at+"~"+last.id:null});
 };
