@@ -1,9 +1,10 @@
-import { getAuthUser, json, sameOrigin, type PagesContext } from "../../_shared/auth";
+import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../../_shared/auth";
 interface Context extends PagesContext { params: { id: string }; }
 const allowed=["like","love","care","haha","wow","sad","angry"];
 export const onRequestPut=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request)) return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env); if(!user) return json({error:"Sign in to react."},401);
+ if(!(await rateLimit(request,env,"post_reaction",60)))return json({error:"You are reacting too quickly."},429);
  const post=await env.DB.prepare("SELECT author_id,visibility,status,group_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;visibility:string;status:string;group_id:string|null}>();
  if(!post||post.status!=="published") return json({error:"Post not found."},404);
  if(post.author_id!==user.id){
