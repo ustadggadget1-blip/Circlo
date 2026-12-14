@@ -970,3 +970,6 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .search-screen .recent-searches>header strong{font-size:17px}
 .search-screen .recent-search-row{padding:0 4px}
 @media(max-width:380px){.search-person-row{gap:9px;padding-right:10px;padding-left:12px}.search-person-action{padding:0 9px!important;font-size:10px!important}.search-person-copy strong{font-size:14px}}
+
+.search-screen .search-person-action.secondary{border:1px solid var(--line);background:var(--page);color:var(--navy)}
+.search-more-sentinel{min-height:12px;padding:8px 0;text-align:center;color:var(--muted);font-size:12px}
