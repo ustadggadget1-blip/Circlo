@@ -45,8 +45,8 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"This post was held because the safety checker detected potentially harmful content.":"This post is hidden until a moderator can review it."},202);
     await recordSecurityEvent(request,env,user.id,"post_created");
     const post = await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
-      pr.username,pr.display_name,pr.avatar_key,pr.account_type,pr.verified,CASE WHEN pr.verification_badge='paid' AND pr.verification_expires_at IS NOT NULL AND pr.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE pr.verification_badge END AS verification_badge,pr.verification_badge_color,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction
-      FROM posts p JOIN profiles pr ON pr.user_id=p.author_id WHERE p.id=?`).bind(id).first();
+      pr.username,pr.display_name,pr.avatar_key,pr.account_type,CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction
+      FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users author ON author.id=p.author_id WHERE p.id=?`).bind(id).first();
     return json({ post },201);
   } catch {
     return json({ error: "Your post could not be published. Please try again." },500);
