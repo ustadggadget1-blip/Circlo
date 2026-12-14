@@ -22,8 +22,6 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!(await rateLimit(request,env,"post_media_upload",10)))return json({error:"Too many uploads. Try again later."},429);
  const post=await env.DB.prepare("SELECT id,author_id,status FROM posts WHERE id=?").bind(params.id).first<{id:string;author_id:string;status:string}>();
  if(!post||post.author_id!==user.id||post.status!=="published")return json({error:"Post not found or you cannot edit it."},404);
- const existing=await env.DB.prepare("SELECT COUNT(*) AS count FROM post_media WHERE post_id=?").bind(post.id).first<{count:number}>();
- if((existing?.count||0)>=4)return json({error:"A post can contain up to four media files."},400);
  const type=(request.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
  const spec=TYPES[type];if(!spec)return json({error:"Use a JPG, PNG, WebP, MP4, WebM or MOV file."},415);
  const declared=Number(request.headers.get("Content-Length")||0);if(declared>spec.limit)return json({error:"This file is larger than the upload limit."},413);
@@ -38,8 +36,10 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  await env.MEDIA.put(key,bytes.buffer,{httpMetadata:{contentType:type},customMetadata:{postId:params.id,ownerId:user.id}});
  const id=crypto.randomUUID();
  try{
-  await env.DB.prepare("INSERT INTO post_media(id,post_id,object_key,media_type,mime_type,byte_size,sort_order) VALUES(?,?,?,?,?,?,?)")
-   .bind(id,post.id,key,spec.mediaType,type,total,existing?.count||0).run();
+  const inserted=await env.DB.prepare(`INSERT INTO post_media(id,post_id,object_key,media_type,mime_type,byte_size,sort_order)
+   SELECT ?,?,?,?,?,?,(SELECT COUNT(*) FROM post_media WHERE post_id=?) WHERE (SELECT COUNT(*) FROM post_media WHERE post_id=?)<4`)
+   .bind(id,post.id,key,spec.mediaType,type,total,post.id,post.id).run();
+  if(!inserted.meta?.changes){await env.MEDIA.delete(key);return json({error:"A post can contain up to four media files."},400);}
  }catch{await env.MEDIA.delete(key);return json({error:"The media could not be attached to this post."},500);}
  return json({ok:true,media:{id,key,type:spec.mediaType,mimeType:type,url:"/api/media/"+encodeURIComponent(key)}},201);
 };
