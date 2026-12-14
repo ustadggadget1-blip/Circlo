@@ -1152,3 +1152,10 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 .circlo-avatar-badge{position:absolute;right:-3px;bottom:-2px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--card);color:var(--navy);font-size:12px;font-style:normal}
 .circlo-avatar:has(.circlo-avatar-badge){position:relative;overflow:visible}
+
+/* Keep Reels and Marketplace content aligned to the page's 16px gutter. */
+.marketplace-heading .header-icon-button{background:var(--page)}
+.marketplace-page .marketplace-filter-tabs,.marketplace-page .listing-grid,.marketplace-page .market-empty,.marketplace-page .orders-link-row{width:100%;box-sizing:border-box;margin-left:0;margin-right:0}
+.marketplace-page .orders-link-row{padding-left:14px;padding-right:14px}
+.reels-page .reels-filter-tabs,.reels-page .reels-feed,.reels-page .reels-empty{width:100%;box-sizing:border-box;margin-left:0;margin-right:0}
+.reels-page:has(.reels-empty>button) .reels-heading>button{display:none}
