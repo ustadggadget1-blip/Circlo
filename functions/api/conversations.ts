@@ -5,10 +5,12 @@ export const onRequestGet = async ({request,env}:PagesContext):Promise<Response>
  const rows=await env.DB.prepare(`SELECT c.id,c.kind,c.title,c.updated_at,
   (SELECT m.body FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message,
   (SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message_at,
+  (SELECT m.sender_id FROM messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 1) AS last_message_sender_id,
   (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.sender_id<>? AND m.deleted_at IS NULL
     AND m.created_at>COALESCE((SELECT last_read_at FROM conversation_members WHERE conversation_id=c.id AND user_id=?),'1970-01-01')) AS unread_count,
   (SELECT p.username FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_username,
   (SELECT p.display_name FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_display_name,
+  (SELECT p.avatar_key FROM conversation_members cm JOIN profiles p ON p.user_id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_avatar_key,
   (SELECT cm.user_id FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_user_id,
   (SELECT CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END FROM conversation_members cm JOIN users ou ON ou.id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS other_verified,
   (SELECT CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN ou.verified_until ELSE NULL END FROM conversation_members cm JOIN users ou ON ou.id=cm.user_id WHERE cm.conversation_id=c.id AND cm.user_id<>? LIMIT 1) AS otherVerifiedUntil
