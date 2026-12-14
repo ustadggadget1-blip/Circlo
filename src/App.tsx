@@ -50,7 +50,8 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  if(!raw||typeof data!=="object"||data===null) throw new Error("The server returned an invalid response. Please try again.");
  return data as T;
 }
-function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}\nfunction Avatar({name,avatarKey,size=40,className=""}:{name:string;avatarKey?:string|null;size?:number;className?:string}){return <span className={"circlo-avatar "+className} style={{width:size,height:size,flexBasis:size}}>{avatarKey?<img src={"/api/media/"+encodeURIComponent(avatarKey)} alt=""/>:initials(name)}</span>;}
+function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
+function Avatar({name,avatarKey,size=40,className=""}:{name:string;avatarKey?:string|null;size?:number;className?:string}){return <span className={"circlo-avatar "+className} style={{width:size,height:size,flexBasis:size}}>{avatarKey?<img src={"/api/media/"+encodeURIComponent(avatarKey)} alt=""/>:initials(name)}</span>;}
 function relativeTime(value:string){const ms=Date.now()-new Date(value).getTime();if(!Number.isFinite(ms))return "";const m=Math.floor(ms/60000);if(m<1)return "Just now";if(m<60)return m+"m";const h=Math.floor(m/60);if(h<24)return h+"h";if(h<48)return "Yesterday";return new Date(value).toLocaleDateString("en-US",{month:"short",day:"numeric"});}
 function visibilityIcon(value:string){return value==="friends"?"users":value==="private"?"lock":"globe";}
 async function compressListingPhoto(file:File):Promise<Blob>{const bitmap=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const context=canvas.getContext("2d");if(!context)throw new Error("Photo compression is unavailable in this browser.");context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Photo compression failed.")),"image/jpeg",0.82));return blob;}
@@ -67,7 +68,9 @@ function SponsoredCard({ad,placement}:{ad:HouseAd;placement:"home_feed"|"groups"
 function App(){
  const [announcement,setAnnouncement]=useState<{title:string;message:string;url:string|null}|null>(null);
  useEffect(()=>{let live=true;void api<{announcement:{title:string;message:string;url:string|null}|null}>("/api/settings/public").then(v=>{if(live)setAnnouncement(v.announcement);}).catch(()=>{});return()=>{live=false;};},[]);
- const [,setRouteRevision]=useState(0);\n const active:Section=routeTab(window.location.pathname)??(window.location.pathname.startsWith("/u/")&&window.history.state?.circloTab?window.history.state.circloTab as Section:"Menu");\n const routeChangingRef=useRef(false);
+ const [,setRouteRevision]=useState(0);
+ const active:Section=routeTab(window.location.pathname)??(window.location.pathname.startsWith("/u/")&&window.history.state?.circloTab?window.history.state.circloTab as Section:"Menu");
+ const routeChangingRef=useRef(false);
  const aiRouteActive=useRef(window.location.pathname==="/messages/circlo-ai");
  const [mobileMenuOpen,setMobileMenuOpen]=useState(()=>window.location.pathname==="/menu");
  const [accountSwitcherOpen,setAccountSwitcherOpen]=useState(false);
