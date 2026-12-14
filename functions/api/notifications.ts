@@ -13,8 +13,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view notifications."},401);
  const url=new URL(request.url);const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit"))||30));
  const rows=await env.DB.prepare(`SELECT n.id,n.type,n.entity_type,n.entity_id,n.payload_json,n.read_at,n.created_at,
-  p.username AS actor_username,p.display_name AS actor_display_name,p.avatar_key AS actor_avatar
-  FROM notifications n LEFT JOIN profiles p ON p.user_id=n.actor_id
+  p.username AS actor_username,p.display_name AS actor_display_name,p.avatar_key AS actor_avatar,
+  CASE WHEN actor.verified=1 AND (actor.verified_until IS NULL OR datetime(actor.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS actor_verified,
+  CASE WHEN actor.verified=1 AND (actor.verified_until IS NULL OR datetime(actor.verified_until)>CURRENT_TIMESTAMP) THEN actor.verified_until ELSE NULL END AS actor_verified_until
+  FROM notifications n LEFT JOIN profiles p ON p.user_id=n.actor_id LEFT JOIN users actor ON actor.id=n.actor_id
   WHERE n.user_id=?
   AND (n.actor_id IS NULL OR NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=n.actor_id) OR (b.blocker_id=n.actor_id AND b.blocked_id=?)))
   AND ${visibleNotification}
