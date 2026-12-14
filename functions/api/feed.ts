@@ -20,13 +20,16 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  }
  const rows=await env.DB.prepare(`
  SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
-  pr.username,pr.display_name,pr.avatar_key,pr.account_type,pr.verified,CASE WHEN pr.verification_badge='paid' AND pr.verification_expires_at IS NOT NULL AND pr.verification_expires_at<CURRENT_TIMESTAMP THEN 'none' ELSE pr.verification_badge END AS verification_badge,pr.verification_badge_color,
+  pr.username,pr.display_name,pr.avatar_key,pr.account_type,
+  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil,
+  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_source ELSE NULL END AS verifiedSource,
   (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id
    AND NOT EXISTS(SELECT 1 FROM blocks rb WHERE (rb.blocker_id=? AND rb.blocked_id=r.user_id) OR (rb.blocker_id=r.user_id AND rb.blocked_id=?))) AS reaction_count,
   (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible'
    AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
   (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction
- FROM posts p JOIN profiles pr ON pr.user_id=p.author_id
+ FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
  WHERE p.status='published'
   AND (p.author_id=? OR p.visibility='public'
    OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?))))
