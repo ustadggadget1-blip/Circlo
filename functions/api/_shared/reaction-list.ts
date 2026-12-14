@@ -44,10 +44,9 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
  const whereType=type?" AND r.reaction=?":"";
  const whereCursor=cursor?" AND (r.created_at<? OR (r.created_at=? AND r.user_id<?))":"";
- const queryBinds:any[]=[...binds];
- if(type)queryBinds.push(type);
- if(cursor)queryBinds.push(cursorCreated,cursorCreated,cursorUser);
- queryBinds.push(limit+1);
+ const filterBinds:any[]=[...binds];
+ if(type)filterBinds.push(type);
+ if(cursor)filterBinds.push(cursorCreated,cursorCreated,cursorUser);
  const rows=await env.DB.prepare(`SELECT r.user_id AS id,r.reaction AS reaction_type,r.created_at,
  p.username,p.display_name,p.avatar_key,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
@@ -66,7 +65,7 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  WHERE ${baseWhere}${whereType}${whereCursor}
  ORDER BY CASE WHEN r.user_id=? THEN 0
   WHEN EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=? AND f.addressee_id=r.user_id) OR (f.requester_id=r.user_id AND f.addressee_id=?))) THEN 1 ELSE 2 END,
-  r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...queryBinds).all<any>();
+  r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,viewer.id,viewer.id,viewer.id,limit+1).all<any>();
  const result=rows.results||[];
  const hasMore=result.length>limit;
  const page=result.slice(0,limit);
