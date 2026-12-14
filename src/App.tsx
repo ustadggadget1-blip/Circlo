@@ -171,6 +171,7 @@ function App(){
  const [expandedCommentThreads,setExpandedCommentThreads]=useState<Record<string,boolean>>({});
  const [visibleCommentReplies,setVisibleCommentReplies]=useState<Record<string,number>>({});
  const [commentMenuOpen,setCommentMenuOpen]=useState<string|null>(null);
+ const [highlightedCommentId,setHighlightedCommentId]=useState<string|null>(null);
  const [editingCommentId,setEditingCommentId]=useState<string|null>(null);
  const [editingCommentDraft,setEditingCommentDraft]=useState("");
  const [commentActionBusy,setCommentActionBusy]=useState(false);
@@ -437,7 +438,7 @@ function App(){
    catch(e){setError(e instanceof Error?e.message:"Could not open this comment.");return;}
   }
   setNotifications(current=>current.map(n=>n.id===item.id?{...n,read_at:n.read_at||new Date().toISOString()}:n));
-  if(commentId)requestAnimationFrame(()=>document.getElementById("comment-"+commentId)?.scrollIntoView({behavior:"smooth",block:"center"}));
+  if(commentId){setHighlightedCommentId(commentId);requestAnimationFrame(()=>document.getElementById("comment-"+commentId)?.scrollIntoView({behavior:"smooth",block:"center"}));}
  }
  async function toggleCommentReaction(postId:string,commentId:string){
   const previous=comments[postId]||[];const row=previous.find(item=>item.id===commentId);if(!row)return;
@@ -594,7 +595,7 @@ function App(){
         const replyTotal=Math.max(Number(comment.reply_count)||0,threadReplies.length);
         const expanded=!!expandedCommentThreads[comment.id];
         const visibleCount=visibleCommentReplies[comment.id]||3;
-        const renderComment=(row:any,isReply:boolean)=> <article id={"comment-"+row.id} className={"comment-sheet-row "+(isReply?"comment-sheet-reply":"")+(row.status==="removed"?" comment-deleted":"")} key={row.id}>
+        const renderComment=(row:any,isReply:boolean)=> <article id={"comment-"+row.id} className={"comment-sheet-row "+(isReply?"comment-sheet-reply":"")+(row.status==="removed"?" comment-deleted":"")+(highlightedCommentId===row.id?" comment-highlight":"")} key={row.id}>
          <span className="comment-sheet-avatar">{row.avatar_key?<img src={"/api/media/"+encodeURIComponent(row.avatar_key)} alt=""/>:initials(row.display_name||row.username||"Member")}</span>
          <div className="comment-sheet-content">
           <div className="comment-sheet-bubble"><strong>{row.display_name||row.username||"Member"}</strong>
