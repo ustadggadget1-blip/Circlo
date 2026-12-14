@@ -47,7 +47,7 @@ export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=
   let until:string|null=null;
   if(grant&&b.verifiedUntil){
    const date=String(b.verifiedUntil);
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+"T00:00:00Z")))return json({error:"Choose a valid verification end date."},400);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+"T00:00:00Z")))return json({error:"Choose a valid verification end date."},400);
    until=new Date(date+"T23:59:59.999Z").toISOString();
   }
   const after={verified:grant?1:0,verified_until:grant?until:null,verified_source:grant?"admin_grant":null,verified_granted_by:grant?admin.id:null,verified_grant_reason:grant?reason:null};
