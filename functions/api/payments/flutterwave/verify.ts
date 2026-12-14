@@ -15,8 +15,8 @@ export const onRequestGet = async ({ request, env }: PagesContext): Promise<Resp
   const result = await creditVerifiedWalletTopup(env, transactionId, txRef);
   if (!result.ok) return json({ error: result.error || "Payment verification failed." }, 409);
   if((owned as any).purpose==="paid_verification"){
-    const profile=await env.DB.prepare("SELECT verification_badge,verification_expires_at FROM profiles WHERE user_id=?").bind(user.id).first();
-    return json({ok:true,alreadyProcessed:!!result.alreadyProcessed,verification:profile});
+    const verification=await env.DB.prepare("SELECT CASE WHEN verified=1 AND (verified_until IS NULL OR datetime(verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,verified_until AS verifiedUntil,verified_source AS verifiedSource FROM users WHERE id=?").bind(user.id).first();
+    return json({ok:true,alreadyProcessed:!!result.alreadyProcessed,verification});
   }
   const wallet = await env.DB.prepare("SELECT currency,balance_minor FROM wallets WHERE user_id=?").bind(user.id).first();
   return json({ ok: true, alreadyProcessed: !!result.alreadyProcessed, wallet });
