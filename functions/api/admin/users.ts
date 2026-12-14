@@ -9,6 +9,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  p.username,p.display_name,p.bio,p.avatar_key,p.cover_key,p.website_url,p.location_label,p.privacy,p.account_type,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verified_until,
+ CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil,
  u.verified_source,u.verified_granted_by,u.verified_grant_reason,
  w.currency AS wallet_currency,w.balance_minor AS wallet_balance_minor,
  (SELECT COALESCE(SUM(COALESCE(l.creator_share_minor,0)),0) FROM wallet_ledger l WHERE l.user_id=u.id) AS lifetime_creator_earnings_minor,
