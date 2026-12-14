@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from "react";
 import { createPortal } from "react-dom";
-import VerifiedBadge from "./VerifiedBadge";\nimport Avatar from "./Avatar";
+import VerifiedBadge from "./VerifiedBadge";
+import Avatar from "./Avatar";
 type ReactionUser={id:string;username:string;display_name:string;avatar_key:string|null;reaction_type:string;created_at:string;verified:number;relationship:"friend"|"requested"|"none"|"self";mutual_count:number;request_id:string|null;follows_you?:number};
 type Data={total:number;counts:Record<string,number>;users:ReactionUser[];nextCursor:string|null;hasMore:boolean};
 const types=[["like","👍"],["love","❤️"],["care","🤗"],["haha","😂"],["wow","😮"],["sad","😢"],["angry","😡"]] as const;
