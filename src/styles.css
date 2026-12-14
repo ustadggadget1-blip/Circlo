@@ -911,3 +911,24 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .story-viewers-sheet>header strong{font-size:16px}
 .story-viewers-sheet>header button{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--navy);font-size:26px}
 .story-viewers-empty{display:grid;place-items:center;min-height:120px;color:var(--muted);font-size:13px}
+
+/* Post media and video-first Reels */
+.post-media{display:block;margin:12px 0;overflow:hidden;border-radius:14px;background:var(--page)}
+.post-media img,.post-media video{display:block;width:100%;max-height:680px;object-fit:contain;background:var(--page)}
+.post-media-preview{display:grid;gap:8px;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--page)}
+.post-media-preview img,.post-media-preview video{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:10px}
+.post-media-preview button{justify-self:end;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--navy);font-weight:650}
+.reels-feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.reel-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.reel-video-wrap{display:grid;place-items:center;overflow:hidden;background:var(--navy)}
+.reel-video-wrap video,.profile-reels-list .reel-card video{display:block;width:100%;max-height:72dvh;aspect-ratio:9/16;object-fit:contain;background:var(--navy)}
+.reel-card-meta{display:grid;gap:8px;padding:12px}
+.reel-card-meta p{margin:0;overflow-wrap:anywhere}
+.profile-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.profile-media-item{position:relative;min-width:0;overflow:hidden;border-radius:8px;background:var(--page)}
+.profile-media-item>img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.profile-media-item>div{display:flex;justify-content:center;padding:4px}
+.profile-reels-list{display:grid;gap:12px}
+.profile-reels-list .reel-card{padding:10px}
+.profile-reels-list .reel-card video{border-radius:10px}
+@media(max-width:480px){.reels-feed{grid-template-columns:1fr}.profile-media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
