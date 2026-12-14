@@ -4,13 +4,14 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const key=params.key||"";
  let privateGroupCover=false;
  let privateStory=false;
+ let privatePost=false;
  let privateProfileCover=false;
  const marketplaceMatch=key.match(/^marketplace-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  const marketplace=!!marketplaceMatch;
  const storyMatch=key.match(/^story-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp|mp4|webm|mov)$/i);
  const profileCoverMatch=key.match(/^profile-cover-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp)$/i);
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
- if(!marketplace&&!groupMatch&&!storyMatch&&!profileCoverMatch)return json({error:"Media not found."},404);
+ if(!marketplace&&!groupMatch&&!storyMatch&&!postMatch&&!profileCoverMatch)return json({error:"Media not found."},404);
  if(groupMatch){
   privateGroupCover=true;
   const group=await env.DB.prepare("SELECT id,owner_id,privacy FROM groups WHERE id=? AND cover_key=? AND status='active'").bind(groupMatch[1],key).first<{id:string;owner_id:string;privacy:string}>();
@@ -33,6 +34,26 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
     const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(story.author_id,user.id,user.id,story.author_id).first();
     if(!friend)return json({error:"Media not found."},404);
    }
+  }
+ }
+ if(postMatch){
+  privatePost=true;
+  const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Media not found."},404);
+  const post=await env.DB.prepare(`SELECT p.id,p.author_id,p.visibility,p.group_id FROM posts p
+   JOIN post_media pm ON pm.post_id=p.id WHERE p.id=? AND pm.object_key=? AND p.status='published'`)
+   .bind(postMatch[1],key).first<{id:string;author_id:string;visibility:string;group_id:string|null}>();
+  if(!post)return json({error:"Media not found."},404);
+  if(post.author_id!==viewer.id){
+   const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,post.author_id,post.author_id,viewer.id).first();
+   if(blocked||post.visibility==="private")return json({error:"Media not found."},404);
+   if(post.visibility==="friends"){
+    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first();
+    if(!friend)return json({error:"Media not found."},404);
+   }else if(post.visibility==="group"&&post.group_id){
+    const group=await env.DB.prepare("SELECT privacy,owner_id FROM groups WHERE id=? AND status='active'").bind(post.group_id).first<{privacy:string;owner_id:string}>();
+    const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,viewer.id).first();
+    if(!group||(group.privacy!=="public"&&group.owner_id!==viewer.id&&!member))return json({error:"Media not found."},404);
+   }else if(post.visibility!=="public"&&post.visibility!=="group")return json({error:"Media not found."},404);
   }
  }
  if(profileCoverMatch){
@@ -59,7 +80,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
- const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privateProfileCover?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
+ const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privatePost||privateProfileCover?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
  return new Response(object.body,{headers});
 };
