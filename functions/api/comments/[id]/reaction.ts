@@ -16,7 +16,8 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
   const allowed=comment.visibility==="friends"
    ?await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(comment.post_author_id,user.id,user.id,comment.post_author_id).first()
    :comment.visibility==="group"&&comment.group_id
-    ?await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(comment.group_id,user.id).first()
+    ?await env.DB.prepare(`SELECT 1 AS ok FROM groups g WHERE g.id=? AND g.status='active'
+      AND (g.privacy='public' OR g.owner_id=? OR EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=g.id AND gm.user_id=? AND gm.status='active'))`).bind(comment.group_id,user.id,user.id).first()
     :null;
   if(!allowed)return json({error:"You cannot react to this comment."},403);
  }
