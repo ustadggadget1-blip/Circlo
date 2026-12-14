@@ -1,7 +1,7 @@
 import { getAuthUser, json, sameOrigin, type PagesContext } from "./_shared/auth";
 
 const visibleNotification = `CASE
- WHEN n.type='friend_request' THEN COALESCE((SELECT json_extract(us.settings_json,'$.friendRequests') FROM user_settings us WHERE us.user_id=n.user_id AND us.section='notifications'),1)=1
+ WHEN n.type LIKE 'friend_%' THEN COALESCE((SELECT json_extract(us.settings_json,'$.friendRequests') FROM user_settings us WHERE us.user_id=n.user_id AND us.section='notifications'),1)=1
  WHEN n.type='new_message' THEN COALESCE((SELECT json_extract(us.settings_json,'$.messages') FROM user_settings us WHERE us.user_id=n.user_id AND us.section='notifications'),1)=1
  WHEN n.type LIKE '%reaction%' THEN COALESCE((SELECT json_extract(us.settings_json,'$.reactions') FROM user_settings us WHERE us.user_id=n.user_id AND us.section='notifications'),1)=1
  WHEN n.type LIKE '%comment%' THEN COALESCE((SELECT json_extract(us.settings_json,'$.comments') FROM user_settings us WHERE us.user_id=n.user_id AND us.section='notifications'),1)=1
@@ -27,6 +27,6 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
 export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update notifications."},401);
- const result=await env.DB.prepare("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=? AND read_at IS NULL").bind(user.id).run();
+ const result=await env.DB.prepare("UPDATE notifications AS n SET read_at=CURRENT_TIMESTAMP WHERE n.user_id=? AND n.read_at IS NULL AND ${visibleNotification}").bind(user.id).run();
  return json({ok:true,markedRead:true,result});
 };
