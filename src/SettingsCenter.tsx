@@ -65,7 +65,7 @@ export default function SettingsCenter({path,user,navigate,close,onUserUpdate}:S
  useEffect(()=>{if(path==="/settings/ai"&&user)request<{saveHistory:boolean}>("/api/ai/preferences").then(data=>setAiSaveHistory(data.saveHistory)).catch(()=>{});},[path,user?.id]);
  useEffect(()=>{if(path==="/settings/ads"&&user)request<{personalisedAds:boolean}>("/api/privacy/preferences").then(data=>setPersonalisedAds(data.personalisedAds)).catch(()=>{});},[path,user?.id]);
  useEffect(()=>{if(path==="/settings/legal")request<{email:string}>("/api/settings/public").then(data=>setSupportEmail(data.email||"")).catch(()=>setSupportEmail(""));},[path]);
- function back(){if(window.history.length>1){window.history.back();return;}if(section!=="home"){navigate("/settings",true);return;}close();}
+ function back(){if(window.history.state?.circloRoute){window.history.back();return;}if(section!=="home"){navigate("/settings",true);return;}close();}
  async function updatePreference(group:keyof Prefs,key:string,value:unknown){
   const previous=prefs[group][key];setPrefs(current=>({...current,[group]:{...current[group],[key]:value}}));setNotice("");setError("");
   try{await request("/api/settings/preferences",{method:"PUT",body:JSON.stringify({section:group,settings:{[key]:value}})});setNotice("Saved.");}
