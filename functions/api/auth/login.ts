@@ -1,7 +1,7 @@
 import { cookieHeader, createSession, json, loginLockKey, checkLoginLock, recordLoginFailure, clearLoginFailures, sameOrigin, verifyPassword, decryptAdminTotpSecret, sha256, verifyAdminTotp, type PagesContext } from "../_shared/auth";
 import { recordSecurityEventWithIp } from "../_shared/security-ip";
 
-interface LoginRow { id: string; email: string; password_hash: string; status: string; username: string; display_name: string; account_type: string; verified: number; }
+interface LoginRow { id: string; email: string; password_hash: string; status: string; username: string; display_name: string; account_type: string; verified: number; emailVerified:number; verifiedUntil:string|null; verifiedSource:string|null; }
 
 export const onRequestPost = async ({ request, env }: PagesContext): Promise<Response> => {
   if (!sameOrigin(request)) return json({ error: "Invalid request origin." }, 403);
@@ -19,7 +19,11 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     return json({ error: "Too many attempts. Try again in 10 minutes." }, 429);
   }
 
-  const user = await env.DB.prepare(`SELECT u.id,u.email,u.password_hash,u.status,p.username,p.display_name,p.account_type,p.verified
+  const user = await env.DB.prepare(`SELECT u.id,u.email,u.password_hash,u.status,p.username,p.display_name,p.account_type,
+    CASE WHEN u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END AS emailVerified,
+    CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+    CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil,
+    CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_source ELSE NULL END AS verifiedSource
     FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.email=? AND u.deactivated_at IS NULL LIMIT 1`).bind(email).first<LoginRow>();
   const isAdminAccount = user ? !!(await env.DB.prepare("SELECT 1 AS ok FROM admin_roles WHERE user_id=? LIMIT 1").bind(user.id).first()) : false;
   if (!user || user.status !== "active" || !(await verifyPassword(password, user.password_hash))) {
@@ -77,5 +81,5 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const sessionDays = body.keepSignedIn === false ? 1 : 30;
   const session = await createSession(env, user.id, sessionDays);
   await recordSecurityEventWithIp(request, env, user.id, isAdminAccount ? "admin_login_succeeded" : "login_succeeded");
-  return json({ ok: true, user: { id: user.id, email: user.email, username: user.username, display_name: user.display_name, account_type: user.account_type, verified: !!user.verified } }, 200, { "Set-Cookie": cookieHeader(session.token, sessionDays * 86400) });
+  return json({ ok: true, user: { id: user.id, email: user.email, username: user.username, display_name: user.display_name, account_type: user.account_type, emailVerified:!!user.emailVerified, verified: !!user.verified, verifiedUntil:user.verifiedUntil, verifiedSource:user.verifiedSource } }, 200, { "Set-Cookie": cookieHeader(session.token, sessionDays * 86400) });
 };
