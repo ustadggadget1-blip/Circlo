@@ -851,3 +851,22 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .profile-identity h2 .verified-badge{flex:0 0 20px}
 .profile-tabs{display:flex;flex-wrap:nowrap;max-width:100%;white-space:nowrap;scrollbar-width:none}
 .profile-tabs::-webkit-scrollbar{display:none}
+
+/* Reels and Marketplace spacing and empty-state corrections only. */
+.reels-page,.marketplace-page{gap:12px}
+.layout:has(.reels-page),.layout:has(.marketplace-page){padding-top:12px}
+.reels-heading,.marketplace-heading{height:44px;min-height:44px;margin:0;align-items:center}
+.reels-heading>button,.marketplace-heading>div>button:first-child,.reels-empty>button,.market-empty>button{height:40px;min-height:40px;font-size:14px}
+.marketplace-heading>div{display:flex;align-items:center;gap:8px}
+.marketplace-heading .header-icon-button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;padding:0;border:0;border-radius:50%;background:#eef0f3;color:var(--navy)}
+.reels-filter-tabs,.marketplace-filter-tabs{margin:0}
+.marketplace-filter-tabs{padding:0;gap:8px}
+.marketplace-filter-select,.marketplace-location-filter{width:100%;margin:0 0 12px}
+.marketplace-page .listing-grid,.marketplace-page .market-empty,.marketplace-page .orders-link-row{margin-left:0;margin-right:0}
+.marketplace-page .orders-link-row{padding-left:0;padding-right:0}
+.marketplace-page>.section-card{padding:0}
+.reels-empty,.market-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:220px;height:220px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
+.reels-empty>svg,.market-empty>svg{display:block;width:48px;height:48px;flex:0 0 48px;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.reels-empty>strong,.market-empty>strong{color:var(--navy);font-size:17px;font-weight:750}
+.reels-empty>p,.market-empty>p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+.reels-empty>button,.market-empty>button{margin-top:2px}
