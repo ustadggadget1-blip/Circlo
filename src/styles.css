@@ -875,7 +875,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .reaction-count-trigger{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-width:44px;min-height:44px;padding:4px 8px;border:0;border-radius:22px;background:transparent;color:var(--muted);font-size:13px}
 .reaction-count-emojis{display:inline-flex;align-items:center}
 .reaction-count-emojis span{display:grid;place-items:center;width:19px;height:19px;margin-right:-4px;border:1px solid var(--card);border-radius:50%;background:var(--card);font-size:12px}
-.reactions-sheet-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,24,36,.48)}
+.reactions-sheet-backdrop{position:fixed;inset:0;z-index:10004;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,24,36,.48)}
 .reactions-sheet{display:flex;flex-direction:column;width:min(100%,560px);max-height:85dvh;min-height:240px;overflow:hidden;border-radius:20px 20px 0 0;background:var(--card);color:var(--navy);box-shadow:0 -8px 32px rgba(0,0,0,.16);padding-bottom:env(safe-area-inset-bottom)}
 .reactions-sheet-handle{width:38px;height:4px;flex:0 0 4px;margin:9px auto 5px;border-radius:4px;background:var(--line)}
 .reactions-sheet-header{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 18px;border-bottom:1px solid var(--line)}
