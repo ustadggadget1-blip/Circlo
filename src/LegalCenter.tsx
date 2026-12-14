@@ -42,7 +42,7 @@ export default function LegalCenter({path,user,navigate,close,onUserUpdate}:Prop
  useEffect(()=>{setExpanded(0);setExpandAll(false);setTicketNotice("");setFormError("");},[path]);
  useEffect(()=>{if(user){setName(v=>v||user.display_name||"");setEmail(v=>v||user.email||"");}},[user?.id]);
  useEffect(()=>{const onScroll=()=>setShowTop(window.scrollY>600);window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
- function back(){if(window.history.state?.circloLegal){window.history.back();return;}close();}
+ function back(){if(window.history.length>1){window.history.back();return;}close();}
  function jump(id:string){document.getElementById(id)?.scrollIntoView({behavior:"smooth",block:"start"});}
  async function sendTicket(event:FormEvent){
   event.preventDefault();if(sending)return;setSending(true);setFormError("");setTicketNotice("");
