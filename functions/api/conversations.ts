@@ -16,7 +16,7 @@ export const onRequestGet = async ({request,env}:PagesContext):Promise<Response>
  WHERE c.kind='direct'
  AND NOT EXISTS(SELECT 1 FROM conversation_members other JOIN blocks b ON ((b.blocker_id=? AND b.blocked_id=other.user_id) OR (b.blocker_id=other.user_id AND b.blocked_id=?)) WHERE other.conversation_id=c.id AND other.user_id<>?)
  ORDER BY COALESCE(last_message_at,c.updated_at) DESC LIMIT 100`)
- .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
+ .bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
  return json({conversations:rows.results||[]});
 };
 
