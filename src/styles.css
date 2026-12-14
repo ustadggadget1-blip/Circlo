@@ -792,3 +792,5 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 .comment-sheet-row:target .comment-sheet-bubble{outline:2px solid var(--teal);outline-offset:2px;animation:comment-target-pulse 1.8s ease-out}
 @keyframes comment-target-pulse{0%{background:color-mix(in srgb,var(--teal) 20%,var(--page))}100%{background:var(--page)}}
+
+.comment-sheet-row.comment-highlight .comment-sheet-bubble{outline:2px solid var(--teal);outline-offset:2px;animation:comment-target-pulse 1.8s ease-out}
