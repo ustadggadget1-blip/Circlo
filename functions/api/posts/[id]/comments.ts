@@ -21,12 +21,15 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  }
  const rows=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.root_comment_id,c.reply_to_user_id,c.body,c.status,c.created_at,
  p.username,p.display_name,p.avatar_key,
+ CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+ CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,
  rp.username AS reply_to_username,rp.display_name AS reply_to_display_name,
+ CASE WHEN reply_user.verified=1 AND (reply_user.verified_until IS NULL OR datetime(reply_user.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS reply_to_verified,
  (SELECT COUNT(*) FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.parent_id IS NOT NULL AND child.status='visible') AS reply_count,
  (SELECT COUNT(*) FROM comment_reactions cr WHERE cr.comment_id=c.id) AS reaction_count,
  (SELECT cr.reaction FROM comment_reactions cr WHERE cr.comment_id=c.id AND cr.user_id=? LIMIT 1) AS my_reaction
- FROM post_comments c JOIN profiles p ON p.user_id=c.author_id
- LEFT JOIN profiles rp ON rp.user_id=c.reply_to_user_id
+ FROM post_comments c JOIN profiles p ON p.user_id=c.author_id JOIN users author ON author.id=c.author_id
+ LEFT JOIN profiles rp ON rp.user_id=c.reply_to_user_id LEFT JOIN users reply_user ON reply_user.id=c.reply_to_user_id
  WHERE c.post_id=? AND (c.status='visible' OR (c.status='removed' AND EXISTS(SELECT 1 FROM post_comments child WHERE child.root_comment_id=COALESCE(c.root_comment_id,c.id) AND child.status='visible')))
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=c.author_id) OR (b.blocker_id=c.author_id AND b.blocked_id=?))
  ORDER BY COALESCE((SELECT root.created_at FROM post_comments root WHERE root.id=COALESCE(c.root_comment_id,c.id)),c.created_at),CASE WHEN c.parent_id IS NULL THEN 0 ELSE 1 END,c.created_at ASC LIMIT 500`).bind(viewer.id,params.id,viewer.id,viewer.id).all();
@@ -77,6 +80,6 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  await env.DB.batch(statements);
  await saveModerationEvent(env,{targetType:"comment",targetId:id,authorId:user.id,text,decision});
  if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"This comment was held because the safety checker detected potentially harmful content.":"This comment is hidden until a moderator can review it."},202);
- const comment=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.root_comment_id,c.reply_to_user_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key,rp.display_name AS reply_to_display_name,rp.username AS reply_to_username,0 AS reaction_count,NULL AS my_reaction FROM post_comments c JOIN profiles p ON p.user_id=c.author_id LEFT JOIN profiles rp ON rp.user_id=c.reply_to_user_id WHERE c.id=?`).bind(id).first();
+ const comment=await env.DB.prepare(`SELECT c.id,c.post_id,c.author_id,c.parent_id,c.root_comment_id,c.reply_to_user_id,c.body,c.created_at,p.username,p.display_name,p.avatar_key,CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,rp.display_name AS reply_to_display_name,rp.username AS reply_to_username,CASE WHEN reply_user.verified=1 AND (reply_user.verified_until IS NULL OR datetime(reply_user.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS reply_to_verified,0 AS reaction_count,NULL AS my_reaction FROM post_comments c JOIN profiles p ON p.user_id=c.author_id JOIN users author ON author.id=c.author_id LEFT JOIN profiles rp ON rp.user_id=c.reply_to_user_id LEFT JOIN users reply_user ON reply_user.id=c.reply_to_user_id WHERE c.id=?`).bind(id).first();
  return json({comment},201);
 };
