@@ -794,3 +794,42 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 @keyframes comment-target-pulse{0%{background:color-mix(in srgb,var(--teal) 20%,var(--page))}100%{background:var(--page)}}
 
 .comment-sheet-row.comment-highlight .comment-sheet-bubble{outline:2px solid var(--teal);outline-offset:2px;animation:comment-target-pulse 1.8s ease-out}
+
+
+/* Shared live verification badge and profile corrections */
+.verified-badge{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border:1px solid var(--teal);border-radius:50%;background:var(--teal);color:var(--card);font-size:10px;font-weight:850;line-height:1;vertical-align:middle;cursor:pointer}
+.verified-badge-20{width:20px;height:20px;font-size:12px}
+.verified-sheet-backdrop{position:fixed;inset:0;z-index:1500;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:color-mix(in srgb,var(--navy) 42%,transparent)}
+.verified-sheet{display:grid;gap:12px;width:min(100%,560px);padding:18px 18px calc(22px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:18px 18px 12px 12px;background:var(--card);color:var(--navy);box-shadow:0 -8px 32px color-mix(in srgb,var(--navy) 18%,transparent)}
+.verified-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.verified-sheet h2{margin:0;font-size:18px}
+.verified-sheet header button{width:36px;height:36px;border:0;border-radius:50%;background:var(--page);color:var(--navy);font-size:22px}
+.verified-sheet p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.verified-sheet .verified-active-until{color:var(--navy);font-weight:700}
+.verified-manage-actions{display:grid;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
+.verified-manage-actions>strong{font-size:14px}
+.verified-manage-actions button,.verified-learn-more{min-height:42px;padding:0 13px;border:0;border-radius:10px;background:var(--navy);color:var(--card);font-size:13px;font-weight:750}
+.verified-manage-actions button.secondary{border:1px solid var(--line);background:var(--page);color:var(--navy)}
+.verified-learn-more{justify-self:start;background:transparent;color:var(--teal);padding:0}
+.profile-topbar{grid-template-columns:40px minmax(0,1fr) auto}
+.profile-topbar>strong{position:static;left:auto;max-width:100%;transform:none}
+.profile-title-group{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%}
+.profile-title-group strong{min-width:0;overflow:hidden;color:var(--navy);font-size:15px;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.profile-top-actions{display:flex;gap:7px}
+.profile-cover-area{height:180px;background:color-mix(in srgb,var(--teal) 12%,var(--page))}
+.profile-avatar{width:120px;height:120px;margin-top:-60px}
+.profile-identity h2{display:flex;align-items:center;gap:4px;font-size:24px}
+.profile-stats{display:flex;gap:18px;margin-top:12px;color:var(--muted);font-size:12px}
+.profile-stats strong{color:var(--navy);font-size:14px}
+.profile-action-row{flex-wrap:wrap}
+.profile-tabs{justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain}
+.profile-tabs button{flex:0 0 auto}
+.person-row .mini-avatar{width:56px;height:56px;flex:0 0 56px;background:var(--page);color:var(--navy);font-size:15px}
+.person-row .friend-name-link{display:block;width:max-content;max-width:100%;padding:0;border:0;background:transparent;color:var(--navy);text-align:left}
+.person-row .friend-name-link strong{color:var(--navy);font-size:14px;font-weight:800}
+.person-row>button.quiet-button{min-height:36px;padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--page);color:var(--navy);font-size:12px;font-weight:700}
+.friends-count{font-size:12px;font-weight:600}
+.friends-search{margin:8px 0 12px}
+.chat-header-profile-link{padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:750}
+@media(max-width:650px){.profile-cover-area{height:180px}.profile-identity{padding-right:14px;padding-left:14px}.profile-avatar{width:120px;height:120px;margin-top:-60px}.profile-title-group strong{font-size:14px}.profile-topbar{gap:7px;padding-right:8px;padding-left:8px}}
+@media(max-width:380px){.profile-title-group strong{max-width:170px}.profile-top-actions{gap:4px}.profile-top-actions .profile-circle{width:36px;height:36px}.person-row{gap:8px}.person-row .mini-avatar{width:56px;height:56px;flex-basis:56px}}
