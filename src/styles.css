@@ -1149,3 +1149,6 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .chat-header-activity{color:var(--muted);font-size:12px;font-weight:400;line-height:1.2}
 .notification-more-menu button:focus-visible,.notification-more:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @media(max-width:380px){.story-creator{padding-left:12px;padding-right:12px}.story-creator-preview,.story-text-preview{width:min(100%,calc((100dvh - 330px)*9/16));max-height:calc(100dvh - 330px)}}
+
+.circlo-avatar-badge{position:absolute;right:-3px;bottom:-2px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--card);color:var(--navy);font-size:12px;font-style:normal}
+.circlo-avatar:has(.circlo-avatar-badge){position:relative;overflow:visible}
