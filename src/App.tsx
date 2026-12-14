@@ -2,7 +2,8 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import LegalCenter from "./LegalCenter";
 import CircloAI from "./CircloAI";
-import VerifiedBadge from "./VerifiedBadge";\nimport Avatar from "./Avatar";
+import VerifiedBadge from "./VerifiedBadge";
+import Avatar from "./Avatar";
 import ReactionsTrigger from "./ReactionsTrigger";
 
 type Section = "Home" | "Friends" | "Groups" | "Messages" | "Reels" | "Marketplace" | "Notifications" | "Settings" | "Legal" | "Menu";
