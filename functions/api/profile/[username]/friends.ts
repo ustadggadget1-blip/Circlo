@@ -15,7 +15,9 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
    if(!friend)return json({visible:false,friends:[]});
   }
  }
- const rows=await env.DB.prepare(`SELECT u.id AS user_id,p.username,p.display_name,p.avatar_key
+ const rows=await env.DB.prepare(`SELECT u.id AS user_id,p.username,p.display_name,p.avatar_key,
+ CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
+ CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil
  FROM friendships f JOIN users u ON u.id=CASE WHEN f.requester_id=? THEN f.addressee_id ELSE f.requester_id END
  JOIN profiles p ON p.user_id=u.id WHERE (f.requester_id=? OR f.addressee_id=?) AND f.status='accepted'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
