@@ -1,4 +1,5 @@
 import { useEffect,useState } from "react";
+import VerifiedBadge from "./VerifiedBadge";
 type Props={path:string};
 async function api<T>(url:string,options:RequestInit={}):Promise<T>{const r=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({error:"Unreadable response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d as T;}
 export default function PeopleAdmin({path}:Props){
