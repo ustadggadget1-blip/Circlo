@@ -7,7 +7,7 @@ async function canManage(env:PagesContext["env"],groupId:string,userId:string){
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view join requests."},401);
  if(!(await canManage(env,params.id,user.id)))return json({error:"Only group admins and moderators can view join requests."},403);
- const rows=await env.DB.prepare("SELECT gm.user_id,gm.joined_at,p.username,p.display_name,p.avatar_key FROM group_members gm JOIN profiles p ON p.user_id=gm.user_id WHERE gm.group_id=? AND gm.status='pending' ORDER BY gm.joined_at ASC LIMIT 100").bind(params.id).all();
+ const rows=await env.DB.prepare("SELECT gm.user_id,gm.joined_at,p.username,p.display_name,p.avatar_key,CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil FROM group_members gm JOIN profiles p ON p.user_id=gm.user_id JOIN users u ON u.id=gm.user_id WHERE gm.group_id=? AND gm.status='pending' ORDER BY gm.joined_at ASC LIMIT 100").bind(params.id).all();
  return json({requests:rows.results||[]});
 };
 export const onRequestPatch=async({request,env,params}:Context):Promise<Response>=>{
