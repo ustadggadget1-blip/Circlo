@@ -27,6 +27,6 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
 export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to update notifications."},401);
- const result=await env.DB.prepare("UPDATE notifications AS n SET read_at=CURRENT_TIMESTAMP WHERE n.user_id=? AND n.read_at IS NULL AND ${visibleNotification}").bind(user.id).run();
+ const result=await env.DB.prepare(`UPDATE notifications AS n SET read_at=CURRENT_TIMESTAMP WHERE n.user_id=? AND n.read_at IS NULL AND (n.actor_id IS NULL OR NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=n.actor_id) OR (b.blocker_id=n.actor_id AND b.blocked_id=?))) AND ${visibleNotification}`).bind(user.id,user.id,user.id).run();
  return json({ok:true,markedRead:true,result});
 };
