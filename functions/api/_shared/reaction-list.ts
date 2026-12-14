@@ -43,7 +43,7 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
  for(const row of grouped.results||[])if(reactionTypes.includes(row.reaction))counts[row.reaction]=row.count;
  const total=Object.values(counts).reduce((a,b)=>a+b,0);
  const whereType=type?" AND r.reaction=?":"";
- const whereCursor=cursor?" AND (r.created_at<? OR (r.created_at=? AND r.user_id<?))":"";
+ const whereCursor=cursor?" AND (r.created_at<? OR (r.created_at=? AND r.user_id>?))":"";
  const filterBinds:any[]=[...binds];
  if(type)filterBinds.push(type);
  if(cursor)filterBinds.push(cursorCreated,cursorCreated,cursorUser);
