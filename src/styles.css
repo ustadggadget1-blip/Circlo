@@ -216,7 +216,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .search-screen-head .search-wrap input{font-size:16px}
  .create-row-icon{width:40px;height:40px;flex:0 0 40px;border-radius:50%;font-size:0}
  .create-row-icon svg{width:22px;height:22px}
- .create-sheet>button{display:flex;align-items:center;min-height:64px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left}
+
  .create-row-copy{display:grid;gap:3px;flex:1;min-width:0;text-align:left}
  .create-row-copy strong{color:var(--navy);font-size:15px;font-weight:750}
  .create-row-copy small{color:var(--muted);font-size:12px;font-weight:400}
