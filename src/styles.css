@@ -1190,7 +1190,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .menu-saved-account{min-height:64px;height:64px;padding:0 16px;gap:12px;box-sizing:border-box}
 .menu-saved-avatar{width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important;aspect-ratio:1/1;border-radius:50%;overflow:hidden}
 .menu-saved-copy{display:flex!important;flex:1;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:3px}
-.menu-saved-copy strong{display:block;width:100%;overflow:visible;color:var(--navy);font-size:16px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.menu-saved-copy strong{display:-webkit-box;width:100%;max-height:2.4em;overflow:hidden;color:var(--navy);font-size:16px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .menu-saved-copy small{display:block;width:100%;overflow:hidden;color:var(--muted);font-size:14px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
 .menu-active-check{display:grid;place-items:center;width:24px;height:24px;min-width:24px;flex:0 0 24px;color:var(--teal)}
 .menu-active-check svg{width:24px;height:24px}
