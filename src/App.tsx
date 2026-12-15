@@ -628,7 +628,7 @@ function App(){
  async function sendMessage(event:FormEvent){
   event.preventDefault();const text=messageDraft.trim();if(!text||!selectedConversation||sendingMessage)return;
   setSendingMessage(true);const optimistic:Message={id:crypto.randomUUID(),conversation_id:selectedConversation,sender_id:user!.id,body:text,created_at:new Date().toISOString(),username:user!.username,display_name:user!.display_name,verified:user!.verified,verifiedUntil:user!.verifiedUntil||null,read_at:null};
-  setMessages(current=>[...current,optimistic]);setMessageDraft("");requestAnimationFrame(()=>{if(messageComposerRef.current)messageComposerRef.current.focus();});
+  setMessages(current=>[...current,optimistic]);setMessageDraft("");if(messageComposerRef.current)messageComposerRef.current.style.height="44px";requestAnimationFrame(()=>{if(messageComposerRef.current)messageComposerRef.current.focus();});
   try{const data=await api<{message:Message}>("/api/conversations/"+encodeURIComponent(selectedConversation)+"/messages",{method:"POST",body:JSON.stringify({text,clientMessageId:optimistic.id})});setMessages(current=>current.map(m=>m.id===optimistic.id?data.message:m));void loadConversations();}
   catch(e){setMessages(current=>current.filter(m=>m.id!==optimistic.id));setMessageDraft(text);setError(e instanceof Error?e.message:"Message could not be sent. Try again.");}
   finally{setSendingMessage(false);}
