@@ -72,7 +72,7 @@ function App(){
  useEffect(()=>{let live=true;void api<{announcement:{title:string;message:string;url:string|null}|null}>("/api/settings/public").then(v=>{if(live)setAnnouncement(v.announcement);}).catch(()=>{});return()=>{live=false;};},[]);
  const [,setRouteRevision]=useState(0);
  const active:Section=routeTab(window.location.pathname)??(window.location.pathname.startsWith("/u/")&&window.history.state?.circloTab?window.history.state.circloTab as Section:"Menu");
- const activeTab:Section=(window.history.state?.circloMenu||["/saved","/orders","/explore"].includes(window.location.pathname))?"Menu":active;
+ const activeTab:Section=((window.history.state?.circloMenu&&active!=="Groups")||["/saved","/orders","/explore"].includes(window.location.pathname))?"Menu":active;
  const routeChangingRef=useRef(false);
  const aiRouteActive=useRef(window.location.pathname==="/messages/circlo-ai");
  const [mobileMenuOpen,setMobileMenuOpen]=useState(()=>window.location.pathname==="/menu");
