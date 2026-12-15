@@ -1219,3 +1219,5 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .menu-subitems button span{color:var(--muted);font-size:20px}
 .menu-page .menu-logout{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:0 0 16px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--danger);font-size:16px;font-weight:700}
 @media(max-width:380px){.menu-route-active .menu-page{padding-right:16px;padding-left:16px}.menu-page .menu-shortcut-tile{padding:12px 13px}}
+
+/* Menu viewport regression scope: no horizontal overflow at 360px. */
