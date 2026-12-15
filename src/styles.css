@@ -1136,6 +1136,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .message-row{display:flex;align-items:flex-end;gap:7px;width:100%;padding:0}
 .message-row-mine{justify-content:flex-end}
 .message-row-theirs{justify-content:flex-start}
+.message-row-theirs .message-bubble{max-width:calc(80% - 35px)}
 .message-bubble{max-width:80%;padding:10px 14px;border:0;border-radius:18px;box-shadow:none;overflow-wrap:anywhere}
 .message-bubble p{margin:0;color:inherit;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .message-mine{background:var(--navy);color:#fff}
