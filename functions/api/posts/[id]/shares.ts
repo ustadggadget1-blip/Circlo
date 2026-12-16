@@ -40,6 +40,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!post)return json({error:"This post can't be shared."},403);
  if(!post.sharing_enabled)return json({error:"This post can't be shared."},403);
  const rootId=await originalPostId(env,post.id);
+ const origin=await env.DB.prepare("SELECT author_id,visibility FROM posts WHERE id=?").bind(rootId).first<{author_id:string;visibility:string}>();
+ if(!origin)return json({error:"This post can\u0027t be shared."},403);
  const ownerBlock=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,post.author_id,post.author_id,user.id).first();
  if(ownerBlock)return json({error:"This post can't be shared."},403);
  const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,rootId,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
@@ -61,9 +63,9 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   if(!others.results?.length)return json({error:"Conversation has no other members."},409);
   const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id IN (SELECT user_id FROM conversation_members WHERE conversation_id=?)) OR (blocked_id=? AND blocker_id IN (SELECT user_id FROM conversation_members WHERE conversation_id=?))").bind(user.id,targetId,user.id,targetId).first();
   if(blocked)return json({error:"This conversation is unavailable."},403);
-  if(post.visibility==="friends"){
+  if(origin.visibility==="friends"){
    for(const recipient of others.results){
-    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,recipient.user_id,recipient.user_id,post.author_id).first();
+    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(origin.author_id,recipient.user_id,recipient.user_id,origin.author_id).first();
     if(!friend)return json({error:"Friends posts can only be sent to the author's friends."},403);
    }
   }
@@ -99,8 +101,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
    statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'new_message','conversation',?,?)").bind(crypto.randomUUID(),recipient.user_id,user.id,targetId,JSON.stringify({messageId:shareId,sharedPostId:post.id})));
   }
  }
- const rootOwner=await env.DB.prepare("SELECT author_id FROM posts WHERE id=?").bind(rootId).first<{author_id:string}>();
- if(rootOwner?.author_id!==user.id){
+ if(origin.author_id!==user.id){
   const notificationTarget=(type==="feed"||type==="group")?targetId:post.id;
   statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,notificationTarget,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,shareType:type})));
  }
