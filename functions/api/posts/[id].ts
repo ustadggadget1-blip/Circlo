@@ -42,7 +42,11 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   const original=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,pr.username,pr.display_name,pr.avatar_key,
    CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified
    FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
-   WHERE p.id=? AND p.status='published'`).bind(embeddedId).first<any>();
+   WHERE p.id=? AND p.status='published'
+   AND (p.author_id=? OR p.visibility='public'
+    OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.requester_id=? AND f.addressee_id=p.author_id))))
+    OR (p.visibility='group' AND EXISTS(SELECT 1 FROM groups g WHERE g.id=p.group_id AND g.status='active' AND (g.privacy='public' OR EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=g.id AND gm.user_id=? AND gm.status='active')))))
+   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))`).bind(embeddedId,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).first<any>();
   if(original){const originalMedia=await env.DB.prepare("SELECT object_key AS key,media_type AS type,mime_type AS mimeType,sort_order AS sortOrder FROM post_media WHERE post_id=? ORDER BY sort_order").bind(original.id).all();sharedPost={...original,media:originalMedia.results||[]};}
   else sharedUnavailable=true;
  }
