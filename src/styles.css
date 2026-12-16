@@ -1368,3 +1368,34 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 /* Consistent touch targets for compact popup action lists. */
 .comment-action-menu button,.chat-action-menu button,.chat-attach-menu button,.post-action-menu button,.menu-profile-actions button,.menu-switch-expanded button,.notification-action-menu button,.listing-search-panel button{min-height:44px}
 .comment-action-menu,.chat-action-menu,.chat-attach-menu,.post-action-menu,.menu-profile-actions,.menu-switch-expanded,.notification-action-menu,.listing-search-panel{border-radius:12px;box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent)}
+
+
+/* Create Story camera and compact mobile layout corrections; existing tokens only. */
+.story-creator-preview,.story-text-preview{width:100%;max-width:none;min-width:0;margin:0;flex:0 1 auto;max-height:38dvh;min-height:190px;aspect-ratio:9/16}
+.story-creator-preview{position:relative;background:var(--page)}
+.story-creator-preview>button.story-gallery-choose{display:flex;width:max-content;max-width:100%;height:48px;min-height:48px;flex:0 0 auto;align-items:center;justify-content:center;gap:9px;padding:0 16px;white-space:nowrap;overflow:visible}
+.story-creator-preview>button.story-gallery-choose svg{width:20px;height:20px;flex:0 0 20px}
+.story-camera-preview{background:var(--navy)}
+.story-camera-live{display:block;width:100%;height:100%;max-height:100%;object-fit:cover}
+.story-camera-close,.story-camera-flip,.story-camera-flash{position:absolute;z-index:2;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:var(--card);color:var(--navy);font-size:24px;box-shadow:0 3px 12px color-mix(in srgb,var(--navy) 22%,transparent)}
+.story-camera-close{top:10px;left:10px}
+.story-camera-flip{right:10px;bottom:12px}
+.story-camera-flash{top:10px;right:10px;font-size:18px}
+.story-camera-flash.active{background:var(--teal);color:white}
+.story-camera-shutter{position:absolute;bottom:8px;left:50%;display:grid;place-items:center;width:72px;height:72px;transform:translateX(-50%);border:4px solid white;border-radius:50%;background:transparent;touch-action:none}
+.story-camera-shutter>span{width:54px;height:54px;border-radius:50%;background:white}
+.story-camera-shutter.recording{border-color:var(--danger)}
+.story-camera-shutter.recording>span{width:34px;height:34px;border-radius:9px;background:var(--danger)}
+.story-camera-timer{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:5px 9px;border-radius:14px;background:var(--danger);color:white;font-size:12px;font-weight:750}
+.story-camera-error{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;padding:18px;background:var(--page);color:var(--navy);text-align:center}
+.story-camera-error p{max-width:280px;margin:0;color:var(--navy);font-size:13px;line-height:1.45}
+.story-camera-error button,.story-camera-review-actions button{min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--navy);font-size:12px;font-weight:700}
+.story-camera-review-actions{display:flex;flex:0 0 auto;justify-content:space-between;gap:10px;padding:5px 0}
+.story-creator-preview img,.story-creator-preview video{max-height:100%;object-fit:cover}
+.story-creator .story-backgrounds{display:flex}
+@media(max-width:380px){
+ .story-creator{padding-left:16px;padding-right:16px}
+ .story-creator-preview,.story-text-preview{width:100%;max-width:none;max-height:35dvh;min-height:180px;margin:0}
+ .story-camera-shutter{width:72px;height:72px}
+ .story-creator-preview>button.story-gallery-choose{white-space:nowrap;padding-right:16px;padding-left:16px}
+}
