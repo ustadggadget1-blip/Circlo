@@ -25,7 +25,17 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const unread=await env.DB.prepare(`SELECT COUNT(*) AS total FROM notifications n WHERE n.user_id=? AND n.read_at IS NULL
   AND (n.actor_id IS NULL OR NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=n.actor_id) OR (b.blocker_id=n.actor_id AND b.blocked_id=?)))
   AND ${visibleNotification}`).bind(user.id,user.id,user.id).first<{total:number}>();
- return json({notifications:rows.results||[],unreadCount:unread?.total||0});
+ const notifications:any[]=[],grouped=new Map<string,any>();
+ for(const row of rows.results||[]){
+  if(row.type==="post_shared"){
+   let payload:any={};try{payload=JSON.parse(row.payload_json||"{}");}catch{}
+   const rootId=String(payload.originalPostId||row.entity_id||"");
+   const existing=grouped.get(rootId);
+   if(rootId&&existing&&Date.now()-new Date(existing.created_at.replace(" ","T")+"Z").getTime()<86400000){existing.grouped_count=(existing.grouped_count||1)+1;continue;}
+   const item={...row,grouped_count:1};notifications.push(item);if(rootId)grouped.set(rootId,item);
+  }else notifications.push(row);
+ }
+ return json({notifications,unreadCount:unread?.total||0});
 };
 export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
