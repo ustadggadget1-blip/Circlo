@@ -1,0 +1,41 @@
+import type { Env } from "./auth";
+
+export type ShareablePost = {
+ id:string;author_id:string;body:string;visibility:string;group_id:string|null;
+ status:string;sharing_enabled:number;shared_post_id:string|null;
+};
+
+export async function getShareablePost(env:Env,viewerId:string,postId:string):Promise<ShareablePost|null>{
+ const post=await env.DB.prepare("SELECT id,author_id,body,visibility,group_id,status,sharing_enabled,shared_post_id FROM posts WHERE id=? AND status='published'").bind(postId).first<ShareablePost>();
+ if(!post||post.visibility==="private")return null;
+ const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,post.author_id,post.author_id,viewerId).first();
+ if(blocked)return null;
+ if(post.visibility==="friends"&&post.author_id!==viewerId){
+  const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewerId,viewerId,post.author_id).first();
+  if(!friend)return null;
+ }
+ if(post.visibility==="group"){
+  if(!post.group_id)return null;
+  const group=await env.DB.prepare("SELECT privacy,owner_id,status FROM groups WHERE id=?").bind(post.group_id).first<{privacy:string;owner_id:string;status:string}>();
+  if(!group||group.status!=="active")return null;
+  if(group.privacy==="private"&&group.owner_id!==viewerId){
+   const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,viewerId).first();
+   if(!member)return null;
+  }
+ }
+ return post;
+}
+
+export async function originalPostId(env:Env,postId:string):Promise<string>{
+ const row=await env.DB.prepare(`WITH RECURSIVE chain(id,shared_post_id,depth) AS (
+  SELECT id,shared_post_id,0 FROM posts WHERE id=?
+  UNION ALL
+  SELECT p.id,p.shared_post_id,c.depth+1 FROM posts p JOIN chain c ON p.id=c.shared_post_id WHERE c.shared_post_id IS NOT NULL AND c.depth<20
+ ) SELECT id FROM chain WHERE shared_post_id IS NULL ORDER BY depth DESC LIMIT 1`).bind(postId).first<{id:string}>();
+ return row?.id||postId;
+}
+
+export async function shareCount(env:Env,rootId:string):Promise<number>{
+ const row=await env.DB.prepare("SELECT COUNT(*) AS total FROM shares WHERE original_post_id=? AND deleted_at IS NULL").bind(rootId).first<{total:number}>();
+ return row?.total||0;
+}
