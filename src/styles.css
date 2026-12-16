@@ -1221,3 +1221,16 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .menu-logout-confirm{background:var(--danger);color:var(--card)}
 .menu-logout-cancel{border:1px solid var(--line)!important;background:var(--card);color:var(--navy)}
 @media(max-width:380px){.menu-page .menu-shortcut-tile{height:96px;min-height:96px;padding:16px}.menu-saved-account{padding-left:16px;padding-right:16px}}
+
+
+/* Home feed post counts and Create story card corrections only. */
+.post-stats{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 16px}
+.post-stats-meta{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:0}
+.comment-stat,.share-stat{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:400;white-space:nowrap}
+.post-body-open{cursor:pointer}
+.reaction-summary-trigger{flex:0 1 auto;gap:8px;min-width:44px;max-width:65%;min-height:44px;padding:4px 0;color:var(--muted);font-size:13px;text-align:left}
+.reaction-summary-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reaction-count-emojis span{width:20px;height:20px;min-width:20px;margin-right:-5px;border:1px solid var(--card);border-radius:50%;background:var(--card);font-size:12px}
+.story-create-avatar{top:18px;width:64px!important;height:64px!important;border:0!important;border-radius:50%;background:color-mix(in srgb,var(--teal) 12%,var(--page))!important;color:var(--navy)!important;box-shadow:none!important}
+.story-create{background:var(--card)}
+.story-create>strong{background:var(--card)}
