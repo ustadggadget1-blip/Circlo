@@ -448,7 +448,7 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"This content isn't available.");}
  }
  function openShareSheet(post:Post){if(post.sharing_enabled===0)return;setShareSheetError("");setShareSheetPost(post);}
- function openSharesSheet(post:Post){setSharesSheetPostId(post.shared_post?.id||post.shared_post_id||post.id);}
+ function openSharesSheet(post:Post){setSharesSheetPostId(post.original_post_id||post.shared_post?.id||post.shared_post_id||post.id);}
  async function createPostShare(post:Post,type:"feed"|"story"|"message"|"group",targetId?:string,caption="",audience:"friends"|"public"="friends"){
   if(shareBusy)return null;
   setShareBusy(true);setShareSheetError("");const countPostId=post.original_post_id||post.id;const previous=post.share_count||0;updateShareCounts(countPostId,previous+1);
