@@ -10,6 +10,8 @@ export const onRequestDelete=async({request,env,params}:Context):Promise<Respons
  if(share.type==="story")statements.push(env.DB.prepare("UPDATE stories SET status='removed' WHERE id=? AND author_id=? AND share_id=?").bind(share.target_id,user.id,share.id));
  if(share.type==="message")statements.push(env.DB.prepare("UPDATE messages SET deleted_at=CURRENT_TIMESTAMP WHERE id=? AND sender_id=? AND share_id=?").bind(share.id,user.id,share.id));
  await env.DB.batch(statements);
- const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM shares WHERE original_post_id=? AND deleted_at IS NULL").bind(share.original_post_id).first<{total:number}>();
+ const count=await env.DB.prepare(`SELECT COUNT(*) AS total FROM shares s WHERE s.original_post_id=? AND s.deleted_at IS NULL
+  AND (s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.user_id AND f.addressee_id=?) OR (f.addressee_id=s.user_id AND f.requester_id=?))))
+  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(share.original_post_id,user.id,user.id,user.id,user.id,user.id).first<{total:number}>();
  return json({ok:true,shareCount:count?.total||0});
 };
