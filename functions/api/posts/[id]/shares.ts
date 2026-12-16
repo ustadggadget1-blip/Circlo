@@ -41,7 +41,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const rootId=await originalPostId(env,post.id);
  const ownerBlock=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,post.author_id,post.author_id,user.id).first();
  if(ownerBlock)return json({error:"This post can't be shared."},403);
- const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (?='feed' OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,rootId,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
+ const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,rootId,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
  if(recent)return json({ok:true,duplicate:true,share:{id:recent.id,targetId:recent.target_id,type:recent.type},shareCount:await shareCount(env,rootId,user.id)});
  const audience=post.visibility==="friends"?"friends":body.audience==="public"?"public":"friends";
  if(post.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
@@ -75,7 +75,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const shareId=crypto.randomUUID(),targetPostId=(type==="feed"||type==="group")?targetId:null;
  const insert=await env.DB.prepare(`INSERT INTO shares(id,user_id,post_id,original_post_id,type,target_id,caption,audience,idempotency_key)
  SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM posts WHERE id=? AND status='published' AND sharing_enabled=1)
- AND NOT EXISTS(SELECT 1 FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (?='feed' OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))`)
+ AND NOT EXISTS(SELECT 1 FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))`)
  .bind(shareId,user.id,post.id,rootId,type,targetId,caption,audience,key,post.id,user.id,rootId,type,type,targetId).run();
  if(!insert.meta?.changes){
   const duplicate=await env.DB.prepare("SELECT id,target_id,type FROM shares WHERE user_id=? AND (idempotency_key=? OR (original_post_id=? AND type=? AND (?='feed' OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))) ORDER BY created_at DESC LIMIT 1").bind(user.id,key,rootId,type,type,targetId).first<{id:string;target_id:string|null;type:string}>();
