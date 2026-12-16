@@ -33,7 +33,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
   (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction,
   (SELECT COUNT(*) FROM shares s WHERE s.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND s.deleted_at IS NULL
-   AND (s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=s.user_id AND sf.addressee_id=?) OR (sf.addressee_id=s.user_id AND sf.requester_id=?))))
+   AND (s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM posts original WHERE original.id=s.original_post_id AND original.author_id=?)
+   OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=s.user_id AND sf.addressee_id=?) OR (sf.addressee_id=s.user_id AND sf.requester_id=?))))
    AND NOT EXISTS(SELECT 1 FROM blocks sb WHERE (sb.blocker_id=? AND sb.blocked_id=s.user_id) OR (sb.blocker_id=s.user_id AND sb.blocked_id=?))) AS share_count,
   p.shared_post_id,p.share_id,CASE WHEN p.shared_post_id IS NULL THEN p.sharing_enabled ELSE MIN(p.sharing_enabled,COALESCE((SELECT CASE WHEN root.status='published' THEN root.sharing_enabled ELSE 0 END FROM posts root WHERE root.id=COALESCE((SELECT rootshare.original_post_id FROM shares rootshare WHERE rootshare.id=p.share_id),p.shared_post_id)),0)) END AS sharing_enabled,CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AS original_post_id,
   op.id AS shared_id,op.author_id AS shared_author_id,op.body AS shared_body,op.created_at AS shared_created_at,op.visibility AS shared_visibility,
@@ -56,7 +57,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   AND (?=0 OR p.author_id=? OR EXISTS(SELECT 1 FROM follows fl WHERE fl.follower_id=? AND fl.followed_user_id=p.author_id))
   AND (? IS NULL OR p.created_at<? OR (p.created_at=? AND p.id<?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT ?
- `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
+ `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
  const rawPosts=rows.results||[];
  const posts=rawPosts.map(({media_json,shared_media_json,...post})=>({
   ...post,
