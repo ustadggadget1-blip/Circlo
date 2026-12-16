@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import Avatar from "./Avatar";
 import VerifiedBadge from "./VerifiedBadge";
 
-export type SharePostSummary={id:string;body:string;display_name:string;username:string;avatar_key?:string|null;verified?:number|boolean;visibility:string;share_count:number;};
+export type SharePostSummary={id:string;body:string;display_name:string;username:string;avatar_key?:string|null;verified?:number|boolean;visibility:string;share_count?:number;};
 export type ShareFriend={user_id:string;username:string;display_name:string;avatar_key?:string|null;verified?:number|boolean;};
 export type ShareConversation={id:string;other_username:string|null;other_display_name:string|null;other_avatar_key?:string|null;other_verified?:number|boolean;};
 export type ShareGroup={id:string;name:string;cover_key?:string|null;};
