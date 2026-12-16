@@ -17,16 +17,17 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  if(post.author_id!==viewer.id){
   const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,post.author_id,post.author_id,viewer.id).first();
   if(blocked||post.visibility==="private")return json({error:"Post not found."},404);
+  const originalOwner=post.share_id?await env.DB.prepare("SELECT p.author_id FROM shares s JOIN posts p ON p.id=s.original_post_id WHERE s.id=?").bind(post.share_id).first<{author_id:string}>():null;
+  const isOriginalOwner=originalOwner?.author_id===viewer.id;
   if(post.visibility==="friends"){
    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first();
-   const originalOwner=post.share_id?await env.DB.prepare("SELECT p.author_id FROM shares s JOIN posts p ON p.id=s.original_post_id WHERE s.id=?").bind(post.share_id).first<{author_id:string}>():null;
-   if(!friend&&originalOwner?.author_id!==viewer.id)return json({error:"Post not found."},404);
+   if(!friend&&!isOriginalOwner)return json({error:"Post not found."},404);
   }
   if(post.visibility==="group"){
    if(!post.group_id)return json({error:"Post not found."},404);
    const group=await env.DB.prepare("SELECT privacy,owner_id,status FROM groups WHERE id=?").bind(post.group_id).first<{privacy:string;owner_id:string;status:string}>();
    if(!group||group.status!=="active")return json({error:"Post not found."},404);
-   if(group.privacy==="private"&&group.owner_id!==viewer.id){
+   if(group.privacy==="private"&&group.owner_id!==viewer.id&&!isOriginalOwner){
     const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(post.group_id,viewer.id).first();
     if(!member)return json({error:"Post not found."},404);
    }
