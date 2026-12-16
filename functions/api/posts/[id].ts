@@ -32,10 +32,12 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const media=await env.DB.prepare("SELECT object_key AS key,media_type AS type,mime_type AS mimeType,sort_order AS sortOrder FROM post_media WHERE post_id=? ORDER BY sort_order").bind(post.id).all();
  let sharedPost=null,sharedUnavailable=false;
  if(post.shared_post_id){
+  const root=post.share_id?await env.DB.prepare("SELECT original_post_id FROM shares WHERE id=?").bind(post.share_id).first<{original_post_id:string}>():null;
+  const embeddedId=root?.original_post_id||post.shared_post_id;
   const original=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,pr.username,pr.display_name,pr.avatar_key,
    CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified
    FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
-   WHERE p.id=? AND p.status='published'`).bind(post.shared_post_id).first<any>();
+   WHERE p.id=? AND p.status='published'`).bind(embeddedId).first<any>();
   if(original){const originalMedia=await env.DB.prepare("SELECT object_key AS key,media_type AS type,mime_type AS mimeType,sort_order AS sortOrder FROM post_media WHERE post_id=? ORDER BY sort_order").bind(original.id).all();sharedPost={...original,media:originalMedia.results||[]};}
   else sharedUnavailable=true;
  }
