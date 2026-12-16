@@ -31,6 +31,8 @@ export function usePopupLayer({
 
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const currentId = id.current;
     const close = () => closeRef.current();
     if (activePopup && activePopup.id !== currentId) activePopup.close();
@@ -65,6 +67,7 @@ export function usePopupLayer({
     if (closeOnNavigation) window.addEventListener("popstate", onNavigation);
 
     return () => {
+      document.body.style.overflow = previousOverflow;
       if (closeOnEscape) document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown, true);
       if (closeOnScroll) window.removeEventListener("scroll", onScroll, true);
