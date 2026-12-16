@@ -53,6 +53,18 @@ async function api<T>(url:string, options:RequestInit={}):Promise<T>{
  if(!raw||typeof data!=="object"||data===null) throw new Error("The server returned an invalid response. Please try again.");
  return data as T;
 }
+function SharedPostEmbed({post,onOpen}:{post:{shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean};onOpen:(id:string)=>void}){
+ if(!post.shared_post_id)return null;
+ const original=post.shared_post;
+ return <section className="shared-post-embed">
+  {post.shared_unavailable||!original?<div className="shared-post-unavailable">This content isn't available</div>:<>
+   <header><Avatar name={original.display_name||original.username} avatarKey={original.avatar_key} size={32} className="shared-post-avatar"/><span><strong>{original.display_name||original.username} <VerifiedBadge verified={original.verified}/></strong><small>@{original.username} · {relativeTime(original.created_at)}</small></span></header>
+   {original.body&&<p>{original.body}</p>}
+   {original.media?.slice(0,3).map(media=><div className="shared-post-media" key={media.key}>{media.type==="video"?<video src={"/api/media/"+encodeURIComponent(media.key)} controls playsInline preload="metadata"/>:<img src={"/api/media/"+encodeURIComponent(media.key)} alt="Shared post media"/>}</div>)}
+   <button type="button" onClick={()=>onOpen(original.id)}>View original post</button>
+  </>}
+ </section>;
+}
 function initials(name:string){return (name||"U").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}
 
 function activityStatus(value?:string|null){if(!value)return "";const elapsed=Date.now()-new Date(value).getTime();if(!Number.isFinite(elapsed)||elapsed>60*60*1000)return "";const minutes=Math.max(0,Math.floor(elapsed/60000));return minutes<2?"Active now":`Active ${minutes}m ago`; }
