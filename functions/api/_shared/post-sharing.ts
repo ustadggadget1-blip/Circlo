@@ -58,7 +58,7 @@ export async function originalPostId(env:Env,postId:string):Promise<string>{
 
 export async function shareCount(env:Env,rootId:string,viewerId:string):Promise<number>{
  const row=await env.DB.prepare(`SELECT COUNT(*) AS total FROM shares s WHERE s.original_post_id=? AND s.deleted_at IS NULL
-  AND (s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.user_id AND f.addressee_id=?) OR (f.addressee_id=s.user_id AND f.requester_id=?))))
-  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(rootId,viewerId,viewerId,viewerId,viewerId,viewerId).first<{total:number}>();
+  AND (s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM posts original WHERE original.id=s.original_post_id AND original.author_id=?) OR EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.user_id AND f.addressee_id=?) OR (f.addressee_id=s.user_id AND f.requester_id=?))))
+  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(rootId,viewerId,viewerId,viewerId,viewerId,viewerId,viewerId).first<{total:number}>();
  return row?.total||0;
 }
