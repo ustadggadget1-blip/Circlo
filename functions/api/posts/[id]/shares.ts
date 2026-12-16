@@ -60,7 +60,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(type==="group"){if(!destinationId)return json({error:"Choose a group first."},400);targetId=destinationId;destinationRecordId=crypto.randomUUID();}
  if(type==="message"&&!targetId)return json({error:"Choose a conversation first."},400);
  if(type==="message"){
-  const member=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members cm WHERE cm.conversation_id=? AND cm.user_id=?").bind(targetId,user.id).first<{kind:string}>();
+  const member=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members cm WHERE cm.conversation_id=? AND cm.user_id=?").bind(targetId,user.id).first<{ok:number}>();
   if(!member)return json({error:"Conversation not found."},404);
   const others=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>?").bind(targetId,user.id).all<{user_id:string}>();
   if(!others.results?.length)return json({error:"Conversation has no other members."},409);
