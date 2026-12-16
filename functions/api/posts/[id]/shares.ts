@@ -53,8 +53,11 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(type==="group"&&origin.visibility!=="public")return json({error:"Only Public posts can be shared to a group."},403);
  if(type==="story"&&origin.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
 
- let targetId=body.targetId||null;
- if(type==="feed"||type==="group"||type==="story")targetId=crypto.randomUUID();
+ const destinationId=body.targetId||null;
+ let targetId=destinationId,destinationRecordId:string|null=null;
+ if(type==="feed"){destinationRecordId=crypto.randomUUID();targetId=destinationRecordId;}
+ if(type==="story"){targetId=crypto.randomUUID();destinationRecordId=targetId;}
+ if(type==="group"){if(!destinationId)return json({error:"Choose a group first."},400);targetId=destinationId;destinationRecordId=crypto.randomUUID();}
  if(type==="message"&&!targetId)return json({error:"Choose a conversation first."},400);
  if(type==="message"){
   const member=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members cm WHERE cm.conversation_id=? AND cm.user_id=?").bind(targetId,user.id).first<{kind:string}>();
@@ -87,7 +90,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  }
  const statements=[];
  if(type==="feed"||type==="group"){
-  statements.push(env.DB.prepare("INSERT INTO posts(id,author_id,body,visibility,group_id,status,shared_post_id,share_id) VALUES(?,?,?,?,?,'published',?,?)").bind(targetId,user.id,caption,type==="group"?"group":audience,type==="group"?targetId:null,post.id,shareId));
+  statements.push(env.DB.prepare("INSERT INTO posts(id,author_id,body,visibility,group_id,status,shared_post_id,share_id) VALUES(?,?,?,?,?,'published',?,?)").bind(destinationRecordId,user.id,caption,type==="group"?"group":audience,type==="group"?targetId:null,post.id,shareId));
  }
  if(type==="story"){
   statements.push(env.DB.prepare("INSERT INTO stories(id,author_id,story_type,body,caption,background_color,audience,status,expires_at,shared_post_id,share_id) VALUES(?,?,'text','',?,'navy',?,'published',datetime('now','+24 hours'),?,?)").bind(targetId,user.id,caption,audience,post.id,shareId));
@@ -102,10 +105,10 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   }
  }
  if(origin.author_id!==user.id){
-  const notificationTarget=(type==="feed"||type==="group")?targetId:post.id;
+  const notificationTarget=(type==="feed"||type==="group")?destinationRecordId:post.id;
   statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),origin.author_id,user.id,notificationTarget,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,shareType:type})));
  }
  if(statements.length)await env.DB.batch(statements);
  const total=await shareCount(env,rootId,user.id);
- return json({ok:true,duplicate:false,share:{id:shareId,targetId,type,originalPostId:rootId,postId:post.id},shareCount:total},201);
+ return json({ok:true,duplicate:false,share:{id:shareId,targetId,type,originalPostId:rootId,postId:post.id,sharedPostId:destinationRecordId},shareCount:total},201);
 };
