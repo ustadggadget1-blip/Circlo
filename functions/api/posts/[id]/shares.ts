@@ -77,12 +77,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
     if(!friend)return json({error:"Friends posts can only be sent to the author's friends."},403);
    }
   }
-  if(origin.visibility==="group"&&originGroupPrivacy==="private"&&origin.group_id){
-   for(const recipient of others.results){
-    const groupMember=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(origin.group_id,recipient.user_id).first();
-    if(!groupMember)return json({error:"Private group posts can only be sent to group members."},403);
-   }
-  }
+
  }
  if(type==="group"){
   const group=await env.DB.prepare("SELECT id,privacy,status FROM groups WHERE id=?").bind(targetId).first<{id:string;privacy:string;status:string}>();
