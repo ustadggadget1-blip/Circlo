@@ -15,7 +15,8 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction,
  (SELECT COUNT(*) FROM shares sh WHERE sh.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND sh.deleted_at IS NULL
-  AND (sh.audience='public' OR sh.user_id=? OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=sh.user_id AND sf.addressee_id=?) OR (sf.addressee_id=sh.user_id AND sf.requester_id=?))))
+  AND (sh.audience='public' OR sh.user_id=? OR EXISTS(SELECT 1 FROM posts original WHERE original.id=sh.original_post_id AND original.author_id=?)
+  OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=sh.user_id AND sf.addressee_id=?) OR (sf.addressee_id=sh.user_id AND sf.requester_id=?))))
   AND NOT EXISTS(SELECT 1 FROM blocks sb WHERE (sb.blocker_id=? AND sb.blocked_id=sh.user_id) OR (sb.blocker_id=sh.user_id AND sb.blocked_id=?))) AS share_count,
  p.shared_post_id,p.share_id,CASE WHEN p.shared_post_id IS NULL THEN p.sharing_enabled ELSE MIN(p.sharing_enabled,COALESCE((SELECT CASE WHEN root.status='published' THEN root.sharing_enabled ELSE 0 END FROM posts root WHERE root.id=COALESCE((SELECT rootshare.original_post_id FROM shares rootshare WHERE rootshare.id=p.share_id),p.shared_post_id)),0)) END AS sharing_enabled,CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AS original_post_id,
  op.id AS shared_id,op.author_id AS shared_author_id,op.body AS shared_body,op.created_at AS shared_created_at,
@@ -25,7 +26,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  LEFT JOIN posts op ON op.id=COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) AND op.status='published' LEFT JOIN profiles opr ON opr.user_id=op.author_id
  WHERE p.group_id=? AND p.visibility='group' AND p.status='published'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
- ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,params.id,user.id,user.id).all();
+ ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,user.id,params.id,user.id,user.id).all();
  const posts=(rows.results||[]).map((row:any)=>{let sharedMedia:any[]=[];try{sharedMedia=JSON.parse(row.shared_media_json||"[]");}catch{}return {...row,shared_unavailable:!!row.shared_post_id&&!row.shared_id,shared_post:row.shared_id?{id:row.shared_id,author_id:row.shared_author_id,body:row.shared_body,created_at:row.shared_created_at,username:row.shared_username,display_name:row.shared_display_name,avatar_key:row.shared_avatar_key,media:sharedMedia}:null};});
  return json({posts});
 };
