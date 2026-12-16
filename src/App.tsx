@@ -27,7 +27,7 @@ type Group = {id:string;owner_id?:string;name:string;slug:string;description:str
 type GroupMember = {user_id:string;username:string;display_name:string;avatar_key:string|null;role:string;joined_at:string;verified?:number|boolean;verifiedUntil?:string|null};
 type GroupJoinRequest = {user_id:string;username:string;display_name:string;avatar_key:string|null;joined_at:string;verified?:number|boolean;verifiedUntil?:string|null};
 type GroupInvite = {id:string;group_id:string;name:string;description:string;privacy:string;topic:string|null;member_count:number;inviter_username:string;inviter_name:string;inviter_verified?:number|boolean;inviterVerifiedUntil?:string|null;created_at:string};
-type GroupPost = {id:string;author_id:string;body:string;created_at:string;edited_at?:string|null;username:string;display_name:string;avatar_key:string|null;verified?:number|boolean;verifiedUntil?:string|null;reaction_count:number;comment_count:number;my_reaction:string|null};
+type GroupPost = {id:string;author_id:string;body:string;created_at:string;edited_at?:string|null;username:string;display_name:string;avatar_key:string|null;verified?:number|boolean;verifiedUntil?:string|null;reaction_count:number;comment_count:number;share_count?:number;my_reaction:string|null;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean;sharing_enabled?:number};
 type GroupComment = {id:string;post_id:string;author_id:string;parent_id:string|null;body:string;created_at:string;username?:string;display_name?:string;avatar_key?:string|null;verified?:number|boolean;verifiedUntil?:string|null};
 type Conversation = {id:string;last_message:string|null;last_message_at:string|null;last_message_sender_id?:string|null;unread_count:number;other_username:string|null;other_display_name:string|null;other_user_id:string|null;other_avatar_key?:string|null;other_verified?:number|boolean;other_verified_until?:string|null;otherVerifiedUntil?:string|null;other_last_active_at?:string|null};
 type Message = {id:string;conversation_id:string;sender_id:string;body:string;created_at:string;username:string;display_name:string;avatar_key?:string|null;message_type?:string;media_key?:string|null;mime_type?:string|null;verified?:number|boolean;verifiedUntil?:string|null;read_at:string|null;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean};
@@ -389,10 +389,15 @@ function App(){
   });
  }
  async function publish(event:FormEvent){
-  event.preventDefault();if(!draft.trim()||posting)return;
+  event.preventDefault();if((!draft.trim()&&!composerSharedPost)||posting)return;
   setPosting(true);setError("");setNotice("");
   let createdId:string|null=null;
   try{
+   if(composerSharedPost){
+    const shared=await createPostShare(composerSharedPost,"feed",undefined,draft.trim(),visibility==="public"?"public":"friends");
+    if(shared){setDraft("");setComposerSharedPost(null);setComposerOpen(false);}
+    return;
+   }
    const data=await api<{post?:Post;pendingReview?:boolean;message?:string}>("/api/posts",{method:"POST",body:JSON.stringify({text:draft.trim(),visibility})});
    if(data.pendingReview){setNotice(data.message||"Your post is hidden pending moderator review.");}
    else if(data.post){
@@ -401,7 +406,7 @@ function App(){
     if(postMediaFile){const media=await uploadPostMedia(data.post.id,postMediaFile);publishedPost={...data.post,media:[media]};}
     setPosts(current=>[publishedPost,...current]);if(publishedPost.media?.some(media=>media.type==="video"))setReelPosts(current=>[publishedPost,...current.filter(item=>item.id!==publishedPost.id)]);setNotice("Your post is live.");
    }
-   setDraft("");setPostMediaFile(null);setComposerOpen(false);setReelComposerMode(false);
+   setDraft("");setPostMediaFile(null);setComposerSharedPost(null);setComposerOpen(false);setReelComposerMode(false);
   }catch(e){
    if(createdId)await api("/api/posts/"+encodeURIComponent(createdId),{method:"DELETE"}).catch(()=>{});
    setError(e instanceof Error?e.message:"Post could not be published.");
