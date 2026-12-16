@@ -19,7 +19,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS shared_verified,
  (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type)) FROM post_media pm WHERE pm.post_id=op.id) AS shared_media_json
  FROM messages m JOIN profiles p ON p.user_id=m.sender_id JOIN users sender ON sender.id=m.sender_id
- LEFT JOIN posts op ON op.id=m.shared_post_id AND op.status='published'
+ LEFT JOIN posts op ON op.id=COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=m.share_id),m.shared_post_id) AND op.status='published'
  LEFT JOIN profiles opr ON opr.user_id=op.author_id LEFT JOIN users ou ON ou.id=op.author_id
  WHERE m.conversation_id=? AND m.deleted_at IS NULL AND (? IS NULL OR m.created_at<?)
  ORDER BY m.created_at DESC,m.id DESC LIMIT ?`).bind(params.id,before,before,limit).all();
