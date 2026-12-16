@@ -51,7 +51,7 @@ export function PostSharesSheet({postId,onClose,onOpenProfile}:{postId:string;on
  useEffect(()=>{void load();},[load]);
  return createPortal(<div className="post-share-backdrop" role="presentation" onClick={onClose}><section className="post-shares-sheet" role="dialog" aria-modal="true" aria-label="Shares" onClick={e=>e.stopPropagation()} onScroll={e=>{const el=e.currentTarget;if(cursor&&!loading&&el.scrollHeight-el.scrollTop-el.clientHeight<120)void load(cursor);}}>
   <header><strong>Shares <span>{count}</span></strong><button type="button" aria-label="Close shares" onClick={onClose}>×</button></header>
-  {rows.map(row=><div className="post-share-person" key={row.id}><button type="button" onClick={()=>onOpenProfile(row.username)}><Avatar name={row.display_name||row.username} avatarKey={row.avatar_key} size={44}/><span><strong>{row.display_name||row.username} <VerifiedBadge verified={row.verified}/></strong><small>{new Date(row.created_at.replace(" ","T")+"Z").toLocaleString()} · {row.audience==="public"?"Public":"Friends"}</small></span></button></div>)}
+  {rows.map(row=><div className="post-share-person" key={row.id}><button type="button" onClick={()=>onOpenProfile(row.username)}><Avatar name={row.display_name||row.username} avatarKey={row.avatar_key} size={44}/><span><strong>{row.display_name||row.username} <VerifiedBadge verified={row.verified}/></strong><small>{new Date(row.created_at.replace(" ","T")+"Z").toLocaleString()} · {row.audience==="public"?"🌐 Public":"👥 Friends"}</small></span></button></div>)}
   {loading&&<p className="post-share-empty">Loading shares…</p>}{error&&<p className="post-share-error">{error}</p>}{!loading&&!rows.length&&!error&&<p className="post-share-empty">No shares yet.</p>}
  </section></div>,document.body);
 }
