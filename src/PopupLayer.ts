@@ -47,7 +47,7 @@ export function usePopupLayer({
       const target = event.target;
       if (!(target instanceof Node)) return;
       const inside = refsRef.current.some(ref => ref.current?.contains(target)) || (!!insideSelectors && target instanceof Element && !!target.closest(insideSelectors));
-      if (!inside) close();
+      if (!inside) { event.preventDefault(); event.stopPropagation(); close(); }
     };
     const onScroll = (event: Event) => {
       if (!closeOnScroll) return;
