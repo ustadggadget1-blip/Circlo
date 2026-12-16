@@ -25,7 +25,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    ORDER BY g.created_at DESC LIMIT ? OFFSET ?`).bind(pattern,pattern,pattern,user.id,user.id,user.id,user.id,limit,offset).all(),
   env.DB.prepare(`SELECT p.id,p.body,p.created_at,p.author_id,pr.username,pr.display_name,
    CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
-   CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN au.verified_until ELSE NULL END AS verifiedUntil
+   CASE WHEN au.verified=1 AND (au.verified_until IS NULL OR datetime(au.verified_until)>CURRENT_TIMESTAMP) THEN au.verified_until ELSE NULL END AS verifiedUntil,
+   (SELECT COUNT(*) FROM shares sh WHERE sh.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND sh.deleted_at IS NULL) AS share_count
    FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id WHERE p.status='published' AND p.body LIKE ? COLLATE NOCASE
    AND (p.author_id=? OR p.visibility='public' OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?)))) OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
