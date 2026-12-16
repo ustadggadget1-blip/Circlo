@@ -3,7 +3,7 @@ import { getAuthUser, json, type PagesContext } from "./_shared/auth";
 interface FeedRow {
   id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null;
   username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verifiedUntil:string|null; verifiedSource:string|null;
-  reaction_count: number; comment_count: number; share_count:number; my_reaction: string | null; media_json:string; shared_post_id:string|null; share_id:string|null; sharing_enabled:number; shared_id:string|null; shared_author_id:string|null; shared_body:string|null; shared_created_at:string|null; shared_visibility:string|null; shared_username:string|null; shared_display_name:string|null; shared_avatar_key:string|null; shared_verified:number|null; shared_media_json:string|null;
+  reaction_count: number; comment_count: number; share_count:number; my_reaction: string | null; media_json:string; shared_post_id:string|null; share_id:string|null; sharing_enabled:number; original_post_id:string; shared_id:string|null; shared_author_id:string|null; shared_body:string|null; shared_created_at:string|null; shared_visibility:string|null; shared_username:string|null; shared_display_name:string|null; shared_avatar_key:string|null; shared_verified:number|null; shared_media_json:string|null;
 }
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const viewer=await getAuthUser(request,env);
