@@ -23,6 +23,11 @@ export async function getShareablePost(env:Env,viewerId:string,postId:string):Pr
    if(!member)return null;
   }
  }
+ if(post.shared_post_id){
+  const rootId=await originalPostId(env,post.id);
+  const root=await env.DB.prepare("SELECT status,sharing_enabled FROM posts WHERE id=?").bind(rootId).first<{status:string;sharing_enabled:number}>();
+  if(!root||root.status!=="published"||!root.sharing_enabled)return null;
+ }
  return post;
 }
 
