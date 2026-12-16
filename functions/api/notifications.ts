@@ -31,8 +31,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    let payload:any={};try{payload=JSON.parse(row.payload_json||"{}");}catch{}
    const rootId=String(payload.originalPostId||row.entity_id||"");
    const existing=grouped.get(rootId);
-   if(rootId&&existing&&Date.now()-new Date(existing.created_at.replace(" ","T")+"Z").getTime()<86400000){existing.grouped_count=(existing.grouped_count||1)+1;continue;}
-   const item={...row,grouped_count:1};notifications.push(item);if(rootId)grouped.set(rootId,item);
+   if(rootId&&existing&&Date.now()-new Date(existing.created_at.replace(" ","T")+"Z").getTime()<86400000){
+    const actors=new Set<string>(existing.grouped_actor_ids||[existing.actor_id]);actors.add(row.actor_id);existing.grouped_actor_ids=[...actors];existing.grouped_count=actors.size;continue;
+   }
+   const item={...row,grouped_count:1,grouped_actor_ids:[row.actor_id]};notifications.push(item);if(rootId)grouped.set(rootId,item);
   }else notifications.push(row);
  }
  return json({notifications,unreadCount:unread?.total||0});
