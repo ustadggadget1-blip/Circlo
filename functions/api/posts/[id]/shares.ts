@@ -8,9 +8,9 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const rootId=await originalPostId(env,post.id);
  const url=new URL(request.url),limit=Math.min(30,Math.max(1,Number(url.searchParams.get("limit"))||20)),before=url.searchParams.get("before");
  const split=before?.indexOf("~")??-1, beforeAt=split>0?before!.slice(0,split):null,beforeId=split>0?before!.slice(split+1):null;
- const visibilityFilter=post.visibility==="friends"?"(s.user_id=? OR EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.user_id AND f.addressee_id=?) OR (f.addressee_id=s.user_id AND f.requester_id=?))))":"(s.audience='public' OR s.user_id=?)";
+ const visibilityFilter="(s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.user_id AND f.addressee_id=?) OR (f.addressee_id=s.user_id AND f.requester_id=?))))";
  const count=await env.DB.prepare(`SELECT COUNT(*) AS total FROM shares s WHERE s.original_post_id=? AND s.deleted_at IS NULL AND ${visibilityFilter}
- AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(...(post.visibility==="friends"?[rootId,user.id,user.id,user.id,user.id,user.id]:[rootId,user.id,user.id,user.id])).first<{total:number}>();
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(rootId,user.id,user.id,user.id,user.id,user.id).first<{total:number}>();
  const rows=await env.DB.prepare(`SELECT s.id,s.user_id,s.type,s.caption,s.audience,s.created_at,s.target_id,p.username,p.display_name,p.avatar_key,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil
@@ -18,7 +18,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  WHERE s.original_post_id=? AND s.deleted_at IS NULL AND ${visibilityFilter}
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))
  AND (? IS NULL OR s.created_at<? OR (s.created_at=? AND s.id<?))
- ORDER BY s.created_at DESC,s.id DESC LIMIT ?`).bind(...(post.visibility==="friends"?[rootId,user.id,user.id,user.id,user.id,user.id,beforeAt,beforeAt,beforeAt,beforeId,limit]:[rootId,user.id,user.id,user.id,beforeAt,beforeAt,beforeAt,beforeId,limit])).all();
+ ORDER BY s.created_at DESC,s.id DESC LIMIT ?`).bind(rootId,user.id,user.id,user.id,user.id,user.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all();
  const results=rows.results||[],last=results[results.length-1] as {created_at:string;id:string}|undefined;
  return json({shares:results,count:count?.total||0,nextCursor:results.length===limit&&last?last.created_at+"~"+last.id:null});
 };
