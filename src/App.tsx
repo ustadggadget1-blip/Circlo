@@ -434,6 +434,10 @@ function App(){
   const update=<T extends {id:string;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId||row.shared_post_id===postId||row.shared_post?.id===postId?{...row,share_count:count}:row);
   setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setSearchPosts(current=>current.map(row=>row.id===postId?{...row,share_count:count}:row));setPostDetail(current=>current?update([current])[0]:current);
  }
+ async function openEmbeddedPost(postId:string){
+  try{const data=await api<{post:Post}>("/api/posts/"+encodeURIComponent(postId));setPostDetail(data.post);}
+  catch(e){setError(e instanceof Error?e.message:"This content isn't available.");}
+ }
  function openShareSheet(post:Post){if(post.sharing_enabled===0)return;setShareSheetError("");setShareSheetPost(post);}
  function openSharesSheet(post:Post){setSharesSheetPostId(post.shared_post?.id||post.shared_post_id||post.id);}
  async function createPostShare(post:Post,type:"feed"|"story"|"message"|"group",targetId?:string,caption="",audience:"friends"|"public"="friends"){
