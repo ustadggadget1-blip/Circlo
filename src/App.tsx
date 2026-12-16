@@ -12,7 +12,7 @@ type User = { id:string; friendship_id?:string|null; relationship?:string; email
 type SavedAccount={id:string;email:string;username:string;display_name:string;avatar_key:string|null;verified?:number|boolean;verifiedUntil?:string|null};
 type HouseAd = {id:string;title:string;body:string;destination_url:string|null;call_to_action:string|null;media_key:string|null};
 type EmbeddedPost={id:string;author_id:string;body:string;created_at:string;visibility?:string;username:string;display_name:string;avatar_key?:string|null;verified?:number|boolean;media?:{key:string;type:"image"|"video";mimeType?:string|null}[]};
-type Post = { id:string; author_id:string; body:string; visibility:string; created_at:string; username:string; display_name:string; avatar_key?:string|null; verified?:number|boolean; verifiedUntil?:string|null; verifiedSource?:string|null; reaction_count:number; comment_count:number; share_count?:number; my_reaction:string|null; sharing_enabled?:number; shared_post_id?:string|null; shared_post?:EmbeddedPost|null; shared_unavailable?:boolean; media?:{key:string;type:"image"|"video";mimeType?:string|null;sortOrder?:number}[] };
+type Post = { id:string; author_id:string; body:string; visibility:string; created_at:string; username:string; display_name:string; avatar_key?:string|null; verified?:number|boolean; verifiedUntil?:string|null; verifiedSource?:string|null; reaction_count:number; comment_count:number; share_count?:number; my_reaction:string|null; sharing_enabled?:number; original_post_id?:string|null; shared_post_id?:string|null; shared_post?:EmbeddedPost|null; shared_unavailable?:boolean; media?:{key:string;type:"image"|"video";mimeType?:string|null;sortOrder?:number}[] };
 type SearchGroupResult={id:string;name:string;description:string;topic:string|null;privacy:string;cover_key:string|null;owner_id:string;owner_username:string;owner_name:string;owner_verified?:number|boolean;ownerVerifiedUntil?:string|null;};
 type SearchPostResult={id:string;body:string;created_at:string;author_id:string;username:string;display_name:string;verified?:number|boolean;verifiedUntil?:string|null;share_count?:number};
 type SearchMarketplaceResult={id:string;title:string;description:string;price_minor:number;currency:string;category:string;location_label:string;created_at:string};
@@ -27,7 +27,7 @@ type Group = {id:string;owner_id?:string;name:string;slug:string;description:str
 type GroupMember = {user_id:string;username:string;display_name:string;avatar_key:string|null;role:string;joined_at:string;verified?:number|boolean;verifiedUntil?:string|null};
 type GroupJoinRequest = {user_id:string;username:string;display_name:string;avatar_key:string|null;joined_at:string;verified?:number|boolean;verifiedUntil?:string|null};
 type GroupInvite = {id:string;group_id:string;name:string;description:string;privacy:string;topic:string|null;member_count:number;inviter_username:string;inviter_name:string;inviter_verified?:number|boolean;inviterVerifiedUntil?:string|null;created_at:string};
-type GroupPost = {id:string;author_id:string;body:string;visibility:string;created_at:string;edited_at?:string|null;username:string;display_name:string;avatar_key:string|null;verified?:number|boolean;verifiedUntil?:string|null;reaction_count:number;comment_count:number;share_count?:number;my_reaction:string|null;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean;sharing_enabled?:number};
+type GroupPost = {id:string;author_id:string;body:string;visibility:string;created_at:string;edited_at?:string|null;username:string;display_name:string;avatar_key:string|null;verified?:number|boolean;verifiedUntil?:string|null;reaction_count:number;comment_count:number;share_count?:number;my_reaction:string|null;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean;sharing_enabled?:number;original_post_id?:string|null};
 type GroupComment = {id:string;post_id:string;author_id:string;parent_id:string|null;body:string;created_at:string;username?:string;display_name?:string;avatar_key?:string|null;verified?:number|boolean;verifiedUntil?:string|null};
 type Conversation = {id:string;last_message:string|null;last_message_at:string|null;last_message_sender_id?:string|null;unread_count:number;other_username:string|null;other_display_name:string|null;other_user_id:string|null;other_avatar_key?:string|null;other_verified?:number|boolean;other_verified_until?:string|null;otherVerifiedUntil?:string|null;other_last_active_at?:string|null};
 type Message = {id:string;conversation_id:string;sender_id:string;body:string;created_at:string;username:string;display_name:string;avatar_key?:string|null;message_type?:string;media_key?:string|null;mime_type?:string|null;verified?:number|boolean;verifiedUntil?:string|null;read_at:string|null;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean};
@@ -440,7 +440,7 @@ function App(){
   catch(e){setPosts(current=>current.map(p=>p.id===post.id?{...p,my_reaction:post.my_reaction,reaction_count:post.reaction_count}:p));setError(e instanceof Error?e.message:"Reaction failed. Try again.");}
  }
  function updateShareCounts(postId:string,count:number){
-  const update=<T extends {id:string;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId||row.shared_post_id===postId||row.shared_post?.id===postId?{...row,share_count:count}:row);
+  const update=<T extends {id:string;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;original_post_id?:string|null;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId||row.original_post_id===postId||row.shared_post_id===postId||row.shared_post?.id===postId?{...row,share_count:count}:row);
   setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setSearchPosts(current=>current.map(row=>row.id===postId?{...row,share_count:count}:row));setPostDetail(current=>current?update([current])[0]:current);
  }
  async function openEmbeddedPost(postId:string){
@@ -451,7 +451,7 @@ function App(){
  function openSharesSheet(post:Post){setSharesSheetPostId(post.shared_post?.id||post.shared_post_id||post.id);}
  async function createPostShare(post:Post,type:"feed"|"story"|"message"|"group",targetId?:string,caption="",audience:"friends"|"public"="friends"){
   if(shareBusy)return null;
-  setShareBusy(true);setShareSheetError("");const previous=post.share_count||0;updateShareCounts(post.id,previous+1);
+  setShareBusy(true);setShareSheetError("");const countPostId=post.original_post_id||post.id;const previous=post.share_count||0;updateShareCounts(countPostId,previous+1);
   try{
    const data=await api<{ok:boolean;duplicate?:boolean;share:{id:string;targetId:string|null;type:string;originalPostId?:string;postId?:string};shareCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/shares",{method:"POST",body:JSON.stringify({type,targetId,caption,audience,idempotencyKey:crypto.randomUUID()})});
    updateShareCounts(data.share.originalPostId||post.id,data.shareCount);setShareSheetPost(null);
@@ -462,7 +462,7 @@ function App(){
    else if(type==="message"&&targetId){await loadConversations();await openConversation(targetId);setNotice("Post sent in message.");}
    else if(type==="group"&&targetId&&selectedGroup?.id===targetId){const result=await api<{posts:GroupPost[]}>("/api/groups/"+encodeURIComponent(targetId)+"/posts");setGroupPosts(result.posts||[]);setNotice("Shared to group.");}
    return data;
-  }catch(e){updateShareCounts(post.id,previous);const message=e instanceof Error?e.message:"This post can't be shared.";setShareSheetError(message);setError(message);return null;}
+  }catch(e){updateShareCounts(countPostId,previous);const message=e instanceof Error?e.message:"This post can't be shared.";setShareSheetError(message);setError(message);return null;}
   finally{setShareBusy(false);}
  }
  async function undoPostShare(){
