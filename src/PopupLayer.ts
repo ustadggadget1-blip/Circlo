@@ -1,10 +1,8 @@
 import { useEffect, useRef } from "react";
-import type { RefObject } from "react";
-
 type PopupOptions = {
   open: boolean;
   onClose: () => void;
-  insideRefs?: Array<RefObject<HTMLElement | null>>;
+  insideRefs?: Array<{ current: Element | null }>;
   closeOnOutside?: boolean;
   closeOnScroll?: boolean;
   closeOnNavigation?: boolean;
