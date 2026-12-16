@@ -14,7 +14,7 @@ type HouseAd = {id:string;title:string;body:string;destination_url:string|null;c
 type EmbeddedPost={id:string;author_id:string;body:string;created_at:string;visibility?:string;username:string;display_name:string;avatar_key?:string|null;verified?:number|boolean;media?:{key:string;type:"image"|"video";mimeType?:string|null}[]};
 type Post = { id:string; author_id:string; body:string; visibility:string; created_at:string; username:string; display_name:string; avatar_key?:string|null; verified?:number|boolean; verifiedUntil?:string|null; verifiedSource?:string|null; reaction_count:number; comment_count:number; share_count?:number; my_reaction:string|null; sharing_enabled?:number; original_post_id?:string|null; shared_post_id?:string|null; shared_post?:EmbeddedPost|null; shared_unavailable?:boolean; media?:{key:string;type:"image"|"video";mimeType?:string|null;sortOrder?:number}[] };
 type SearchGroupResult={id:string;name:string;description:string;topic:string|null;privacy:string;cover_key:string|null;owner_id:string;owner_username:string;owner_name:string;owner_verified?:number|boolean;ownerVerifiedUntil?:string|null;};
-type SearchPostResult={id:string;body:string;created_at:string;author_id:string;username:string;display_name:string;verified?:number|boolean;verifiedUntil?:string|null;share_count?:number};
+type SearchPostResult={id:string;body:string;created_at:string;author_id:string;username:string;display_name:string;verified?:number|boolean;verifiedUntil?:string|null;share_count?:number;original_post_id?:string|null};
 type SearchMarketplaceResult={id:string;title:string;description:string;price_minor:number;currency:string;category:string;location_label:string;created_at:string};
 type StoryViewer={id:string;username:string;display_name:string;avatar_key:string|null;verified:number;seen_at:string;relationship:string};
 type Story = {id:string;author_id:string;story_type:"text"|"image"|"video";body:string;caption:string;background_color:"navy"|"teal"|"light"|"rose";audience:"friends"|"public";media_key:string|null;mime_type:string|null;created_at:string;expires_at:string;username:string;display_name:string;avatar_key:string|null;verified?:number|boolean;verifiedUntil?:string|null;view_count:number;viewer_seen:number;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;shared_unavailable?:boolean};
@@ -441,7 +441,7 @@ function App(){
  }
  function updateShareCounts(postId:string,count:number){
   const update=<T extends {id:string;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;original_post_id?:string|null;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId||row.original_post_id===postId||row.shared_post_id===postId||row.shared_post?.id===postId?{...row,share_count:count}:row);
-  setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setSearchPosts(current=>current.map(row=>row.id===postId?{...row,share_count:count}:row));setPostDetail(current=>current?update([current])[0]:current);
+  setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setSearchPosts(current=>current.map(row=>row.id===postId||row.original_post_id===postId?{...row,share_count:count}:row));setPostDetail(current=>current?update([current])[0]:current);
  }
  async function openEmbeddedPost(postId:string){
   try{const data=await api<{post:Post}>("/api/posts/"+encodeURIComponent(postId));setPostDetail(data.post);}
