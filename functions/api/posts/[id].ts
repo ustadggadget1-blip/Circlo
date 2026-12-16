@@ -7,7 +7,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id) AS reaction_count,
   (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible') AS comment_count,
   (SELECT reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS my_reaction,
-  (SELECT COUNT(*) FROM shares s WHERE s.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND s.deleted_at IS NULL
+  (SELECT COUNT(*) FROM shares s WHERE s.post_id=p.id AND s.deleted_at IS NULL
    AND (s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM posts original WHERE original.id=s.original_post_id AND original.author_id=?)
    OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=s.user_id AND sf.addressee_id=?) OR (sf.addressee_id=s.user_id AND sf.requester_id=?))))
    AND NOT EXISTS(SELECT 1 FROM blocks sb WHERE (sb.blocker_id=? AND sb.blocked_id=s.user_id) OR (sb.blocker_id=s.user_id AND sb.blocked_id=?))) AS share_count,
