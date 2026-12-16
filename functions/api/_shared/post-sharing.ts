@@ -25,8 +25,22 @@ export async function getShareablePost(env:Env,viewerId:string,postId:string):Pr
  }
  if(post.shared_post_id){
   const rootId=await originalPostId(env,post.id);
-  const root=await env.DB.prepare("SELECT status,sharing_enabled FROM posts WHERE id=?").bind(rootId).first<{status:string;sharing_enabled:number}>();
-  if(!root||root.status!=="published"||!root.sharing_enabled)return null;
+  const root=await env.DB.prepare("SELECT id,author_id,visibility,group_id,status,sharing_enabled FROM posts WHERE id=?").bind(rootId).first<{id:string;author_id:string;visibility:string;group_id:string|null;status:string;sharing_enabled:number}>();
+  if(!root||root.status!=="published"||!root.sharing_enabled||root.visibility==="private")return null;
+  const rootBlocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,root.author_id,root.author_id,viewerId).first();
+  if(rootBlocked)return null;
+  if(root.visibility==="friends"&&root.author_id!==viewerId){
+   const rootFriend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(root.author_id,viewerId,viewerId,root.author_id).first();
+   if(!rootFriend)return null;
+  }
+  if(root.visibility==="group"&&root.group_id){
+   const rootGroup=await env.DB.prepare("SELECT privacy,owner_id,status FROM groups WHERE id=?").bind(root.group_id).first<{privacy:string;owner_id:string;status:string}>();
+   if(!rootGroup||rootGroup.status!=="active")return null;
+   if(rootGroup.privacy==="private"&&rootGroup.owner_id!==viewerId){
+    const rootMember=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(root.group_id,viewerId).first();
+    if(!rootMember)return null;
+   }
+  }
  }
  return post;
 }
