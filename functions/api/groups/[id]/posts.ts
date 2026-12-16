@@ -14,7 +14,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  (SELECT COUNT(*) FROM post_comments c JOIN users cu ON cu.id=c.author_id AND cu.status='active' AND cu.deactivated_at IS NULL WHERE c.post_id=p.id AND c.status='visible'
   AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
  (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction,
- (SELECT COUNT(*) FROM shares sh WHERE sh.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND sh.deleted_at IS NULL
+ (SELECT COUNT(*) FROM shares sh WHERE sh.post_id=p.id AND sh.deleted_at IS NULL
   AND (sh.audience='public' OR sh.user_id=? OR EXISTS(SELECT 1 FROM posts original WHERE original.id=sh.original_post_id AND original.author_id=?)
   OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=sh.user_id AND sf.addressee_id=?) OR (sf.addressee_id=sh.user_id AND sf.requester_id=?))))
   AND NOT EXISTS(SELECT 1 FROM blocks sb WHERE (sb.blocker_id=? AND sb.blocked_id=sh.user_id) OR (sb.blocker_id=sh.user_id AND sb.blocked_id=?))) AS share_count,
