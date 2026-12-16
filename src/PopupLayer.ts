@@ -47,7 +47,12 @@ export function usePopupLayer({
       const inside = refsRef.current.some(ref => ref.current?.contains(target));
       if (!inside) close();
     };
-    const onScroll = () => { if (closeOnScroll) close(); };
+    const onScroll = (event: Event) => {
+      if (!closeOnScroll) return;
+      const target = event.target;
+      if (target instanceof Node && refsRef.current.some(ref => ref.current?.contains(target))) return;
+      close();
+    };
     const onNavigation = () => { if (closeOnNavigation) close(); };
 
     if (closeOnEscape) document.addEventListener("keydown", onKeyDown);
