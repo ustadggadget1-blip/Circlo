@@ -3,7 +3,7 @@ import { getAuthUser, json, type PagesContext } from "./_shared/auth";
 interface FeedRow {
   id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null;
   username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verifiedUntil:string|null; verifiedSource:string|null;
-  reaction_count: number; comment_count: number; my_reaction: string | null; media_json:string;
+  reaction_count: number; comment_count: number; share_count:number; my_reaction: string | null; media_json:string; shared_post_id:string|null; share_id:string|null; sharing_enabled:number; shared_id:string|null; shared_author_id:string|null; shared_body:string|null; shared_created_at:string|null; shared_visibility:string|null; shared_username:string|null; shared_display_name:string|null; shared_avatar_key:string|null; shared_verified:number|null; shared_media_json:string|null;
 }
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const viewer=await getAuthUser(request,env);
@@ -32,9 +32,18 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   (SELECT COUNT(*) FROM post_comments c JOIN users cu ON cu.id=c.author_id AND cu.status='active' AND cu.deactivated_at IS NULL WHERE c.post_id=p.id AND c.status='visible'
    AND NOT EXISTS(SELECT 1 FROM blocks cb WHERE (cb.blocker_id=? AND cb.blocked_id=c.author_id) OR (cb.blocker_id=c.author_id AND cb.blocked_id=?))) AS comment_count,
   (SELECT r.reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=? LIMIT 1) AS my_reaction,
+  (SELECT COUNT(*) FROM shares s WHERE s.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND s.deleted_at IS NULL) AS share_count,
+  p.shared_post_id,p.share_id,p.sharing_enabled,
+  op.id AS shared_id,op.author_id AS shared_author_id,op.body AS shared_body,op.created_at AS shared_created_at,op.visibility AS shared_visibility,
+  opr.username AS shared_username,opr.display_name AS shared_display_name,opr.avatar_key AS shared_avatar_key,
+  CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS shared_verified,
+  (SELECT json_group_array(json_object('key',spm.object_key,'type',spm.media_type,'mimeType',spm.mime_type,'sortOrder',spm.sort_order)) FROM post_media spm WHERE spm.post_id=op.id) AS shared_media_json,
   (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type,'sortOrder',pm.sort_order))
    FROM post_media pm WHERE pm.post_id=p.id) AS media_json
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
+ LEFT JOIN posts op ON op.id=p.shared_post_id AND op.status='published'
+ LEFT JOIN profiles opr ON opr.user_id=op.author_id
+ LEFT JOIN users ou ON ou.id=op.author_id
  WHERE p.status='published'
   AND (p.author_id=? OR p.visibility='public'
    OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?))))
@@ -47,7 +56,13 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  ORDER BY p.created_at DESC,p.id DESC LIMIT ?
  `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
  const rawPosts=rows.results||[];
- const posts=rawPosts.map(({media_json,...post})=>({...post,media:(()=>{try{return JSON.parse(media_json||"[]");}catch{return [];}})()}));
+ const posts=rawPosts.map(({media_json,shared_media_json,...post})=>({
+  ...post,
+  media:(()=>{try{return JSON.parse(media_json||"[]");}catch{return [];}})(),
+  shared_post_id:post.shared_post_id||null,
+  shared_unavailable:!!post.shared_post_id&&!post.shared_id,
+  shared_post:post.shared_id?{id:post.shared_id,author_id:post.shared_author_id,body:post.shared_body,created_at:post.shared_created_at,visibility:post.shared_visibility,username:post.shared_username,display_name:post.shared_display_name,avatar_key:post.shared_avatar_key,verified:post.shared_verified,media:(()=>{try{return JSON.parse(shared_media_json||"[]");}catch{return [];}})()}:null
+ }));
  const last=rawPosts[rawPosts.length-1];
  return json({posts,nextCursor:rawPosts.length===limit&&last?last.created_at+"~"+last.id:null});
 };
