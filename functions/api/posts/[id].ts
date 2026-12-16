@@ -6,7 +6,9 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,
   (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id=p.id) AS reaction_count,
   (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id AND c.status='visible') AS comment_count,
-  (SELECT reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS my_reaction
+  (SELECT reaction FROM post_reactions r WHERE r.post_id=p.id AND r.user_id=?) AS my_reaction,
+  (SELECT COUNT(*) FROM shares s WHERE s.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND s.deleted_at IS NULL) AS share_count,
+  p.shared_post_id,p.share_id,p.sharing_enabled
   FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users author ON author.id=p.author_id
   WHERE p.id=? AND p.status='published'`).bind(viewer.id,params.id).first<any>();
  if(!post)return json({error:"Post not found."},404);
@@ -28,7 +30,16 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   }
  }
  const media=await env.DB.prepare("SELECT object_key AS key,media_type AS type,mime_type AS mimeType,sort_order AS sortOrder FROM post_media WHERE post_id=? ORDER BY sort_order").bind(post.id).all();
- return json({post:{...post,media:media.results||[]}});
+ let sharedPost=null,sharedUnavailable=false;
+ if(post.shared_post_id){
+  const original=await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,pr.username,pr.display_name,pr.avatar_key,
+   CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified
+   FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
+   WHERE p.id=? AND p.status='published'`).bind(post.shared_post_id).first<any>();
+  if(original){const originalMedia=await env.DB.prepare("SELECT object_key AS key,media_type AS type,mime_type AS mimeType,sort_order AS sortOrder FROM post_media WHERE post_id=? ORDER BY sort_order").bind(original.id).all();sharedPost={...original,media:originalMedia.results||[]};}
+  else sharedUnavailable=true;
+ }
+ return json({post:{...post,media:media.results||[],shared_post:sharedPost,shared_unavailable:sharedUnavailable}});
 };
 import { getAuthUser, json, sameOrigin, type PagesContext } from "../_shared/auth";
 import { moderateUserText, saveModerationEvent } from "../_shared/moderation";
