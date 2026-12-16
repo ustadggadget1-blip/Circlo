@@ -1357,3 +1357,10 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .reaction-picker-portal.is-small button span{font-size:23px}
 @keyframes reaction-picker-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.reaction-picker-portal,.reaction-picker-portal button span{animation:none;transition:none}}
+
+/* Shared popup motion and touch containment; existing design tokens remain unchanged. */
+@keyframes circlo-popup-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+.search-screen,.mobile-menu-overlay,.comments-sheet-backdrop,.post-editor-overlay,.story-creator-overlay,.story-viewers-backdrop,.story-viewer-overlay,.listing-sheet-overlay,.profile-edit-overlay,.unfriend-sheet-backdrop,.menu-logout-backdrop,.verified-sheet-backdrop{animation:circlo-popup-enter 90ms ease-out both}
+}
+.comments-sheet,.story-viewers-sheet,.story-creator,.listing-sheet,.post-editor,.profile-edit-sheet,.verified-sheet,.menu-logout-sheet,.unfriend-sheet{overscroll-behavior:contain;touch-action:pan-y}
