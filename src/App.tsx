@@ -751,7 +751,7 @@ function App(){
   catch(e){setError(e instanceof Error?e.message:"Could not update this order.");}
   finally{setOrderBusy(current=>current.filter(id=>id!==order.id));}
  }
- async function markOneNotificationRead(item:Notice){try{await api("/api/notifications/"+encodeURIComponent(item.id),{method:"PATCH"});setNotifications(current=>current.map(n=>n.id===item.id?{...n,read_at:n.read_at||new Date().toISOString()}:n));setUnread(current=>Math.max(0,current-(item.read_at?0:1)));setNotificationMenuId(null);}catch(e){setError(e instanceof Error?e.message:"Could not update this notification.");}}
+ async function markOneNotificationRead(item:Notice){try{await api("/api/notifications/"+encodeURIComponent(item.id),{method:"PATCH"});setNotifications(current=>current.map(n=>n.id===item.id?{...n,read_at:n.read_at||new Date().toISOString()}:n));setUnread(current=>Math.max(0,current-(item.read_at?0:(item.grouped_count||1))));setNotificationMenuId(null);}catch(e){setError(e instanceof Error?e.message:"Could not update this notification.");}}
  async function dismissNotification(item:Notice){try{await api("/api/notifications/"+encodeURIComponent(item.id),{method:"DELETE"});setNotifications(current=>current.filter(n=>n.id!==item.id));if(!item.read_at)setUnread(current=>Math.max(0,current-1));setNotificationMenuId(null);}catch(e){setError(e instanceof Error?e.message:"Could not dismiss this notification.");}}
  async function openPostNotification(item:Notice){const postId=item.entity_id;if(!postId)return;try{const data=await api<{post:Post}>("/api/posts/"+encodeURIComponent(postId));setPostDetail(data.post);}catch(e){setError(e instanceof Error?e.message:"This post is no longer available.");}}
  async function markRead(){
