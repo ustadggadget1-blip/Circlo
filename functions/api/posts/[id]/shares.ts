@@ -46,12 +46,12 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(ownerBlock)return json({error:"This post can't be shared."},403);
  const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,rootId,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
  if(recent)return json({ok:true,duplicate:true,share:{id:recent.id,targetId:recent.target_id,type:recent.type},shareCount:await shareCount(env,rootId,user.id)});
- const audience=post.visibility==="friends"?"friends":body.audience==="public"?"public":"friends";
- if(post.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
- if(post.visibility==="group"&&type!=="feed"&&type!=="message")return json({error:"Group posts can only be shared with Friends or in a message."},403);
- if(post.visibility==="group"&&type==="feed"&&audience!=="friends")return json({error:"Group posts can only be shared with Friends."},403);
- if(type==="group"&&post.visibility!=="public")return json({error:"Only Public posts can be shared to a group."},403);
- if(type==="story"&&post.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
+ const audience=origin.visibility==="friends"||origin.visibility==="group"?"friends":body.audience==="public"?"public":"friends";
+ if(origin.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
+ if(origin.visibility==="group"&&type!=="feed"&&type!=="message")return json({error:"Group posts can only be shared with Friends or in a message."},403);
+ if(origin.visibility==="group"&&type==="feed"&&audience!=="friends")return json({error:"Group posts can only be shared with Friends."},403);
+ if(type==="group"&&origin.visibility!=="public")return json({error:"Only Public posts can be shared to a group."},403);
+ if(type==="story"&&origin.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
 
  let targetId=body.targetId||null;
  if(type==="feed"||type==="group"||type==="story")targetId=crypto.randomUUID();
