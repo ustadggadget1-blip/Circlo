@@ -19,7 +19,8 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(blocked||post.visibility==="private")return json({error:"Post not found."},404);
   if(post.visibility==="friends"){
    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewer.id,viewer.id,post.author_id).first();
-   if(!friend)return json({error:"Post not found."},404);
+   const originalOwner=post.share_id?await env.DB.prepare("SELECT p.author_id FROM shares s JOIN posts p ON p.id=s.original_post_id WHERE s.id=?").bind(post.share_id).first<{author_id:string}>():null;
+   if(!friend&&originalOwner?.author_id!==viewer.id)return json({error:"Post not found."},404);
   }
   if(post.visibility==="group"){
    if(!post.group_id)return json({error:"Post not found."},404);
