@@ -40,17 +40,22 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!post)return json({error:"This post can't be shared."},403);
  if(!post.sharing_enabled)return json({error:"This post can't be shared."},403);
  const rootId=await originalPostId(env,post.id);
- const origin=await env.DB.prepare("SELECT author_id,visibility FROM posts WHERE id=?").bind(rootId).first<{author_id:string;visibility:string}>();
+ const origin=await env.DB.prepare("SELECT author_id,visibility,group_id FROM posts WHERE id=?").bind(rootId).first<{author_id:string;visibility:string;group_id:string|null}>();
  if(!origin)return json({error:"This post can\u0027t be shared."},403);
  const ownerBlock=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,post.author_id,post.author_id,user.id).first();
  if(ownerBlock)return json({error:"This post can't be shared."},403);
  const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,rootId,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
  if(recent)return json({ok:true,duplicate:true,share:{id:recent.id,targetId:recent.target_id,type:recent.type,originalPostId:rootId},shareCount:await shareCount(env,rootId,user.id)});
- const audience=origin.visibility==="friends"||origin.visibility==="group"?"friends":body.audience==="public"?"public":"friends";
+ let originGroupPrivacy:string|null=null;
+ if(origin.visibility==="group"){
+  const originGroup=origin.group_id?await env.DB.prepare("SELECT privacy,status FROM groups WHERE id=?").bind(origin.group_id).first<{privacy:string;status:string}>():null;
+  if(!originGroup||originGroup.status!=="active")return json({error:"This post can't be shared."},403);
+  originGroupPrivacy=originGroup.privacy;
+  if(originGroupPrivacy==="private"&&type!=="message")return json({error:"This post can't be shared."},403);
+ }
+ const audience=origin.visibility==="friends"||(origin.visibility==="group"&&originGroupPrivacy==="private")?"friends":body.audience==="public"?"public":"friends";
  if(origin.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
- if(origin.visibility==="group"&&type!=="feed"&&type!=="message")return json({error:"Group posts can only be shared with Friends or in a message."},403);
- if(origin.visibility==="group"&&type==="feed"&&audience!=="friends")return json({error:"Group posts can only be shared with Friends."},403);
- if(type==="group"&&origin.visibility!=="public")return json({error:"Only Public posts can be shared to a group."},403);
+ if(type==="group"&&origin.visibility!=="public"&&!(origin.visibility==="group"&&originGroupPrivacy==="public"))return json({error:"Only Public posts can be shared to a group."},403);
  if(type==="story"&&origin.visibility==="friends"&&audience!=="friends")return json({error:"Friends posts can only be shared with Friends."},403);
 
  const destinationId=body.targetId||null;
@@ -70,6 +75,12 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
    for(const recipient of others.results){
     const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(origin.author_id,recipient.user_id,recipient.user_id,origin.author_id).first();
     if(!friend)return json({error:"Friends posts can only be sent to the author's friends."},403);
+   }
+  }
+  if(origin.visibility==="group"&&originGroupPrivacy==="private"&&origin.group_id){
+   for(const recipient of others.results){
+    const groupMember=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(origin.group_id,recipient.user_id).first();
+    if(!groupMember)return json({error:"Private group posts can only be sent to group members."},403);
    }
   }
  }
