@@ -7,6 +7,7 @@ type PopupOptions = {
   closeOnScroll?: boolean;
   closeOnNavigation?: boolean;
   closeOnEscape?: boolean;
+  insideSelectors?: string;
 };
 
 let activePopup: { id: symbol; close: () => void } | null = null;
@@ -20,6 +21,7 @@ export function usePopupLayer({
   closeOnScroll = true,
   closeOnNavigation = true,
   closeOnEscape = true,
+  insideSelectors = "",
 }: PopupOptions) {
   const id = useRef(Symbol("circlo-popup"));
   const closeRef = useRef(onClose);
@@ -44,7 +46,7 @@ export function usePopupLayer({
       if (!closeOnOutside) return;
       const target = event.target;
       if (!(target instanceof Node)) return;
-      const inside = refsRef.current.some(ref => ref.current?.contains(target));
+      const inside = refsRef.current.some(ref => ref.current?.contains(target)) || (!!insideSelectors && target instanceof Element && !!target.closest(insideSelectors));
       if (!inside) close();
     };
     const onScroll = (event: Event) => {
@@ -71,5 +73,5 @@ export function usePopupLayer({
       if (closeOnNavigation) window.removeEventListener("popstate", onNavigation);
       if (activePopup?.id === currentId) activePopup = null;
     };
-  }, [open, closeOnOutside, closeOnScroll, closeOnNavigation, closeOnEscape]);
+  }, [open, closeOnOutside, closeOnScroll, closeOnNavigation, closeOnEscape, insideSelectors]);
 }
