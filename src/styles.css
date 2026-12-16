@@ -245,7 +245,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .post-editor{display:flex;flex-direction:column;width:100%;max-width:720px;min-height:100dvh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);background:var(--card)}
 .post-editor>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}.post-editor>header>button:first-child{justify-self:start}.post-editor>header>button:last-child{justify-self:end}
 .post-editor>header strong{font-size:18px;color:var(--navy)}
-.post-editor>header>button:last-child{min-width:64px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--navy);color:white;font-weight:750}
+.post-editor>header>button:last-child{min-width:64px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--navy);color:var(--card);font-weight:750}
 .post-editor>header>button:disabled{opacity:.45}
 .post-editor-author{display:flex;align-items:center;gap:10px;padding:16px 0}
 .post-editor-author>div{display:flex;flex-direction:column;gap:3px}
@@ -840,7 +840,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .reaction-user-copy{display:flex;flex-direction:column;min-width:0;gap:3px}
 .reaction-user-copy strong{display:flex;align-items:center;gap:3px;overflow:hidden;color:var(--navy);font-size:13px;font-weight:750;text-overflow:ellipsis;white-space:nowrap}
 .reaction-user-copy small{color:var(--muted);font-size:11px}
-.reaction-friend,.reaction-message{flex:0 0 auto;min-height:36px;padding:0 10px;border:0;border-radius:18px;background:var(--teal);color:white;font-size:11px;font-weight:700}
+.reaction-friend,.reaction-message{flex:0 0 auto;min-height:36px;padding:0 10px;border:0;border-radius:18px;background:var(--teal);color:var(--card);font-size:11px;font-weight:700}
 .reaction-message{background:var(--page);color:var(--navy)}
 .reaction-remove{flex:0 0 auto;padding:8px 3px;border:0;background:transparent;color:var(--danger);font-size:12px;font-weight:700}
 .reactions-empty{display:grid;place-items:center;min-height:150px;color:var(--muted);font-size:14px}
@@ -1344,7 +1344,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .post-detail-compose button{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:white}
 .post-detail-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--muted)}
 .post-detail-state button{border:0;border-radius:20px;padding:10px 20px;background:var(--teal);color:white}
-.reaction-like-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--navy);font-size:13px;font-weight:650;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.reaction-like-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--navy);font-size:13px;font-weight:650;touch-action:none;user-select:none;-webkit-user-select:none}
 .reaction-like-button>span{font-size:18px;line-height:1}
 .reaction-like-button.is-reacted{font-weight:800}
 .reaction-like-button.reaction-like{color:var(--teal)}
