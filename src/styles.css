@@ -1299,3 +1299,4 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .search-share-count{flex:0 0 auto;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--muted);font-size:10px}
 .post-detail-share{min-height:42px;margin:10px 8px 0 0;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--teal);font-size:12px;font-weight:700}
 .post-share-source{display:block;margin-top:4px;color:var(--muted);font-size:10px;font-weight:400}
+.message-post-remove{grid-column:2;justify-self:start;padding:3px 0;border:0;background:transparent;color:var(--muted);font-size:10px}
