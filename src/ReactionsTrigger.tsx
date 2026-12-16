@@ -21,7 +21,7 @@ export default function ReactionsTrigger({kind,itemId,count,currentUserId,onProf
  const closeSheet=()=>{if(window.history.state?.circloReactionsSheet)window.history.back();else setOpen(false);};
  const openSheet=()=>{setOpen(true);setTab("");const cached=cache.current.get(cacheKey);setData(cached||null);window.history.pushState({...window.history.state,circloReactionsSheet:true},"",window.location.href);};
  const rows=data?.users||[],total=data?.total??count,counts=data?.counts||{};
- const summaryTypes=types.filter(([type])=>(counts[type]||0)>0).sort((a,b)=>(counts[b[0]]||0)-(counts[a[0]]||0)).slice(0,3);
+ const summaryCounts={...counts};if(myReaction)summaryCounts[myReaction]=Math.max(1,summaryCounts[myReaction]||0);const summaryTypes=types.filter(([type])=>(summaryCounts[type]||0)>0).sort((a,b)=>(summaryCounts[b[0]]||0)-(summaryCounts[a[0]]||0)).slice(0,3);
  const hasMine=Boolean(myReaction)||rows.some(row=>row.id===currentUserId);
  const firstReactor=rows[0]?.display_name||rows[0]?.username;
  const summaryLabel=hasMine?(count<=1?"You":`You and ${count-1} ${count-1===1?"other":"others"}`):firstReactor?(count<=1?firstReactor:`${firstReactor} and ${count-1} others`):String(count);
