@@ -33,7 +33,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id WHERE p.status='published' AND p.body LIKE ? COLLATE NOCASE
    AND (p.author_id=? OR p.visibility='public' OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?)))) OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
    AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
-   ORDER BY p.created_at DESC LIMIT ? OFFSET ?`).bind(user.id,user.id,user.id,user.id,user.id,pattern,user.id,user.id,user.id,user.id,user.id,user.id,limit,offset).all(),
+   ORDER BY p.created_at DESC LIMIT ? OFFSET ?`).bind(user.id,user.id,user.id,user.id,user.id,user.id,pattern,user.id,user.id,user.id,user.id,user.id,user.id,limit,offset).all(),
   env.DB.prepare(`SELECT l.id,l.title,l.description,l.price_minor,l.currency,l.category,l.location_label,l.created_at
    FROM marketplace_listings l WHERE l.status='active' AND (l.title LIKE ? COLLATE NOCASE OR l.description LIKE ? COLLATE NOCASE OR l.category LIKE ? COLLATE NOCASE)
    AND l.seller_id<>? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=l.seller_id) OR (b.blocker_id=l.seller_id AND b.blocked_id=?))
