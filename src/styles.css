@@ -1348,12 +1348,12 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .reaction-like-button>span{font-size:18px;line-height:1}
 .reaction-like-button.is-reacted{font-weight:800}
 .reaction-like-button.reaction-like{color:var(--teal)}
-.reaction-like-button.reaction-love{color:#d84a4a}
-.reaction-like-button.reaction-haha,.reaction-like-button.reaction-wow,.reaction-like-button.reaction-sad{color:#bd851e}
-.reaction-like-button.reaction-angry{color:#dc573b}
+.reaction-like-button.reaction-love{color:var(--danger)}
+.reaction-like-button.reaction-haha,.reaction-like-button.reaction-wow,.reaction-like-button.reaction-sad{color:var(--muted)}
+.reaction-like-button.reaction-angry{color:var(--danger)}
 .reaction-like-button.is-small{min-height:24px;padding:0 3px;font-size:11px}
 .reaction-like-button.is-small>span{font-size:15px}
-.reaction-picker-portal{position:fixed;z-index:120;display:flex;align-items:center;justify-content:center;gap:2px;width:300px;height:64px;padding:6px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:0 8px 28px rgba(16,43,67,.18);animation:reaction-picker-in .12s ease-out}
+.reaction-picker-portal{position:fixed;z-index:120;display:flex;align-items:center;justify-content:center;gap:2px;width:300px;height:64px;padding:6px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:0 8px 28px color-mix(in srgb,var(--navy) 18%,transparent);animation:reaction-picker-in .12s ease-out}
 .reaction-picker-portal button{position:relative;display:grid;place-items:center;width:44px;height:48px;flex:0 0 44px;border:0;border-radius:16px;background:transparent;color:var(--navy)}
 .reaction-picker-portal button span{font-size:28px;transition:transform .12s ease}
 .reaction-picker-portal button.selected span{transform:scale(1.4)}
