@@ -2,15 +2,15 @@ import type { Env } from "./auth";
 
 export type ShareablePost = {
  id:string;author_id:string;body:string;visibility:string;group_id:string|null;
- status:string;sharing_enabled:number;shared_post_id:string|null;
+ status:string;sharing_enabled:number;shared_post_id:string|null;share_id:string|null;
 };
 
 export async function getShareablePost(env:Env,viewerId:string,postId:string):Promise<ShareablePost|null>{
- const post=await env.DB.prepare("SELECT id,author_id,body,visibility,group_id,status,sharing_enabled,shared_post_id FROM posts WHERE id=? AND status='published'").bind(postId).first<ShareablePost>();
+ const post=await env.DB.prepare("SELECT id,author_id,body,visibility,group_id,status,sharing_enabled,shared_post_id,share_id FROM posts WHERE id=? AND status='published'").bind(postId).first<ShareablePost>();
  if(!post||post.visibility==="private")return null;
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,post.author_id,post.author_id,viewerId).first();
  if(blocked)return null;
- const originalOwner=post.shared_post_id?await env.DB.prepare("SELECT p.author_id FROM shares s JOIN posts p ON p.id=s.original_post_id WHERE s.id=?").bind((post as any).share_id).first<{author_id:string}>():null;
+ const originalOwner=post.shared_post_id?await env.DB.prepare("SELECT p.author_id FROM shares s JOIN posts p ON p.id=s.original_post_id WHERE s.id=?").bind(post.share_id).first<{author_id:string}>():null;
  const isOriginalOwner=originalOwner?.author_id===viewerId;
  if(post.visibility==="friends"&&post.author_id!==viewerId&&!isOriginalOwner){
   const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewerId,viewerId,post.author_id).first();
