@@ -6,6 +6,7 @@ import VerifiedBadge from "./VerifiedBadge";
 import Avatar from "./Avatar";
 import ReactionsTrigger from "./ReactionsTrigger";
 import ReactionLikeButton from "./ReactionLikeButton";
+import { usePopupLayer } from "./PopupLayer";
 import { PostShareSheet, PostSharesSheet, type ShareFriend, type ShareConversation, type ShareGroup } from "./PostSharingSheets";
 
 type Section = "Home" | "Friends" | "Groups" | "Messages" | "Reels" | "Marketplace" | "Notifications" | "Settings" | "Legal" | "Menu";
@@ -282,6 +283,10 @@ function App(){
  const [orders,setOrders]=useState<MarketOrder[]>([]);
  const [loadingOrders,setLoadingOrders]=useState(false);
  const [orderBusy,setOrderBusy]=useState<string[]>([]);
+  const appPopupOpen=searchOpen||appealOpen||createSheetOpen||composerOpen||storyCreatorOpen||storyViewersOpen||!!storyViewerAuthorId||listingSheetOpen||profileEditOpen||!!openComments||!!unfriendTarget||menuLogoutConfirmOpen||!!shareSheetPost||!!sharesSheetPostId||!!verifiedSheetUser||accountSwitcherOpen||menuProfileActionsOpen||chatAttachMenuOpen||chatMenuOpen||chatSearchOpen||listingSearchOpen||ordersOpen||!!notificationMenuId||!!commentMenuOpen;
+  const appPopupSelectors=".search-screen, .account-appeal-card, .mobile-menu-panel, .post-editor, .listing-sheet, .story-creator, .story-viewers-sheet, .story-viewer, .profile-edit-sheet, .unfriend-sheet, .menu-logout-sheet, .verified-sheet, .comments-sheet, .post-share-sheet, .post-shares-sheet, .chat-action-menu, .chat-attach-menu, .chat-search-panel, .listing-search-panel, .orders-sheet, .notification-action-menu, .comment-action-menu, .menu-switch-expanded, .menu-profile-actions";
+  usePopupLayer({open:appPopupOpen,onClose:()=>{setSearchOpen(false);setAppealOpen(false);setCreateSheetOpen(false);setComposerOpen(false);setStoryCreatorOpen(false);setStoryViewersOpen(false);setStoryViewerAuthorId(null);setListingSheetOpen(false);setProfileEditOpen(false);setOpenComments(null);setShareSheetPost(null);setSharesSheetPostId(null);setVerifiedSheetUser(null);setAccountSwitcherOpen(false);setMenuProfileActionsOpen(false);setChatAttachMenuOpen(false);setChatMenuOpen(false);setChatSearchOpen(false);setListingSearchOpen(false);setOrdersOpen(false);setNotificationMenuId(null);setCommentMenuOpen(null);},closeOnOutside:!unfriendTarget&&!menuLogoutConfirmOpen,insideSelectors:appPopupSelectors});
+
 
  const loadMe=useCallback(async()=>{
   try{const data=await api<{user:User}>("/api/auth/me");setUser(data.user);setProfileUser(current=>current?.id===data.user.id?{...current,...data.user}:current);}
