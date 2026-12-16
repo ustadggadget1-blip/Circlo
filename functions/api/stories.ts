@@ -14,7 +14,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   WHERE sv.story_id=s.id AND NOT EXISTS(SELECT 1 FROM blocks vb WHERE (vb.blocker_id=s.author_id AND vb.blocked_id=sv.viewer_id) OR (vb.blocker_id=sv.viewer_id AND vb.blocked_id=s.author_id))) AS view_count,
  EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=?) AS viewer_seen
  FROM stories s JOIN profiles p ON p.user_id=s.author_id JOIN users author ON author.id=s.author_id
- LEFT JOIN posts op ON op.id=s.shared_post_id AND op.status='published' LEFT JOIN profiles opr ON opr.user_id=op.author_id
+ LEFT JOIN posts op ON op.id=COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=s.share_id),s.shared_post_id) AND op.status='published' LEFT JOIN profiles opr ON opr.user_id=op.author_id
  WHERE s.status='published' AND s.expires_at>CURRENT_TIMESTAMP
  AND (s.author_id=? OR s.audience='public' OR (s.audience='friends' AND EXISTS(
   SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.author_id AND f.addressee_id=?) OR (f.addressee_id=s.author_id AND f.requester_id=?))
