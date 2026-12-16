@@ -27,7 +27,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to share this post."},401);
  if(!(await rateLimit(request,env,"create_share",60)))return json({error:"You are sharing too quickly. Try again later."},429);
- const recentUserShares=await env.DB.prepare("SELECT COUNT(*) AS total FROM shares WHERE user_id=? AND created_at>=datetime('now','-15 minutes') AND deleted_at IS NULL").bind(user.id).first<{total:number}>();
+ const recentUserShares=await env.DB.prepare("SELECT COUNT(*) AS total FROM shares WHERE user_id=? AND created_at>=datetime('now','-15 minutes')").bind(user.id).first<{total:number}>();
  if((recentUserShares?.total||0)>=20)return json({error:"You have reached the sharing limit. Try again later."},429);
  let body:{type?:ShareType;targetId?:string;caption?:string;audience?:string;idempotencyKey?:string};
  try{body=await request.json();}catch{return json({error:"Invalid share details."},400);}
@@ -57,7 +57,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(type==="feed"||type==="group"||type==="story")targetId=crypto.randomUUID();
  if(type==="message"&&!targetId)return json({error:"Choose a conversation first."},400);
  if(type==="message"){
-  const member=await env.DB.prepare("SELECT c.kind FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE c.id=? AND cm.user_id=?").bind(targetId,user.id).first<{kind:string}>();
+  const member=await env.DB.prepare("SELECT 1 AS ok FROM conversation_members cm WHERE cm.conversation_id=? AND cm.user_id=?").bind(targetId,user.id).first<{kind:string}>();
   if(!member)return json({error:"Conversation not found."},404);
   const others=await env.DB.prepare("SELECT user_id FROM conversation_members WHERE conversation_id=? AND user_id<>?").bind(targetId,user.id).all<{user_id:string}>();
   if(!others.results?.length)return json({error:"Conversation has no other members."},409);
@@ -75,13 +75,13 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   const member=await env.DB.prepare("SELECT 1 AS ok FROM group_members WHERE group_id=? AND user_id=? AND status='active'").bind(targetId,user.id).first();
   if(!group||group.status!=="active"||!member)return json({error:"Join the group before sharing there."},403);
  }
- const shareId=crypto.randomUUID(),targetPostId=(type==="feed"||type==="group")?targetId:null;
+ const shareId=crypto.randomUUID();
  const insert=await env.DB.prepare(`INSERT INTO shares(id,user_id,post_id,original_post_id,type,target_id,caption,audience,idempotency_key)
  SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM posts WHERE id=? AND status='published' AND sharing_enabled=1)
  AND NOT EXISTS(SELECT 1 FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))`)
  .bind(shareId,user.id,post.id,rootId,type,targetId,caption,audience,key,post.id,user.id,rootId,type,type,targetId).run();
  if(!insert.meta?.changes){
-  const duplicate=await env.DB.prepare("SELECT id,target_id,type FROM shares WHERE user_id=? AND (idempotency_key=? OR (original_post_id=? AND type=? AND (?='feed' OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))) ORDER BY created_at DESC LIMIT 1").bind(user.id,key,rootId,type,type,targetId).first<{id:string;target_id:string|null;type:string}>();
+  const duplicate=await env.DB.prepare("SELECT id,target_id,type FROM shares WHERE user_id=? AND (idempotency_key=? OR (original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))) ORDER BY created_at DESC LIMIT 1").bind(user.id,key,rootId,type,type,targetId).first<{id:string;target_id:string|null;type:string}>();
   if(duplicate)return json({ok:true,duplicate:true,share:{id:duplicate.id,targetId:duplicate.target_id,type:duplicate.type},shareCount:await shareCount(env,rootId,user.id)});
   return json({error:"This post can't be shared."},403);
  }
@@ -103,7 +103,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  }
  if(origin.author_id!==user.id){
   const notificationTarget=(type==="feed"||type==="group")?targetId:post.id;
-  statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,notificationTarget,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,shareType:type})));
+  statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),origin.author_id,user.id,notificationTarget,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,shareType:type})));
  }
  if(statements.length)await env.DB.batch(statements);
  const total=await shareCount(env,rootId,user.id);
