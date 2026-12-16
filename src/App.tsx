@@ -169,7 +169,9 @@ function App(){
  const [registerPassword,setRegisterPassword]=useState("");
  const [registerBusy,setRegisterBusy]=useState(false);
  const [posts,setPosts]=useState<Post[]>([]);
- const [postDetail,setPostDetail]=useState<Post|null>(null);\n  const [postDetailLoading,setPostDetailLoading]=useState(false);\n  const [postDetailUnavailable,setPostDetailUnavailable]=useState(false);
+ const [postDetail,setPostDetail]=useState<Post|null>(null);
+  const [postDetailLoading,setPostDetailLoading]=useState(false);
+  const [postDetailUnavailable,setPostDetailUnavailable]=useState(false);
  const [shareSheetPost,setShareSheetPost]=useState<Post|null>(null);
  const [sharesSheetPostId,setSharesSheetPostId]=useState<string|null>(null);
  const [shareSheetError,setShareSheetError]=useState("");
