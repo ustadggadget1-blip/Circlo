@@ -10,7 +10,9 @@ export async function getShareablePost(env:Env,viewerId:string,postId:string):Pr
  if(!post||post.visibility==="private")return null;
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewerId,post.author_id,post.author_id,viewerId).first();
  if(blocked)return null;
- if(post.visibility==="friends"&&post.author_id!==viewerId){
+ const originalOwner=post.shared_post_id?await env.DB.prepare("SELECT p.author_id FROM shares s JOIN posts p ON p.id=s.original_post_id WHERE s.id=?").bind((post as any).share_id).first<{author_id:string}>():null;
+ const isOriginalOwner=originalOwner?.author_id===viewerId;
+ if(post.visibility==="friends"&&post.author_id!==viewerId&&!isOriginalOwner){
   const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,viewerId,viewerId,post.author_id).first();
   if(!friend)return null;
  }
