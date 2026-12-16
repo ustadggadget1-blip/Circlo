@@ -21,12 +21,14 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
     :null;
   if(!allowed)return json({error:"You cannot react to this comment."},403);
  }
- const existing=await env.DB.prepare("SELECT reaction FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).first<{reaction:string}>();
- if(existing)await env.DB.prepare("DELETE FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).run();
- else await env.DB.prepare("INSERT INTO comment_reactions(comment_id,user_id,reaction) VALUES(?,?,'like')").bind(params.id,user.id).run();
+ let body:{reaction?:string|null};try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ const allowed=["like","love","haha","wow","sad","angry"];const reaction=body.reaction;
+ if(reaction!==null&&!allowed.includes(reaction||""))return json({error:"Unsupported reaction."},400);
+ if(reaction===null)await env.DB.prepare("DELETE FROM comment_reactions WHERE comment_id=? AND user_id=?").bind(params.id,user.id).run();
+ else await env.DB.prepare("INSERT INTO comment_reactions(comment_id,user_id,reaction) VALUES(?,?,?) ON CONFLICT(comment_id,user_id) DO UPDATE SET reaction=excluded.reaction,created_at=CURRENT_TIMESTAMP").bind(params.id,user.id,reaction).run();
  const count=await env.DB.prepare(`SELECT COUNT(*) AS count FROM comment_reactions r
  JOIN users u ON u.id=r.user_id AND u.status='active' AND u.deactivated_at IS NULL
  WHERE r.comment_id=? AND NOT EXISTS(SELECT 1 FROM blocks b
   WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))`).bind(params.id,user.id,user.id).first<{count:number}>();
- return json({liked:!existing,reactionCount:count?.count||0});
+ return json({reaction:reaction||null,reactionCount:count?.count||0});
 };
