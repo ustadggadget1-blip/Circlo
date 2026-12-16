@@ -5,20 +5,19 @@ type ShareType="feed"|"story"|"message"|"group";
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to view shares."},401);
  const post=await getShareablePost(env,user.id,params.id);if(!post)return json({error:"Post not found."},404);
- const rootId=await originalPostId(env,post.id);
  const url=new URL(request.url),limit=Math.min(30,Math.max(1,Number(url.searchParams.get("limit"))||20)),before=url.searchParams.get("before");
  const split=before?.indexOf("~")??-1, beforeAt=split>0?before!.slice(0,split):null,beforeId=split>0?before!.slice(split+1):null;
  const visibilityFilter="(s.audience='public' OR s.user_id=? OR EXISTS(SELECT 1 FROM posts original WHERE original.id=s.original_post_id AND original.author_id=?) OR EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=s.user_id AND f.addressee_id=?) OR (f.addressee_id=s.user_id AND f.requester_id=?))))";
- const count=await env.DB.prepare(`SELECT COUNT(*) AS total FROM shares s WHERE s.original_post_id=? AND s.deleted_at IS NULL AND ${visibilityFilter}
- AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(rootId,user.id,user.id,user.id,user.id,user.id,user.id).first<{total:number}>();
+ const count=await env.DB.prepare(`SELECT COUNT(*) AS total FROM shares s WHERE s.post_id=? AND s.deleted_at IS NULL AND ${visibilityFilter}
+ AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))`).bind(post.id,user.id,user.id,user.id,user.id,user.id,user.id).first<{total:number}>();
  const rows=await env.DB.prepare(`SELECT s.id,s.user_id,s.type,s.caption,s.audience,s.created_at,s.target_id,p.username,p.display_name,p.avatar_key,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil
  FROM shares s JOIN profiles p ON p.user_id=s.user_id JOIN users u ON u.id=s.user_id
- WHERE s.original_post_id=? AND s.deleted_at IS NULL AND ${visibilityFilter}
+ WHERE s.post_id=? AND s.deleted_at IS NULL AND ${visibilityFilter}
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=?))
  AND (? IS NULL OR s.created_at<? OR (s.created_at=? AND s.id<?))
- ORDER BY s.created_at DESC,s.id DESC LIMIT ?`).bind(rootId,user.id,user.id,user.id,user.id,user.id,user.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all();
+ ORDER BY s.created_at DESC,s.id DESC LIMIT ?`).bind(post.id,user.id,user.id,user.id,user.id,user.id,user.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all();
  const results=rows.results||[],last=results[results.length-1] as {created_at:string;id:string}|undefined;
  return json({shares:results,count:count?.total||0,nextCursor:results.length===limit&&last?last.created_at+"~"+last.id:null});
 };
@@ -44,8 +43,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!origin)return json({error:"This post can\u0027t be shared."},403);
  const ownerBlock=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(user.id,post.author_id,post.author_id,user.id).first();
  if(ownerBlock)return json({error:"This post can't be shared."},403);
- const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,rootId,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
- if(recent)return json({ok:true,duplicate:true,share:{id:recent.id,targetId:recent.target_id,type:recent.type,originalPostId:rootId},shareCount:await shareCount(env,rootId,user.id)});
+ const recent=await env.DB.prepare("SELECT id,target_id,type,created_at FROM shares WHERE user_id=? AND post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds') ORDER BY created_at DESC LIMIT 1").bind(user.id,post.id,type,type,body.targetId||null).first<{id:string;target_id:string|null;type:string;created_at:string}>();
+ if(recent)return json({ok:true,duplicate:true,share:{id:recent.id,targetId:recent.target_id,type:recent.type,originalPostId:rootId},shareCount:await shareCount(env,post.id,user.id)});
  let originGroupPrivacy:string|null=null;
  if(origin.visibility==="group"){
   const originGroup=origin.group_id?await env.DB.prepare("SELECT privacy,status FROM groups WHERE id=?").bind(origin.group_id).first<{privacy:string;status:string}>():null;
@@ -87,11 +86,11 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  const shareId=crypto.randomUUID();
  const insert=await env.DB.prepare(`INSERT INTO shares(id,user_id,post_id,original_post_id,type,target_id,caption,audience,idempotency_key)
  SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM posts WHERE id=? AND status='published' AND sharing_enabled=1)
- AND NOT EXISTS(SELECT 1 FROM shares WHERE user_id=? AND original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))`)
- .bind(shareId,user.id,post.id,rootId,type,targetId,caption,audience,key,post.id,user.id,rootId,type,type,targetId).run();
+ AND NOT EXISTS(SELECT 1 FROM shares WHERE user_id=? AND post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))`)
+ .bind(shareId,user.id,post.id,rootId,type,targetId,caption,audience,key,post.id,user.id,post.id,type,type,targetId).run();
  if(!insert.meta?.changes){
-  const duplicate=await env.DB.prepare("SELECT id,target_id,type FROM shares WHERE user_id=? AND (idempotency_key=? OR (original_post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))) ORDER BY created_at DESC LIMIT 1").bind(user.id,key,rootId,type,type,targetId).first<{id:string;target_id:string|null;type:string}>();
-  if(duplicate)return json({ok:true,duplicate:true,share:{id:duplicate.id,targetId:duplicate.target_id,type:duplicate.type,originalPostId:rootId},shareCount:await shareCount(env,rootId,user.id)});
+  const duplicate=await env.DB.prepare("SELECT id,target_id,type FROM shares WHERE user_id=? AND (idempotency_key=? OR (post_id=? AND type=? AND (? IN ('feed','story') OR target_id=?) AND deleted_at IS NULL AND created_at>=datetime('now','-5 seconds'))) ORDER BY created_at DESC LIMIT 1").bind(user.id,key,post.id,type,type,targetId).first<{id:string;target_id:string|null;type:string}>();
+  if(duplicate)return json({ok:true,duplicate:true,share:{id:duplicate.id,targetId:duplicate.target_id,type:duplicate.type,originalPostId:rootId},shareCount:await shareCount(env,post.id,user.id)});
   return json({error:"This post can't be shared."},403);
  }
  const statements=[];
@@ -114,6 +113,6 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),origin.author_id,user.id,rootId,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,sharedCopyId:(type==="feed"||type==="group")?destinationRecordId:null,shareType:type})));
  }
  if(statements.length)await env.DB.batch(statements);
- const total=await shareCount(env,rootId,user.id);
+ const total=await shareCount(env,post.id,user.id);
  return json({ok:true,duplicate:false,share:{id:shareId,targetId,type,originalPostId:rootId,postId:post.id,sharedPostId:destinationRecordId},shareCount:total},201);
 };
