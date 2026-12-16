@@ -98,7 +98,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
    statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'new_message','conversation',?,?)").bind(crypto.randomUUID(),recipient.user_id,user.id,targetId,JSON.stringify({messageId:shareId,sharedPostId:post.id})));
   }
  }
- if(post.author_id!==user.id){
+ const rootOwner=await env.DB.prepare("SELECT author_id FROM posts WHERE id=?").bind(rootId).first<{author_id:string}>();
+ if(rootOwner?.author_id!==user.id){
   const notificationTarget=(type==="feed"||type==="group")?targetId:post.id;
   statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,notificationTarget,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,shareType:type})));
  }
