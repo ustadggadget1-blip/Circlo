@@ -8,7 +8,7 @@ export const onRequestDelete=async({request,env,params}:Context):Promise<Respons
  if(!share)return json({error:"Share not found."},404);
  const statements=[env.DB.prepare("UPDATE shares SET deleted_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND deleted_at IS NULL").bind(share.id,user.id),
   env.DB.prepare("DELETE FROM notifications WHERE type='post_shared' AND json_extract(payload_json,'$.shareId')=?").bind(share.id)];
- if(share.type==="feed"||share.type==="group")statements.push(env.DB.prepare("UPDATE posts SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND author_id=? AND share_id=?").bind(share.target_id,user.id,share.id));
+ if(share.type==="feed"||share.type==="group")statements.push(env.DB.prepare("UPDATE posts SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE author_id=? AND share_id=?").bind(user.id,share.id));
  if(share.type==="story")statements.push(env.DB.prepare("UPDATE stories SET status='removed' WHERE id=? AND author_id=? AND share_id=?").bind(share.target_id,user.id,share.id));
  if(share.type==="message"){statements.push(env.DB.prepare("UPDATE messages SET deleted_at=CURRENT_TIMESTAMP WHERE id=? AND sender_id=? AND share_id=?").bind(share.id,user.id,share.id));statements.push(env.DB.prepare("DELETE FROM notifications WHERE type='new_message' AND json_extract(payload_json,'$.messageId')=?").bind(share.id));}
  await env.DB.batch(statements);
