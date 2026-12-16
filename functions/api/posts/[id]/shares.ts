@@ -27,6 +27,8 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to share this post."},401);
  if(!(await rateLimit(request,env,"create_share",60)))return json({error:"You are sharing too quickly. Try again later."},429);
+ const recentUserShares=await env.DB.prepare("SELECT COUNT(*) AS total FROM shares WHERE user_id=? AND created_at>=datetime('now','-15 minutes') AND deleted_at IS NULL").bind(user.id).first<{total:number}>();
+ if((recentUserShares?.total||0)>=20)return json({error:"You have reached the sharing limit. Try again later."},429);
  let body:{type?:ShareType;targetId?:string;caption?:string;audience?:string;idempotencyKey?:string};
  try{body=await request.json();}catch{return json({error:"Invalid share details."},400);}
  const type=body.type||"feed",caption=(body.caption||"").trim(),key=(body.idempotencyKey||"").trim();
