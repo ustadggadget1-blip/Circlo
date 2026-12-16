@@ -1318,3 +1318,48 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .shared-post-embed[role="group"]{cursor:default}
 .shared-post-caption{margin:12px 0;padding:0 16px}
 .reaction-count-emojis span{width:20px;height:20px;min-width:20px;flex:0 0 20px;margin-right:-5px;font-size:12px}
+
+/* Full-screen post detail route and reaction picker. Existing Circlo tokens only. */
+.post-detail-route-active .topbar,.post-detail-route-active .top-tabs,.post-detail-route-active .page-backbar,.post-detail-route-active .platform-announcement,.post-detail-route-active .layout{display:none!important}
+.post-detail-page{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;background:var(--page);color:var(--navy)}
+.post-detail-page-header{height:58px;min-height:58px;display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:12px;padding:0 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.post-detail-page-header button{width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--page);color:var(--navy);font-size:22px}
+.post-detail-page-header strong{text-align:center;font-size:17px;font-weight:750}
+.post-detail-page-card{flex:0 0 auto;margin:0;background:var(--card);border-bottom:1px solid var(--line);padding:14px 0 0}
+.post-detail-page-card>.post-head,.post-detail-page-card>.post-body,.post-detail-page-card>.post-media,.post-detail-page-card>.shared-post-embed{margin-left:16px;margin-right:16px}
+.post-detail-page-card>.post-body{padding:0;margin-top:12px;margin-bottom:12px}
+.post-detail-page-card>.post-stats{margin:0 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.post-detail-page-card>.post-actions{padding:4px 12px}
+.post-detail-comments-list{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 88px;overscroll-behavior:contain}
+.post-detail-comment{display:flex;align-items:flex-start;gap:9px;margin:0 0 14px}
+.post-detail-comment>div{min-width:0;flex:1}
+.post-detail-comment-bubble{display:inline-block;max-width:100%;padding:9px 12px;border-radius:16px;background:var(--page);color:var(--navy)}
+.post-detail-comment-bubble strong{font-size:13px;font-weight:750}
+.post-detail-comment-bubble p{margin:4px 0 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.post-detail-comment .comment-sheet-meta{display:flex;align-items:center;gap:12px;padding:5px 8px;font-size:11px}
+.post-detail-comment .comment-sheet-meta button{border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:650}
+.post-detail-reply{display:flex;gap:8px;margin:8px 0 0 18px}
+.post-detail-compose{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.post-detail-compose input{min-width:0;flex:1;height:42px;border:1px solid var(--line);border-radius:22px;padding:0 14px;background:var(--page);color:var(--navy);outline:none}
+.post-detail-compose button{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:white}
+.post-detail-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--muted)}
+.post-detail-state button{border:0;border-radius:20px;padding:10px 20px;background:var(--teal);color:white}
+.reaction-like-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--navy);font-size:13px;font-weight:650;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.reaction-like-button>span{font-size:18px;line-height:1}
+.reaction-like-button.is-reacted{font-weight:800}
+.reaction-like-button.reaction-like{color:var(--teal)}
+.reaction-like-button.reaction-love{color:#d84a4a}
+.reaction-like-button.reaction-haha,.reaction-like-button.reaction-wow,.reaction-like-button.reaction-sad{color:#bd851e}
+.reaction-like-button.reaction-angry{color:#dc573b}
+.reaction-like-button.is-small{min-height:24px;padding:0 3px;font-size:11px}
+.reaction-like-button.is-small>span{font-size:15px}
+.reaction-picker-portal{position:fixed;z-index:120;display:flex;align-items:center;justify-content:center;gap:2px;width:300px;height:64px;padding:6px;border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:0 8px 28px rgba(16,43,67,.18);animation:reaction-picker-in .12s ease-out}
+.reaction-picker-portal button{position:relative;display:grid;place-items:center;width:44px;height:48px;flex:0 0 44px;border:0;border-radius:16px;background:transparent;color:var(--navy)}
+.reaction-picker-portal button span{font-size:28px;transition:transform .12s ease}
+.reaction-picker-portal button.selected span{transform:scale(1.4)}
+.reaction-picker-portal button small{position:absolute;bottom:50px;left:50%;transform:translateX(-50%);padding:3px 7px;border-radius:10px;background:var(--navy);color:white;font-size:10px;white-space:nowrap}
+.reaction-picker-portal.is-small{width:280px;height:52px;border-radius:20px}
+.reaction-picker-portal.is-small button{width:36px;height:40px;flex-basis:36px}
+.reaction-picker-portal.is-small button span{font-size:23px}
+@keyframes reaction-picker-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.reaction-picker-portal,.reaction-picker-portal button span{animation:none;transition:none}}
