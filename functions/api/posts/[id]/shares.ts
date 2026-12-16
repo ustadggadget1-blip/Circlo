@@ -35,6 +35,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  if(!["feed","story","message","group"].includes(type))return json({error:"Choose a valid sharing destination."},400);
  if(caption.length>2000)return json({error:"Share captions can contain up to 2,000 characters."},400);
  if(!key||key.length>120)return json({error:"A valid idempotency key is required."},400);
+ if(body.audience!==undefined&&!["public","friends"].includes(body.audience))return json({error:"Shares must use a Friends or Public audience."},400);
  const post=await getShareablePost(env,user.id,params.id);
  if(!post)return json({error:"This post can't be shared."},403);
  if(!post.sharing_enabled)return json({error:"This post can't be shared."},403);
