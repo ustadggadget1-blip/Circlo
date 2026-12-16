@@ -166,6 +166,14 @@ function App(){
  const [registerBusy,setRegisterBusy]=useState(false);
  const [posts,setPosts]=useState<Post[]>([]);
  const [postDetail,setPostDetail]=useState<Post|null>(null);
+ const [shareSheetPost,setShareSheetPost]=useState<Post|null>(null);
+ const [sharesSheetPostId,setSharesSheetPostId]=useState<string|null>(null);
+ const [shareSheetError,setShareSheetError]=useState("");
+ const [shareBusy,setShareBusy]=useState(false);
+ const [shareUndo,setShareUndo]=useState<{id:string;postId:string;targetId:string|null}|null>(null);
+ const [composerSharedPost,setComposerSharedPost]=useState<Post|null>(null);
+ const [postMenuId,setPostMenuId]=useState<string|null>(null);
+ useEffect(()=>{if(!shareUndo)return;const timer=window.setTimeout(()=>setShareUndo(null),7000);return()=>window.clearTimeout(timer);},[shareUndo]);
  const [sponsoredAds,setSponsoredAds]=useState<HouseAd[]>([]);
  const [groupSponsoredAds,setGroupSponsoredAds]=useState<HouseAd[]>([]);
  const [marketplaceSponsoredAds,setMarketplaceSponsoredAds]=useState<HouseAd[]>([]);
@@ -447,7 +455,7 @@ function App(){
    const data=await api<{ok:boolean;duplicate?:boolean;share:{id:string;targetId:string|null;type:string;originalPostId?:string;postId?:string};shareCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/shares",{method:"POST",body:JSON.stringify({type,targetId,caption,audience,idempotencyKey:crypto.randomUUID()})});
    updateShareCounts(data.share.originalPostId||post.id,data.shareCount);setShareSheetPost(null);
    if(type==="feed"){
-    setShareUndo({id:data.share.id,postId:data.share.originalPostId||post.id,targetId:data.share.targetId});setNotice("Shared to your feed");await loadFeed();
+    setShareUndo({id:data.share.id,postId:data.share.originalPostId||post.id,targetId:data.share.targetId});setNotice("");await loadFeed();
     if(user){const profile=await api<{posts:Post[]}>("/api/feed?limit=25&author="+encodeURIComponent(user.username));setProfilePosts(profile.posts||[]);}
    }else if(type==="story"){await loadStories();setNotice("Shared to your story.");}
    else if(type==="message"&&targetId){await loadConversations();await openConversation(targetId);setNotice("Post sent in message.");}
