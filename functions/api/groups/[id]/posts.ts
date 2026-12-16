@@ -20,7 +20,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  opr.username AS shared_username,opr.display_name AS shared_display_name,opr.avatar_key AS shared_avatar_key,
  (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type)) FROM post_media pm WHERE pm.post_id=op.id) AS shared_media_json
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users au ON au.id=p.author_id
- LEFT JOIN posts op ON op.id=p.shared_post_id AND op.status='published' LEFT JOIN profiles opr ON opr.user_id=op.author_id
+ LEFT JOIN posts op ON op.id=COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) AND op.status='published' LEFT JOIN profiles opr ON opr.user_id=op.author_id
  WHERE p.group_id=? AND p.visibility='group' AND p.status='published'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT 50`).bind(user.id,user.id,user.id,user.id,user.id,params.id,user.id,user.id).all();
