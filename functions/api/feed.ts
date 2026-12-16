@@ -41,7 +41,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type,'sortOrder',pm.sort_order))
    FROM post_media pm WHERE pm.post_id=p.id) AS media_json
  FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users u ON u.id=p.author_id
- LEFT JOIN posts op ON op.id=p.shared_post_id AND op.status='published'
+ LEFT JOIN posts op ON op.id=COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) AND op.status='published'
  LEFT JOIN profiles opr ON opr.user_id=op.author_id
  LEFT JOIN users ou ON ou.id=op.author_id
  WHERE p.status='published'
