@@ -413,6 +413,54 @@ function App(){
   try{const data=await api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction:next})});setPosts(current=>current.map(p=>p.id===post.id?{...p,my_reaction:data.reaction,reaction_count:data.reactionCount}:p));}
   catch(e){setPosts(current=>current.map(p=>p.id===post.id?{...p,my_reaction:post.my_reaction,reaction_count:post.reaction_count}:p));setError(e instanceof Error?e.message:"Reaction failed. Try again.");}
  }
+ function updateShareCounts(postId:string,count:number){
+  const update=<T extends {id:string;shared_post_id?:string|null;shared_post?:EmbeddedPost|null;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId||row.shared_post_id===postId||row.shared_post?.id===postId?{...row,share_count:count}:row);
+  setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setSearchPosts(current=>current.map(row=>row.id===postId?{...row,share_count:count}:row));setPostDetail(current=>current?update([current])[0]:current);
+ }
+ function openShareSheet(post:Post){if(post.sharing_enabled===0)return;setShareSheetError("");setShareSheetPost(post);}
+ function openSharesSheet(post:Post){setSharesSheetPostId(post.shared_post?.id||post.shared_post_id||post.id);}
+ async function createPostShare(post:Post,type:"feed"|"story"|"message"|"group",targetId?:string,caption="",audience:"friends"|"public"="friends"){
+  if(shareBusy)return null;
+  setShareBusy(true);setShareSheetError("");const previous=post.share_count||0;updateShareCounts(post.id,previous+1);
+  try{
+   const data=await api<{ok:boolean;duplicate?:boolean;share:{id:string;targetId:string|null;type:string;originalPostId?:string;postId?:string};shareCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/shares",{method:"POST",body:JSON.stringify({type,targetId,caption,audience,idempotencyKey:crypto.randomUUID()})});
+   updateShareCounts(data.share.originalPostId||post.id,data.shareCount);setShareSheetPost(null);
+   if(type==="feed"){
+    setShareUndo({id:data.share.id,postId:data.share.originalPostId||post.id,targetId:data.share.targetId});setNotice("Shared to your feed");await loadFeed();
+    if(user){const profile=await api<{posts:Post[]}>("/api/feed?limit=25&author="+encodeURIComponent(user.username));setProfilePosts(profile.posts||[]);}
+   }else if(type==="story"){await loadStories();setNotice("Shared to your story.");}
+   else if(type==="message"&&targetId){await loadConversations();await openConversation(targetId);setNotice("Post sent in message.");}
+   else if(type==="group"&&targetId&&selectedGroup?.id===targetId){const result=await api<{posts:GroupPost[]}>("/api/groups/"+encodeURIComponent(targetId)+"/posts");setGroupPosts(result.posts||[]);setNotice("Shared to group.");}
+   return data;
+  }catch(e){updateShareCounts(post.id,previous);const message=e instanceof Error?e.message:"This post can't be shared.";setShareSheetError(message);setError(message);return null;}
+  finally{setShareBusy(false);}
+ }
+ async function undoPostShare(){
+  if(!shareUndo)return;const undo=shareUndo;setShareUndo(null);
+  try{const data=await api<{shareCount:number}>("/api/shares/"+encodeURIComponent(undo.id),{method:"DELETE"});updateShareCounts(undo.postId,data.shareCount);setPosts(current=>current.filter(post=>post.id!==undo.targetId));setProfilePosts(current=>current.filter(post=>post.id!==undo.targetId));await loadFeed();setNotice("Share removed.");}
+  catch(e){setError(e instanceof Error?e.message:"Could not undo this share.");}
+ }
+ async function shareToFriend(post:Post,userId:string){
+  try{const data=await api<{conversationId:string}>("/api/conversations",{method:"POST",body:JSON.stringify({userId})});await createPostShare(post,"message",data.conversationId);}
+  catch(e){setShareSheetError(e instanceof Error?e.message:"Could not start this conversation.");}
+ }
+ async function togglePostSharing(post:Post){
+  const next=post.sharing_enabled===0;
+  try{await api("/api/posts/"+encodeURIComponent(post.id)+"/share-settings",{method:"PATCH",body:JSON.stringify({sharingEnabled:next})});const update=(rows:Post[])=>rows.map(item=>item.id===post.id?{...item,sharing_enabled:next?1:0}:item);setPosts(update);setProfilePosts(update);setReelPosts(update);setGroupPosts(current=>current.map(item=>item.id===post.id?{...item,sharing_enabled:next?1:0}:item));setPostMenuId(null);setNotice(next?"Sharing enabled for this post.":"Sharing turned off for this post.");}
+  catch(e){setError(e instanceof Error?e.message:"Could not update sharing settings.");}
+ }
+ function copyPostLink(post:Post){
+  const url=window.location.origin+"/?post="+encodeURIComponent(post.id);
+  void navigator.clipboard?.writeText(url).then(()=>{setShareSheetPost(null);setNotice("Post link copied.");},()=>setShareSheetError("Could not copy the post link."));
+ }
+ function sharePostExternally(post:Post){
+  const url=window.location.origin+"/?post="+encodeURIComponent(post.id);
+  if(navigator.share)void navigator.share({title:"Circlo post",text:post.body,url}).catch(()=>{});
+  else copyPostLink(post);
+ }
+ function openShareCaptionComposer(post:Post){
+  setComposerSharedPost(post);setDraft("");setVisibility("friends");setShareSheetPost(null);setComposerOpen(true);
+ }
  function selectStoryFile(file:File|null){
   if(!file)return;
   const allowed=["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"];
