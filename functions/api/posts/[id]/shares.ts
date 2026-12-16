@@ -105,7 +105,7 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   }
  }
  if(origin.author_id!==user.id){
-  statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),origin.author_id,user.id,rootId,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,sharedCopyId:destinationRecordId,shareType:type})));
+  statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_shared','post',?,?)").bind(crypto.randomUUID(),origin.author_id,user.id,rootId,JSON.stringify({shareId,originalPostId:rootId,sharedPostId:post.id,sharedCopyId:(type==="feed"||type==="group")?destinationRecordId:null,shareType:type})));
  }
  if(statements.length)await env.DB.batch(statements);
  const total=await shareCount(env,rootId,user.id);
