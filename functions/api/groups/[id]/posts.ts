@@ -17,7 +17,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  (SELECT COUNT(*) FROM shares sh WHERE sh.original_post_id=CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AND sh.deleted_at IS NULL
   AND (sh.audience='public' OR sh.user_id=? OR EXISTS(SELECT 1 FROM friendships sf WHERE sf.status='accepted' AND ((sf.requester_id=sh.user_id AND sf.addressee_id=?) OR (sf.addressee_id=sh.user_id AND sf.requester_id=?))))
   AND NOT EXISTS(SELECT 1 FROM blocks sb WHERE (sb.blocker_id=? AND sb.blocked_id=sh.user_id) OR (sb.blocker_id=sh.user_id AND sb.blocked_id=?))) AS share_count,
- p.shared_post_id,p.share_id,p.sharing_enabled,
+ p.shared_post_id,p.share_id,p.sharing_enabled,CASE WHEN p.shared_post_id IS NULL THEN p.id ELSE COALESCE((SELECT root.original_post_id FROM shares root WHERE root.id=p.share_id),p.shared_post_id) END AS original_post_id,
  op.id AS shared_id,op.author_id AS shared_author_id,op.body AS shared_body,op.created_at AS shared_created_at,
  opr.username AS shared_username,opr.display_name AS shared_display_name,opr.avatar_key AS shared_avatar_key,
  (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type)) FROM post_media pm WHERE pm.post_id=op.id) AS shared_media_json
