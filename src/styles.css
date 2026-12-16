@@ -1364,3 +1364,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .search-screen,.mobile-menu-overlay,.comments-sheet-backdrop,.post-editor-overlay,.story-creator-overlay,.story-viewers-backdrop,.story-viewer-overlay,.listing-sheet-overlay,.profile-edit-overlay,.unfriend-sheet-backdrop,.menu-logout-backdrop,.verified-sheet-backdrop{animation:circlo-popup-enter 90ms ease-out both}
 }
 .comments-sheet,.story-viewers-sheet,.story-creator,.listing-sheet,.post-editor,.profile-edit-sheet,.verified-sheet,.menu-logout-sheet,.unfriend-sheet{overscroll-behavior:contain;touch-action:pan-y}
+
+/* Consistent touch targets for compact popup action lists. */
+.comment-action-menu button,.chat-action-menu button,.chat-attach-menu button,.post-action-menu button,.menu-profile-actions button,.menu-switch-expanded button,.notification-action-menu button,.listing-search-panel button{min-height:44px}
+.comment-action-menu,.chat-action-menu,.chat-attach-menu,.post-action-menu,.menu-profile-actions,.menu-switch-expanded,.notification-action-menu,.listing-search-panel{border-radius:12px;box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent)}
