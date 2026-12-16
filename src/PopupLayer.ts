@@ -6,6 +6,7 @@ type PopupOptions = {
   closeOnOutside?: boolean;
   closeOnScroll?: boolean;
   closeOnNavigation?: boolean;
+  closeOnEscape?: boolean;
 };
 
 let activePopup: { id: symbol; close: () => void } | null = null;
@@ -18,6 +19,7 @@ export function usePopupLayer({
   closeOnOutside = true,
   closeOnScroll = true,
   closeOnNavigation = true,
+  closeOnEscape = true,
 }: PopupOptions) {
   const id = useRef(Symbol("circlo-popup"));
   const closeRef = useRef(onClose);
@@ -48,7 +50,7 @@ export function usePopupLayer({
     const onScroll = () => { if (closeOnScroll) close(); };
     const onNavigation = () => { if (closeOnNavigation) close(); };
 
-    document.addEventListener("keydown", onKeyDown);
+    if (closeOnEscape) document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
     if (closeOnScroll) window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("orientationchange", onScroll, { passive: true });
@@ -56,7 +58,7 @@ export function usePopupLayer({
     if (closeOnNavigation) window.addEventListener("popstate", onNavigation);
 
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      if (closeOnEscape) document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown, true);
       if (closeOnScroll) window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("orientationchange", onScroll);
@@ -64,5 +66,5 @@ export function usePopupLayer({
       if (closeOnNavigation) window.removeEventListener("popstate", onNavigation);
       if (activePopup?.id === currentId) activePopup = null;
     };
-  }, [open, closeOnOutside, closeOnScroll, closeOnNavigation]);
+  }, [open, closeOnOutside, closeOnScroll, closeOnNavigation, closeOnEscape]);
 }
