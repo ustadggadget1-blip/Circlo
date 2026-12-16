@@ -13,11 +13,18 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  (SELECT mm.mime_type FROM message_media mm WHERE mm.message_id=m.id LIMIT 1) AS mime_type,
  CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
  CASE WHEN sender.verified=1 AND (sender.verified_until IS NULL OR datetime(sender.verified_until)>CURRENT_TIMESTAMP) THEN sender.verified_until ELSE NULL END AS verifiedUntil,
- (SELECT MAX(read_at) FROM message_receipts r WHERE r.message_id=m.id AND r.user_id<>m.sender_id) AS read_at
+ (SELECT MAX(read_at) FROM message_receipts r WHERE r.message_id=m.id AND r.user_id<>m.sender_id) AS read_at,
+ m.shared_post_id,m.share_id,op.id AS shared_loaded_id,op.author_id AS shared_author_id,op.body AS shared_body,op.created_at AS shared_created_at,
+ opr.username AS shared_username,opr.display_name AS shared_display_name,opr.avatar_key AS shared_avatar_key,
+ CASE WHEN ou.verified=1 AND (ou.verified_until IS NULL OR datetime(ou.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS shared_verified,
+ (SELECT json_group_array(json_object('key',pm.object_key,'type',pm.media_type,'mimeType',pm.mime_type)) FROM post_media pm WHERE pm.post_id=op.id) AS shared_media_json
  FROM messages m JOIN profiles p ON p.user_id=m.sender_id JOIN users sender ON sender.id=m.sender_id
+ LEFT JOIN posts op ON op.id=m.shared_post_id AND op.status='published'
+ LEFT JOIN profiles opr ON opr.user_id=op.author_id LEFT JOIN users ou ON ou.id=op.author_id
  WHERE m.conversation_id=? AND m.deleted_at IS NULL AND (? IS NULL OR m.created_at<?)
  ORDER BY m.created_at DESC,m.id DESC LIMIT ?`).bind(params.id,before,before,limit).all();
- return json({messages:(rows.results||[]).reverse()});
+ const messages=(rows.results||[]).reverse().map((row:any)=>{let sharedMedia:any[]=[];try{sharedMedia=JSON.parse(row.shared_media_json||"[]");}catch{}return {...row,shared_post_id:row.shared_post_id||null,shared_unavailable:!!row.shared_post_id&&!row.shared_loaded_id,shared_post:row.shared_loaded_id?{id:row.shared_loaded_id,author_id:row.shared_author_id,body:row.shared_body,created_at:row.shared_created_at,username:row.shared_username,display_name:row.shared_display_name,avatar_key:row.shared_avatar_key,verified:row.shared_verified,media:sharedMedia}:null};});
+ return json({messages});
 };
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
