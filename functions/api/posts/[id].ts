@@ -67,7 +67,7 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
 export const onRequestDelete=async({request,env,params}:Context):Promise<Response>=>{
  if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to delete this post."},401);
- const post=await env.DB.prepare("SELECT author_id,status,group_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;status:string;group_id:string|null}>();
+ const post=await env.DB.prepare("SELECT author_id,status,group_id,share_id FROM posts WHERE id=?").bind(params.id).first<{author_id:string;status:string;group_id:string|null;share_id:string|null}>();
  if(!post||post.status!=="published")return json({error:"Post not found."},404);
  let permitted=post.author_id===user.id;
  if(!permitted&&post.group_id){
@@ -79,5 +79,6 @@ export const onRequestDelete=async({request,env,params}:Context):Promise<Respons
  await Promise.all((media.results||[]).map(item=>env.MEDIA.delete(item.object_key).catch(()=>{})));
  await env.DB.prepare("DELETE FROM post_media WHERE post_id=?").bind(params.id).run();
  await env.DB.prepare("UPDATE posts SET status='removed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='published'").bind(params.id).run();
+ if(post.share_id)await env.DB.prepare("UPDATE shares SET deleted_at=COALESCE(deleted_at,CURRENT_TIMESTAMP) WHERE id=?").bind(post.share_id).run();
  return json({ok:true});
 };
