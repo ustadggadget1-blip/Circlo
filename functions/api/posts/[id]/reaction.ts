@@ -29,5 +29,10 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
  JOIN users u ON u.id=r.user_id AND u.status='active' AND u.deactivated_at IS NULL
  WHERE r.post_id=? AND NOT EXISTS(SELECT 1 FROM blocks b
   WHERE (b.blocker_id=? AND b.blocked_id=r.user_id) OR (b.blocker_id=r.user_id AND b.blocked_id=?))`).bind(params.id,user.id,user.id).first<{total:number}>();
+ if(reaction&&post.author_id!==user.id){
+  const payload=JSON.stringify({reaction,postId:params.id});
+  const updated=await env.DB.prepare("UPDATE notifications SET actor_id=?,type='post_reaction',entity_type='post',entity_id=?,payload_json=?,read_at=NULL,created_at=CURRENT_TIMESTAMP WHERE user_id=? AND actor_id=? AND type='post_reaction' AND entity_type='post' AND entity_id=?").bind(user.id,params.id,payload,post.author_id,user.id,params.id).run();
+  if(!(updated.meta?.changes||0))await env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_reaction','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,params.id,payload).run();
+ }
  return json({ok:true,reaction:reaction||null,reactionCount:count?.total||0});
 };
