@@ -1532,3 +1532,11 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .reaction-summary-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reaction-summary-count{flex:0 0 auto;white-space:nowrap}
 @media(max-width:380px){.profile-topbar{grid-template-columns:44px minmax(0,1fr) auto}.profile-top-actions{gap:3px}.profile-top-actions .profile-circle{width:38px;height:38px;flex-basis:38px}.profile-title-group strong{max-width:calc(100vw - 160px)}.post-stats-meta{gap:7px}}
+
+
+.profile-tabs{display:flex;flex-wrap:nowrap;gap:16px;max-width:100%;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.profile-tabs::-webkit-scrollbar{display:none}
+.profile-tabs button{flex:0 0 auto;white-space:nowrap}
+.marketplace-heading>div{display:flex;align-items:center;gap:8px}
+.marketplace-heading>div>button:first-child{height:40px;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--navy);color:var(--card);font-weight:750}
+.marketplace-heading .header-icon-button{width:40px;height:40px;min-width:40px;border-radius:50%;background:var(--page);color:var(--navy)}
