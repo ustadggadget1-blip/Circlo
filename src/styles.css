@@ -1540,3 +1540,18 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .marketplace-heading>div{display:flex;align-items:center;gap:8px}
 .marketplace-heading>div>button:first-child{height:40px;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--navy);color:var(--card);font-weight:750}
 .marketplace-heading .header-icon-button{width:40px;height:40px;min-width:40px;border-radius:50%;background:var(--page);color:var(--navy)}
+
+
+html,body,#root{max-width:100%;overflow-x:hidden}
+.app-shell,.layout,.main-content,.profile-page,.profile-identity,.profile-action-row,.profile-action-primary-row,.profile-follow-wrap,.profile-posts,.post-card,.post-head,.post-author,.post-stats,.chats-page,.conversation-list,.conversation-item,.conversation-copy,.chat-fullscreen,.chat-fullscreen-head{box-sizing:border-box;min-width:0;max-width:100%}
+.post-head{position:relative}
+.post-more{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center}
+.post-action-menu{right:8px;max-width:calc(100vw - 16px);min-width:min(170px,calc(100vw - 16px))}
+.chat-action-menu,.comment-action-menu,.notification-action-menu{right:8px;left:auto;max-width:calc(100vw - 16px)}
+.chats-page>.chat-search{box-sizing:border-box;width:calc(100% - 32px);max-width:calc(100% - 32px);min-width:0;margin:0 16px 12px}
+.profile-action-row,.profile-action-primary-row{display:flex;gap:8px;width:100%;min-width:0}
+.profile-action-row button{box-sizing:border-box;min-width:0;min-height:44px;height:44px;border-radius:12px;white-space:nowrap}
+.profile-action-primary-row>*{flex:1 1 0;min-width:0}
+.profile-follow-wrap{position:relative;width:100%;min-width:0}
+.profile-follow-button{width:100%}
+@media(max-width:380px){.profile-action-row{gap:8px}.profile-action-primary-row{gap:8px}.profile-action-row button{padding-left:8px;padding-right:8px;font-size:12px}.post-stats{gap:6px}.post-stats-meta{gap:7px}}
