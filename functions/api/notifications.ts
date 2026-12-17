@@ -27,7 +27,17 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   AND ${visibleNotification}`).bind(user.id,user.id,user.id).first<{total:number}>();
  const notifications:any[]=[],grouped=new Map<string,any>();
  for(const row of rows.results||[]){
-  if(row.type==="post_shared"){
+  if(row.type==="follow"){
+   const existing=grouped.get("follow");
+   if(existing&&Date.now()-new Date(existing.created_at.replace(" ","T")+"Z").getTime()<86400000){
+    const actors=new Set<string>(existing.grouped_actor_ids||[existing.actor_id]);actors.add(row.actor_id);
+    existing.grouped_actor_ids=[...actors];
+    existing.grouped_actor_names=[...(existing.grouped_actor_names||[existing.actor_display_name||existing.actor_username||"Someone"]),row.actor_display_name||row.actor_username||"Someone"];
+    existing.grouped_count=actors.size;continue;
+   }
+   const item={...row,grouped_count:1,grouped_actor_ids:[row.actor_id],grouped_actor_names:[row.actor_display_name||row.actor_username||"Someone"]};
+   notifications.push(item);grouped.set("follow",item);
+  }else if(row.type==="post_shared"){
    let payload:any={};try{payload=JSON.parse(row.payload_json||"{}");}catch{}
    const rootId=String(payload.originalPostId||row.entity_id||"");
    const existing=grouped.get(rootId);
