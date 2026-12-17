@@ -1,14 +1,14 @@
 import { getAuthUser, json, rateLimit, sameOrigin, type PagesContext } from "../_shared/auth";
 type Section="privacy"|"notifications"|"messages"|"location";
 const defaults={
- privacy:{profileVisibility:"public",defaultPostAudience:"friends",friendRequests:"everyone",showFriendsList:true,discoverable:true,reviewTags:false},
+ privacy:{profileVisibility:"public",defaultPostAudience:"friends",friendRequests:"everyone",whoCanFollowMe:"everyone",showFriendsList:true,discoverable:true,reviewTags:false},
  notifications:{pushEnabled:true,emailEnabled:true,reactions:true,comments:true,friendRequests:true,messages:true,groups:true,marketplace:true,quietHoursEnabled:false,quietHoursStart:"22:00",quietHoursEnd:"07:00"},
  messages:{readReceipts:true,typingIndicator:true,showActive:true,whoCanMessage:"friends"},
  location:{locationServices:false,recommendations:true}
 };
-const enumValues:Record<string,string[]>={profileVisibility:["public","friends","private"],defaultPostAudience:["public","friends","private"],friendRequests:["everyone","friends_of_friends","nobody"],whoCanMessage:["everyone","friends","nobody"]};
+const enumValues:Record<string,string[]>={profileVisibility:["public","friends","private"],defaultPostAudience:["public","friends","private"],friendRequests:["everyone","friends_of_friends","nobody"],whoCanFollowMe:["everyone","friends_only"],whoCanMessage:["everyone","friends","nobody"]};
 const booleanKeys:Record<Section,string[]>={privacy:["showFriendsList","discoverable","reviewTags"],notifications:["pushEnabled","emailEnabled","reactions","comments","friendRequests","messages","groups","marketplace","quietHoursEnabled"],messages:["readReceipts","typingIndicator","showActive"],location:["locationServices","recommendations"]};
-const allowedKeys:Record<Section,string[]>={privacy:["profileVisibility","defaultPostAudience","friendRequests","showFriendsList","discoverable","reviewTags"],notifications:["pushEnabled","emailEnabled","reactions","comments","friendRequests","messages","groups","marketplace","quietHoursEnabled","quietHoursStart","quietHoursEnd"],messages:["readReceipts","typingIndicator","showActive","whoCanMessage"],location:["locationServices","recommendations"]};
+const allowedKeys:Record<Section,string[]>={privacy:["profileVisibility","defaultPostAudience","friendRequests","whoCanFollowMe","showFriendsList","discoverable","reviewTags"],notifications:["pushEnabled","emailEnabled","reactions","comments","friendRequests","messages","groups","marketplace","quietHoursEnabled","quietHoursStart","quietHoursEnd"],messages:["readReceipts","typingIndicator","showActive","whoCanMessage"],location:["locationServices","recommendations"]};
 function parseSettings(raw:string|null|undefined):Record<string,unknown>{try{const value=raw?JSON.parse(raw):{};return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return {}}}
 function validTime(value:unknown):boolean{return typeof value==="string"&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);}
 export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
