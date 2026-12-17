@@ -16,7 +16,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  WHERE p.username=? COLLATE NOCASE AND u.status='active'
  AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=?))
  AND (u.id=? OR (COALESCE(p.privacy,'public')='public' AND COALESCE((SELECT json_extract(us.settings_json,'$.discoverable') FROM user_settings us WHERE us.user_id=u.id AND us.section='privacy'),1)=1) OR (COALESCE(p.privacy,'public')='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=u.id AND f.addressee_id=?) OR (f.addressee_id=u.id AND f.requester_id=?)))))
- LIMIT 1`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,username,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).first<any>();
+ LIMIT 1`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,username,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id).first<any>();
  if(!target)return json({error:"This profile is unavailable."},404);
  return json({user:target});
 };
