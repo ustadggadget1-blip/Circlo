@@ -11,6 +11,10 @@ export const onRequestPatch=async({request,env,params}:Context):Promise<Response
  if((body.action==="cancel"&&!sender)||(body.action!=="cancel"&&!recipient))return json({error:"You cannot change this request."},403);
  const status=body.action==="accept"?"accepted":body.action==="decline"?"declined":"cancelled";
  const statements=[env.DB.prepare("UPDATE friendships SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,row.id)];
+  if(status==="accepted"){
+   statements.push(env.DB.prepare("INSERT OR IGNORE INTO follows(follower_id,followed_user_id) VALUES(?,?)").bind(row.requester_id,row.addressee_id));
+   statements.push(env.DB.prepare("INSERT OR IGNORE INTO follows(follower_id,followed_user_id) VALUES(?,?)").bind(row.addressee_id,row.requester_id));
+  }
  if(status==="accepted")statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'friend_accepted','friendship',?,'{}')").bind(crypto.randomUUID(),row.requester_id,user.id,row.id));
  await env.DB.batch(statements);
  return json({ok:true,status});
