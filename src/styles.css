@@ -1399,3 +1399,59 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .story-camera-shutter{width:72px;height:72px}
  .story-creator-preview>button.story-gallery-choose{white-space:nowrap;padding-right:16px;padding-left:16px}
 }
+
+
+/* Navigation and 360px containment corrections. Existing theme tokens only. */
+*,*::before,*::after{box-sizing:border-box}
+html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
+.app-shell,.layout,.main-content,.profile-page,.profile-posts,.post-card,.post-head,.post-author,.post-stats,.chats-page,.conversation-list,.conversation-item,.conversation-copy,.chat-fullscreen{min-width:0;max-width:100%}
+.inner-route-active>.topbar,.inner-route-active>.top-tabs{display:none!important}
+.profile-route-active>.topbar,.profile-route-active>.top-tabs,.profile-route-active>.page-backbar{display:none!important}
+.page-backbar{height:56px;min-height:56px;padding:0 16px}
+.page-backbar .page-back-button{width:44px;height:44px;min-width:44px;flex:0 0 44px}
+.page-backbar>strong{font-size:22px;font-weight:800}
+.page-backbar-actions .header-icon-button{width:40px;height:40px}
+.layout{padding-top:12px}
+.chats-page{width:100%;padding:0;background:transparent;border:0;box-shadow:none}
+.chats-page>.section-heading{min-height:56px;margin:0 16px 10px;padding-top:0}
+.chats-page>.section-heading h2{font-size:22px;font-weight:800}
+.chats-page>.chat-search{display:block;width:calc(100% - 32px);max-width:100%;margin:0 16px 12px}
+.chats-page>.message-filter-tabs{margin:0 16px 10px}
+.chats-page .conversation-list{width:100%;max-width:100%;min-width:0;margin:0;padding:0 16px;background:transparent;border:0;border-radius:0}
+.chats-page .conversation-item{width:100%;max-width:100%;min-width:0}
+.notifications-page{width:100%;padding:0 16px 16px;background:transparent;border:0;box-shadow:none}
+.notifications-page>.section-heading{min-height:56px;padding:0;align-items:center}
+.notifications-page>.section-heading h2{font-size:22px;font-weight:800}
+.notifications-page .notification-row,.notifications-page .notification-main,.notifications-page .notification-copy{min-width:0;max-width:100%}
+.friends-page-heading{min-height:56px;padding:0 16px;margin:0 0 8px}
+.friends-page-heading h2{font-size:22px;font-weight:800}
+.reels-heading,.marketplace-heading{min-height:56px;height:56px;padding:0 16px}
+.reels-heading h2,.marketplace-heading h2{font-size:22px;font-weight:800}
+.marketplace-heading .header-icon-button{background:var(--page);color:var(--navy)}
+.profile-page{width:100%;margin:0;border-radius:0;box-shadow:none}
+.profile-posts>.post-card{width:100%;max-width:100%;min-width:0;margin:0;padding:16px;border-radius:0;border-left:0;border-right:0}
+.profile-identity,.profile-stats,.profile-action-row,.profile-tabs{min-width:0;max-width:100%}
+.profile-stats{display:flex;flex-wrap:wrap;gap:16px}
+.profile-action-row{display:flex;flex-direction:column;gap:8px;margin:12px 16px 0}
+.profile-action-primary-row{display:flex;gap:8px;min-width:0}
+.profile-action-row button{width:100%;min-width:0;min-height:44px;height:44px;flex:1 1 0;padding:0 10px;border-radius:12px;white-space:nowrap}
+.profile-follow-wrap{position:relative;width:100%;min-width:0}
+.profile-follow-button{width:100%}
+.profile-follow-menu{position:absolute;z-index:30;top:calc(100% + 6px);right:0;display:grid;width:min(220px,calc(100vw - 32px));max-width:calc(100vw - 16px);padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent)}
+.profile-follow-menu button{width:100%;min-height:44px;height:auto;justify-content:flex-start;padding:10px 12px;background:transparent;color:var(--navy);text-align:left}
+.post-card{width:100%;max-width:100%;min-width:0;margin-left:0;margin-right:0;padding:16px}
+.post-head>*{min-width:0}
+.post-stats{width:100%;min-width:0;max-width:100%}
+.post-stats-meta{flex:0 1 auto;min-width:0}
+.post-action-menu{right:8px;max-width:calc(100vw - 16px);min-width:min(170px,calc(100vw - 16px))}
+.chat-fullscreen,.chat-fullscreen-head,.chat-history,.chat-message-list{min-width:0;max-width:100%}
+@media(max-width:380px){
+ .layout{display:block;padding:12px 0 70px}
+ .main-content{width:100%;padding:0}
+ .profile-action-row{margin-right:16px;margin-left:16px}
+ .profile-topbar{padding-right:8px;padding-left:8px}
+ .profile-title-group{min-width:0}
+ .profile-title-group strong{max-width:calc(100vw - 160px)}
+ .chats-page>.chat-search{width:calc(100% - 32px)}
+ .post-stats{gap:6px;padding-right:12px;padding-left:12px}
+}
