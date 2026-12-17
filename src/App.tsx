@@ -715,8 +715,14 @@ function App(){
  }
  async function sendRequest(userId:string){
   setBusyIds(current=>[...current,userId]);setError("");setNotice("");
-  try{await api("/api/friends/requests",{method:"POST",body:JSON.stringify({userId})});setNotice("Friend request sent.");}
-  catch(e){setError(e instanceof Error?e.message:"Friend request failed.");}
+  try{
+   const data=await api<{requestId:string}>("/api/friends/requests",{method:"POST",body:JSON.stringify({userId})});
+   setSearchResults(rows=>rows.map(row=>row.id===userId?{...row,relationship_status:"request_sent",pending_friendship_id:data.requestId}:row));
+   setFriendSuggestions(rows=>rows.map(row=>row.user_id===userId?{...row,request_id:data.requestId}:row));
+   setProfileFriends(rows=>rows.map(row=>row.user_id===userId?{...row,request_id:data.requestId}:row));
+   setProfileUser(current=>current?.id===userId?{...current,relationship_status:"request_sent",pending_friendship_id:data.requestId}:current);
+   setNotice("Friend request sent.");
+  }catch(e){setError(e instanceof Error?e.message:"Friend request failed.");}
   finally{setBusyIds(current=>current.filter(x=>x!==userId));}
  }
  async function openProfileConnections(type:"friends"|"followers"|"following"){
