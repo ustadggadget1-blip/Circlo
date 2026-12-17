@@ -1555,3 +1555,7 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .profile-follow-wrap{position:relative;width:100%;min-width:0}
 .profile-follow-button{width:100%}
 @media(max-width:380px){.profile-action-row{gap:8px}.profile-action-primary-row{gap:8px}.profile-action-row button{padding-left:8px;padding-right:8px;font-size:12px}.post-stats{gap:6px}.post-stats-meta{gap:7px}}
+
+.profile-action-row{flex-direction:column}
+.profile-action-row:has(>button){flex-direction:row}
+.profile-action-primary-row{flex-direction:row}
