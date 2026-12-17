@@ -960,6 +960,7 @@ function App(){
  useEffect(()=>{restoreScreenState();},[routeRevision]);
  useEffect(()=>{persistScreenState();},[friendsFilter,friendsSearch,profileTab,reelFilter,notificationFilter,messageFilter,messageSearch,search,searchType,groupFilter,groupSearch,marketplaceFilter,marketplaceCategory,marketplaceLocation,listingSearch]);
  useEffect(()=>{let frame=0;const save=()=>{if(frame)window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(()=>persistScreenState());};window.addEventListener("scroll",save,{passive:true});return()=>{window.removeEventListener("scroll",save);if(frame)window.cancelAnimationFrame(frame);};},[]);
+ if(legalPath.startsWith("/settings")&&!authChecked)return <div className="boot-screen"><strong>Opening Circlo…</strong></div>;
  if(legalPath.startsWith("/settings"))return <SettingsCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
  if(legalPath)return <LegalCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
  if(!authChecked)return <div className="boot-screen"><div className="circlo-logo"><i/><b/></div><strong>Opening Circlo…</strong></div>;
