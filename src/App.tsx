@@ -857,9 +857,9 @@ function App(){
    const found=(await api<{user:User}>("/api/profile/"+encodeURIComponent(username))).user;
    if(!found){setError("This profile could not be found.");return;}
    setProfileUser(found);if(found.id===user?.id)setUser(found);
-   try{const friendData=await api<{visible:boolean;friends:FriendRow[]}>("/api/profile/"+encodeURIComponent(found.username)+"/friends");setProfileFriends(friendData.friends||[]);setProfileFriendsVisible(friendData.visible!==false);}catch{setProfileFriends([]);setProfileFriendsVisible(false);}
+   try{if(connectionType==="friends"){const friendData=await api<{visible:boolean;friends:FriendRow[]}>("/api/profile/"+encodeURIComponent(found.username)+"/friends");setProfileFriends(friendData.friends||[]);setProfileFriendsVisible(friendData.visible!==false);}else{const connectionData=await api<{people:FriendRow[]}>("/api/follows?username="+encodeURIComponent(found.username)+"&type="+connectionType);setProfileFriends(connectionData.people||[]);setProfileFriendsVisible(true);}}catch{setProfileFriends([]);setProfileFriendsVisible(false);}
    const profileFeed=await api<{posts:Post[]}>("/api/feed?limit=25&author="+encodeURIComponent(found.username));setProfilePosts(profileFeed.posts||[]);
-   const suffix=initialTab==="Posts"?"":"/"+initialTab.toLowerCase();
+   const suffix=requestedTab?"/"+requestedTab.toLowerCase():initialTab==="Posts"?"":"/"+initialTab.toLowerCase();
    const profilePath="/u/"+encodeURIComponent(found.username)+suffix;
    if(window.location.pathname!==profilePath)window.history.pushState({circloRoute:true,circloProfile:true,circloTab:sourceTab},"",profilePath);
    window.scrollTo(0,0);
