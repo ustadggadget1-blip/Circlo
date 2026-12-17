@@ -1573,3 +1573,6 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .chats-page>.conversation-list>.conversation-item:last-child{border-bottom:0}
 
 .post-head>.post-action-menu{right:0;left:auto;max-width:calc(100vw - 16px);min-width:min(170px,calc(100vw - 16px))}
+
+
+.post-editor>header>.header-icon-button,.story-creator>header>.header-icon-button,.listing-sheet>header>.header-icon-button{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center}
