@@ -884,6 +884,34 @@ function App(){
  }
  function openMenuPath(path:string){menuScrollTopRef.current=window.scrollY;navigateLegal(path);}
  function inviteFriends(){if(!user)return;const url=window.location.origin+"/u/"+encodeURIComponent(user.username);const text="Join me on Circlo — connect with me here:";if(navigator.share){void navigator.share({title:"Join me on Circlo",text,url}).catch(()=>{});}else if(navigator.clipboard){void navigator.clipboard.writeText(text+" "+url).then(()=>setNotice("Invite link copied."),()=>setNotice("Could not copy the invite link."));}else setNotice(url);}
+ function currentScreenStateKey(){return "circlo:screen:"+window.location.pathname+window.location.search;}
+ function persistScreenState(){
+  const state={scrollY:window.scrollY,friendsFilter,friendsSearch,profileTab,reelFilter,notificationFilter,messageFilter,messageSearch,search,searchType,groupFilter,groupSearch,marketplaceFilter,marketplaceCategory,marketplaceLocation,listingSearch};
+  const key=currentScreenStateKey();
+  try{sessionStorage.setItem(key,JSON.stringify(state));window.history.replaceState({...window.history.state,circloScreenPath:key,circloScreenState:state},"",window.location.href);}catch{}
+ }
+ function restoreScreenState(){
+  const key=currentScreenStateKey();let state:any=null;
+  try{state=window.history.state?.circloScreenPath===key?window.history.state.circloScreenState:JSON.parse(sessionStorage.getItem(key)||"null");}catch{}
+  if(!state)return;
+  if(typeof state.friendsFilter==="string")setFriendsFilter(state.friendsFilter);
+  if(typeof state.friendsSearch==="string")setFriendsSearch(state.friendsSearch);
+  if(["Posts","About","Photos","Reels","Friends"].includes(state.profileTab))setProfileTab(state.profileTab);
+  if(typeof state.reelFilter==="string")setReelFilter(state.reelFilter);
+  if(state.notificationFilter==="All"||state.notificationFilter==="Unread")setNotificationFilter(state.notificationFilter);
+  if(state.messageFilter==="Chats"||state.messageFilter==="Requests")setMessageFilter(state.messageFilter);
+  if(typeof state.messageSearch==="string")setMessageSearch(state.messageSearch);
+  if(typeof state.search==="string")setSearch(state.search);
+  if(["All","People","Groups","Posts","Marketplace"].includes(state.searchType))setSearchType(state.searchType);
+  if(typeof state.groupFilter==="string")setGroupFilter(state.groupFilter);
+  if(typeof state.groupSearch==="string")setGroupSearch(state.groupSearch);
+  if(typeof state.marketplaceFilter==="string")setMarketplaceFilter(state.marketplaceFilter);
+  if(typeof state.marketplaceCategory==="string")setMarketplaceCategory(state.marketplaceCategory);
+  if(typeof state.marketplaceLocation==="string")setMarketplaceLocation(state.marketplaceLocation);
+  if(typeof state.listingSearch==="string")setListingSearch(state.listingSearch);
+  const y=Number(state.scrollY)||0;
+  window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>window.scrollTo(0,y)));
+ }
  function go(section:Section,fromMenu=false){const target=sectionPaths[section];if(routeChangingRef.current)return;if(window.location.pathname===target){if(!!window.history.state?.circloMenu!==fromMenu){window.history.replaceState({circloRoute:true,circloMenu:fromMenu,circloTab:fromMenu?"Menu":section},"",target);setRouteRevision(v=>v+1);}return;}routeChangingRef.current=true;window.setTimeout(()=>{routeChangingRef.current=false;},250);window.history.pushState({circloRoute:true,circloMenu:fromMenu,circloTab:fromMenu?"Menu":section},"",target);setRouteRevision(v=>v+1);setMobileMenuOpen(false);setProfileUser(null);setSelectedConversation(null);setSelectedAIChat(false);if(section==="Friends"){setFriendsFilter("Suggestions");setFriendsSearch("");}setError("");setNotice("");window.scrollTo(0,0);}
  async function openProfile(username:string,requestedTab?:string){
   if(!username)return;
@@ -914,7 +942,10 @@ function App(){
   useEffect(()=>{const path=window.location.pathname;if(user&&path.startsWith("/groups/")&&!selectedGroup&&!groupDetailLoading){const id=decodeURIComponent(path.slice("/groups/".length));if(id)void loadGroupById(id);}},[user?.id,routeRevision]);
   useEffect(()=>{const path=window.location.pathname;if(user&&path.startsWith("/messages/")&&path!=="/messages/circlo-ai"&&selectedConversation!==decodeURIComponent(path.slice("/messages/".length))){void openConversation(decodeURIComponent(path.slice("/messages/".length)));}},[user?.id,routeRevision]);
   useEffect(()=>{const path=window.location.pathname;if(user&&path.startsWith("/marketplace/")&&!listingDetail&&!listingDetailLoading){const id=decodeURIComponent(path.slice("/marketplace/".length));if(id)void loadListingById(id);}},[user?.id,routeRevision]);
-  if(legalPath)return <LegalCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
+  useEffect(()=>{restoreScreenState();},[routeRevision]);
+ useEffect(()=>{persistScreenState();},[friendsFilter,friendsSearch,profileTab,reelFilter,notificationFilter,messageFilter,messageSearch,search,searchType,groupFilter,groupSearch,marketplaceFilter,marketplaceCategory,marketplaceLocation,listingSearch]);
+ useEffect(()=>{let frame=0;const save=()=>{if(frame)window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(()=>persistScreenState());};window.addEventListener("scroll",save,{passive:true});return()=>{window.removeEventListener("scroll",save);if(frame)window.cancelAnimationFrame(frame);};},[]);
+ if(legalPath)return <LegalCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
  if(!authChecked)return <div className="boot-screen"><div className="circlo-logo"><i/><b/></div><strong>Opening Circlo…</strong></div>;
  if(!user || ["verify","forgot","reset","change-email"].includes(authView))return <div className="auth-needed">
   <div className="brand-lockup"><span className="circlo-logo"><i/><b/></span><strong>circlo</strong></div>
