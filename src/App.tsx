@@ -908,7 +908,7 @@ function App(){
   }catch(e){setError(e instanceof Error?e.message:"Could not open this profile.");}
   finally{setProfileLoading(false);}
  }
- useEffect(()=>{const path=window.location.pathname;if(user&&path.startsWith("/u/")&&!profileUser){const username=decodeURIComponent(path.slice(3));void openProfile(username);}},[user?.id]);
+ useEffect(()=>{const path=window.location.pathname;if(user&&path.startsWith("/u/")&&!profileUser){const parts=path.split("/").filter(Boolean);void openProfile(decodeURIComponent(parts[1]||""),parts[2]);}},[user?.id]);
  useEffect(()=>{const path=window.location.pathname;if(!user||!path.startsWith("/post/"))return;const id=decodeURIComponent(path.slice(6));if(postDetail?.id===id)return;let live=true;setPostDetail(null);setPostDetailUnavailable(false);setPostDetailLoading(true);void api<{post:Post}>("/api/posts/"+encodeURIComponent(id)).then(data=>{if(live)setPostDetail(data.post);}).catch(()=>{if(live)setPostDetailUnavailable(true);}).finally(()=>{if(live)setPostDetailLoading(false);});return()=>{live=false;};},[user?.id,routeRevision]);
  useEffect(()=>{if(!postDetail||comments[postDetail.id])return;let live=true;void api<{comments:any[]}>("/api/posts/"+encodeURIComponent(postDetail.id)+"/comments").then(data=>{if(live)setComments(current=>({...current,[postDetail.id]:data.comments||[]}));}).catch(()=>{});return()=>{live=false;};},[postDetail?.id]);
   useEffect(()=>{const path=window.location.pathname;if(user&&path.startsWith("/groups/")&&!selectedGroup&&!groupDetailLoading){const id=decodeURIComponent(path.slice("/groups/".length));if(id)void loadGroupById(id);}},[user?.id,routeRevision]);
