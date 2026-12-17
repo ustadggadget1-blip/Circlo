@@ -39,6 +39,10 @@ export const onRequestPost=async({request,env}:PagesContext):Promise<Response>=>
  const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,target,target,viewer.id).first();
  if(blocked)return json({error:"This connection is unavailable."},404);
  const policy=await env.DB.prepare("SELECT json_extract(settings_json,'$.whoCanFollowMe') AS policy FROM user_settings WHERE user_id=? AND section='privacy'").bind(target).first<{policy:string|null}>();
+ if(profile.privacy!=="public"){
+  const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(viewer.id,target,target,viewer.id).first();
+  if(!friend)return json({error:"Only friends can follow this private profile."},403);
+ }
  if(policy?.policy==="friends_only"){
   const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(viewer.id,target,target,viewer.id).first();
   if(!friend)return json({error:"This person only allows friends to follow them."},403);
