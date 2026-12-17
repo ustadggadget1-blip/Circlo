@@ -1559,3 +1559,8 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .profile-action-row{flex-direction:column}
 .profile-action-row:has(>button){flex-direction:row}
 .profile-action-primary-row{flex-direction:row}
+
+
+.friends-page-heading,.chats-page>.section-heading,.reels-heading,.marketplace-heading,.notifications-page>.section-heading{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;height:56px;min-height:56px;margin:0 0 12px;padding:0 16px}
+.friends-page-heading h2,.chats-page>.section-heading h2,.reels-heading h2,.marketplace-heading h2,.notifications-page>.section-heading h2{margin:0;font-size:22px;font-weight:800;line-height:1.2;text-align:left}
+.notifications-page{margin-top:0}
