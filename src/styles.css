@@ -1487,3 +1487,14 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
  .reaction-user-actions{flex-direction:column;align-items:stretch}
  .reaction-user-actions button{min-height:36px;padding:0 7px;font-size:11px}
 }
+
+
+/* Inner search and create-sheet header behavior. */
+.search-route-active>.top-tabs,.search-route-active>.page-backbar,.create-route-active>.topbar,.create-route-active>.top-tabs{display:none!important}
+.search-route-active>.topbar{display:block!important;position:fixed;inset:0;z-index:60;width:100%;height:100dvh;padding:0;border:0;background:var(--page)}
+.search-route-active>.topbar>.brand,.search-route-active>.topbar>.topbar-actions{display:none!important}
+.search-route-active>.topbar>.search-screen{position:fixed;z-index:61;inset:0;width:100%;height:100dvh;padding:10px 16px env(safe-area-inset-bottom);background:var(--page)}
+.search-screen-head{min-height:56px}
+.search-screen-head .search-back-button{width:44px;height:44px;min-width:44px}
+.notification-mark-all{min-height:40px;padding:0;border:0;background:transparent;color:var(--teal);font-size:13px;font-weight:700;white-space:nowrap}
+.notification-mark-all:disabled{opacity:.45}
