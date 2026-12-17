@@ -64,6 +64,7 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
   ELSE 'none' END AS relationship,
  (SELECT f.id FROM friendships f WHERE f.status='pending' AND f.requester_id=? AND f.addressee_id=r.user_id LIMIT 1) AS request_id,
  EXISTS(SELECT 1 FROM follows fl WHERE fl.follower_id=r.user_id AND fl.followed_user_id=?) AS follows_you,
+ EXISTS(SELECT 1 FROM follows vf WHERE vf.follower_id=? AND vf.followed_user_id=r.user_id) AS is_following,
  (SELECT COUNT(DISTINCT CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)
   FROM friendships mf WHERE mf.status='accepted' AND (mf.requester_id=r.user_id OR mf.addressee_id=r.user_id)
   AND EXISTS(SELECT 1 FROM friendships vf WHERE vf.status='accepted'
@@ -71,7 +72,7 @@ export async function getReactionList({request,env,params}:ReactionListContext,k
     OR (vf.addressee_id=? AND vf.requester_id=CASE WHEN mf.requester_id=r.user_id THEN mf.addressee_id ELSE mf.requester_id END)))) AS mutual_count
  FROM ${table} r JOIN users u ON u.id=r.user_id JOIN profiles p ON p.user_id=r.user_id
  WHERE ${baseWhere}${whereType}${cursorWhere}
- ORDER BY _sort_order ASC,r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,...cursorBinds,limit+1).all<any>();
+ ORDER BY _sort_order ASC,r.created_at DESC,r.user_id ASC LIMIT ?`).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,...filterBinds,...cursorBinds,limit+1).all<any>();
  const result=rows.results||[];
  const hasMore=result.length>limit;
  const page=result.slice(0,limit);
