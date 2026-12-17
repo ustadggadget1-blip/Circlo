@@ -971,8 +971,7 @@ function App(){
  useEffect(()=>{persistScreenState();},[friendsFilter,friendsSearch,profileTab,reelFilter,notificationFilter,messageFilter,messageSearch,search,searchType,groupFilter,groupSearch,marketplaceFilter,marketplaceCategory,marketplaceLocation,listingSearch]);
  useEffect(()=>{let frame=0;const save=()=>{if(frame)window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(()=>persistScreenState());};window.addEventListener("scroll",save,{passive:true});return()=>{window.removeEventListener("scroll",save);if(frame)window.cancelAnimationFrame(frame);};},[]);
  if(legalPath.startsWith("/settings")&&!authChecked)return <div className="boot-screen"><strong>Opening Circlo…</strong></div>;
- if(legalPath.startsWith("/settings"))return <SettingsCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
- if(legalPath)return <LegalCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
+ if(legalPath&&!legalPath.startsWith("/settings"))return <LegalCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
  if(!authChecked)return <div className="boot-screen"><div className="circlo-logo"><i/><b/></div><strong>Opening Circlo…</strong></div>;
  if(!user || ["verify","forgot","reset","change-email"].includes(authView))return <div className="auth-needed">
   <div className="brand-lockup"><span className="circlo-logo"><i/><b/></span><strong>circlo</strong></div>
@@ -989,6 +988,7 @@ function App(){
   {appealNotice&&<p className="auth-notice" role="status">{appealNotice}</p>}
   {notice&&<p className="auth-notice" role="status">{notice}</p>}
  </div>;
+ if(legalPath.startsWith("/settings"))return <SettingsCenter path={legalPath} user={user} navigate={navigateLegal} close={closeLegal} onUserUpdate={updates=>setUser(current=>current?{...current,...updates}:current)}/>;
  return <div className={"app-shell"+(selectedConversation||selectedAIChat||isChatDetailRoute?" chat-route-active":"")+(mobileMenuOpen?" menu-route-active":"")+(isPostDetailRoute?" post-detail-route-active":"")+(isProfileRoute?" profile-route-active":"")+(isSearchRoute||searchOpen?" search-route-active":"")+(createSheetOpen||composerOpen||storyCreatorOpen||listingSheetOpen||profileEditOpen?" create-route-active":"")+(isInnerRoute?" inner-route-active":"")}>
      {isPostDetailRoute&&<section className="post-detail-page"><header className="post-detail-page-header"><button type="button" aria-label="Back" onClick={goBack}><AppIcon name="arrow-left"/></button><strong>Post</strong><button type="button" aria-label="More post options" onClick={()=>setPostMenuId(current=>current===postDetail?.id?null:postDetail?.id||null)}>···</button></header>
     {postDetailLoading&&!postDetail&&<div className="post-detail-state">Loading post…</div>}{postDetailUnavailable&&!postDetail&&<div className="post-detail-state"><strong>This content isn't available</strong><button type="button" onClick={goBack}>Back</button></div>}
