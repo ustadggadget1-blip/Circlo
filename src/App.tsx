@@ -111,6 +111,7 @@ function App(){
  useEffect(()=>{if(!mobileMenuOpen)return;const frame=window.requestAnimationFrame(()=>window.scrollTo(0,menuScrollTopRef.current));return()=>window.cancelAnimationFrame(frame);},[mobileMenuOpen]);
  const [savedAccounts,setSavedAccounts]=useState<SavedAccount[]>(()=>{try{const version="verified-users-v2";if(localStorage.getItem("circlo_user_cache_version")!==version){localStorage.removeItem("circlo_saved_accounts");localStorage.setItem("circlo_user_cache_version",version);return [];}const saved=JSON.parse(localStorage.getItem("circlo_saved_accounts")||"[]");return Array.isArray(saved)?saved.filter(item=>item&&typeof item.id==="string"&&typeof item.username==="string"&&typeof item.display_name==="string").slice(0,5):[];}catch{return [];}});
 
+ const [search,setSearch]=useState(()=>new URLSearchParams(window.location.search).get("q")||"");
  const [searchOpen,setSearchOpen]=useState(()=>window.location.pathname==="/search");
  useEffect(()=>{if(!searchOpen)return;if(window.location.pathname!=="/search"){window.history.pushState({...(window.history.state||{}),circloSearch:true,circloRoute:true},"","/search"+(search.trim()?"?q="+encodeURIComponent(search.trim()):""));}const onBack=()=>setSearchOpen(false);window.addEventListener("popstate",onBack);return()=>window.removeEventListener("popstate",onBack);},[searchOpen]);
  useEffect(()=>{if(!searchOpen)return;const target="/search"+(search.trim()?"?q="+encodeURIComponent(search.trim()):"");if(window.location.pathname+window.location.search!==target)window.history.replaceState({...window.history.state,circloSearch:true,circloRoute:true},"",target);},[searchOpen,search]);
@@ -208,7 +209,6 @@ function App(){
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [termsUpdateNotice,setTermsUpdateNotice]=useState<{document:string;version:number;title:string}|null>(null);
- const [search,setSearch]=useState(()=>new URLSearchParams(window.location.search).get("q")||"");
  const [searchType,setSearchType]=useState<"All"|"People"|"Groups"|"Posts"|"Marketplace">("All");
  const [searchLoading,setSearchLoading]=useState(false);
  const [searchSeeAll,setSearchSeeAll]=useState<"People"|"Groups"|"Posts"|"Marketplace"|null>(null);
@@ -890,8 +890,10 @@ function App(){
   const sourceTab:Section=searchOpen?"Friends":selectedConversation?"Messages":active;
   profileReturnRef.current={active:sourceTab,searchOpen};
   const allowedTabs=["Posts","About","Photos","Reels","Friends"] as const;
-  const initialTab=allowedTabs.find(tab=>tab.toLowerCase()===String(requestedTab||"").toLowerCase())||"Posts";
-  setProfileTab(initialTab);setProfileConnectionType("friends");setProfileFollowMenuOpen(false);
+  const requested=String(requestedTab||"posts").toLowerCase();
+  const connectionType=requested==="followers"||requested==="following"?requested:"friends";
+  const initialTab=allowedTabs.find(tab=>tab.toLowerCase()===requested)||(connectionType!=="friends"?"Friends":"Posts");
+  setProfileTab(initialTab);setProfileConnectionType(connectionType);setProfileFollowMenuOpen(false);
   setProfileLoading(true);setProfileUser(null);setSearchOpen(false);setMobileMenuOpen(false);
   try{
    const found=(await api<{user:User}>("/api/profile/"+encodeURIComponent(username))).user;
