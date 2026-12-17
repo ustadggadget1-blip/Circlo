@@ -730,7 +730,7 @@ function App(){
   if(!profileUser)return;
   setProfileConnectionType(type);setProfileTab("Friends");
   if(type==="friends"){
-   try{const data=await api<{visible:boolean;friends:FriendRow[]}>("/api/profile/"+encodeURIComponent(profileUser.username)+"/friends");setProfileFriends(data.friends||[]);setProfileFriendsVisible(data.visible!==false);}catch{setProfileFriends([]);setProfileFriendsVisible(false);}
+   try{const data=await api<{visible:boolean;friends:FriendRow[]}>("/api/profile/"+encodeURIComponent(profileUser.username)+"/friends");setProfileFriends((data.friends||[]).map(row=>({...row,is_friend:1,is_following:1})));setProfileFriendsVisible(data.visible!==false);}catch{setProfileFriends([]);setProfileFriendsVisible(false);}
   }else{
    try{const data=await api<{people:FriendRow[]}>("/api/follows?username="+encodeURIComponent(profileUser.username)+"&type="+type);setProfileFriends(data.people||[]);setProfileFriendsVisible(true);}catch(e){setProfileFriends([]);setProfileFriendsVisible(false);setError(e instanceof Error?e.message:"Could not load this list.");}
   }
