@@ -60,3 +60,12 @@ export const onRequestDelete=async({request,env}:PagesContext):Promise<Response>
  await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND followed_user_id=?").bind(viewer.id,target).run();
  return json({ok:true,following:false});
 };
+
+export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=>{
+ if(!sameOrigin(request))return json({error:"Invalid request origin."},403);
+ const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Sign in to manage follows."},401);
+ let body:{userId?:string;action?:string};try{body=await request.json();}catch{return json({error:"Invalid follow setting."},400);}
+ const target=(body.userId||"").trim();if(!target||target===viewer.id||!["mute","unmute"].includes(body.action||""))return json({error:"Choose a valid follow setting."},400);
+ const result=await env.DB.prepare("UPDATE follows SET muted_at=? WHERE follower_id=? AND followed_user_id=?").bind(body.action==="mute"?new Date().toISOString():null,viewer.id,target).run();
+ return json({ok:true,muted:body.action==="mute",changed:result});
+};
