@@ -1455,3 +1455,35 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
  .chats-page>.chat-search{width:calc(100% - 32px)}
  .post-stats{gap:6px;padding-right:12px;padding-left:12px}
 }
+
+
+/* Follow, friend-list and compact action controls. Existing Circlo tokens only. */
+.profile-stats button{display:inline-flex;align-items:baseline;gap:4px;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px}
+.profile-stats button strong{color:var(--navy);font-size:15px;font-weight:800}
+.profile-connections-tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line);scrollbar-width:none}
+.profile-connections-tabs::-webkit-scrollbar{display:none}
+.profile-connections-tabs button{flex:0 0 auto;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}
+.profile-connections-tabs button.selected{background:var(--page);color:var(--navy)}
+.profile-friend-row{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;padding:12px 0;border-bottom:1px solid var(--line)}
+.profile-friend-identity{flex:1;min-width:0}
+.profile-friend-actions,.suggestion-actions,.search-person-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}
+.profile-friend-actions button,.suggestion-actions button,.search-person-actions button{min-height:40px;height:40px;max-width:120px;padding:0 10px;white-space:nowrap}
+.search-person-row{min-width:0;max-width:100%}
+.search-person-copy{flex:1;min-width:0}
+.search-person-actions{flex-wrap:wrap;justify-content:flex-end}
+.friend-sheet-action{display:flex;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--navy);font-size:14px;font-weight:650;text-align:left}
+.friend-sheet-action.danger{color:var(--danger)}
+.unfriend-sheet>h2{margin:4px 0 10px}
+.unfriend-sheet>button:last-child{width:100%;min-height:44px;margin-top:10px}
+.reaction-user-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}
+.reaction-user-actions button{min-height:40px;padding:0 9px;white-space:nowrap}
+@media(max-width:380px){
+ .profile-friend-row{gap:7px}
+ .profile-friend-actions{gap:4px}
+ .profile-friend-actions button{max-width:90px;padding:0 7px;font-size:11px}
+ .search-person-row{gap:7px}
+ .search-person-actions{max-width:112px;flex-direction:column;align-items:stretch}
+ .search-person-actions button{width:100%;max-width:112px;min-height:36px;height:36px;padding:0 6px;font-size:11px}
+ .reaction-user-actions{flex-direction:column;align-items:stretch}
+ .reaction-user-actions button{min-height:36px;padding:0 7px;font-size:11px}
+}
