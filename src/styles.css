@@ -1638,3 +1638,15 @@ html,body,#root{max-width:100%;overflow-x:hidden}
  .post-detail-comments-list{padding-left:16px;padding-right:16px}
  .post-detail-compose{padding-left:16px;padding-right:16px}
 }
+
+
+/* Shared post-card containment and 16px content alignment across feed surfaces. */
+.post-card{box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:16px}
+.post-card>*{box-sizing:border-box;max-width:100%;min-width:0}
+.post-card>.post-head{margin:0;padding:0;gap:10px}
+.post-card>.post-body{max-width:100%;margin-left:0;margin-right:0;overflow-wrap:anywhere}
+.post-card>.post-media{width:100%;max-width:100%;min-width:0;margin-left:0;margin-right:0;overflow:hidden}
+.post-card>.post-media img,.post-card>.post-media video{display:block;max-width:100%}
+.post-card>.post-stats{width:100%;max-width:100%;min-width:0;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.post-card>.post-actions{width:100%;max-width:100%;min-width:0;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.post-card>.post-head>*{box-sizing:border-box;min-width:0}
