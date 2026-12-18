@@ -3,7 +3,7 @@ interface Context extends PagesContext { params:{id:string}; }
 
 export const onRequestGet=async({request,env,params}:Context):Promise<Response>=>{
  const user=await getAuthUser(request,env);if(!user)return json({error:"Sign in to manage post options."},401);
- const post=await env.DB.prepare("SELECT author_id,pinned_at,status FROM posts WHERE id=?").bind(params.id).first<{author_id:string;pinned_at:string|null;status:string}>();
+ const post=await env.DB.prepare("SELECT author_id,pinned_at,status,comments_enabled FROM posts WHERE id=?").bind(params.id).first<{author_id:string;pinned_at:string|null;status:string;comments_enabled:number}>();
  if(!post||post.status!=="published")return json({error:"Post not found."},404);
  const [saved,prefs,snoozed,following]=await Promise.all([
   env.DB.prepare("SELECT 1 AS ok FROM saved_posts WHERE user_id=? AND post_id=?").bind(user.id,params.id).first(),
@@ -11,7 +11,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   env.DB.prepare("SELECT 1 AS ok FROM snoozed_users WHERE user_id=? AND author_id=? AND snoozed_until>CURRENT_TIMESTAMP").bind(user.id,post.author_id).first(),
   env.DB.prepare("SELECT 1 AS ok FROM follows WHERE follower_id=? AND followed_user_id=?").bind(user.id,post.author_id).first()
  ]);
- return json({isOwner:post.author_id===user.id,isSaved:!!saved,notificationsEnabled:!!prefs?.notifications_enabled,isHidden:!!prefs?.hidden_at,isSnoozed:!!snoozed,isFollowing:!!following,isPinned:post.author_id===user.id&&!!post.pinned_at});
+ return json({isOwner:post.author_id===user.id,isSaved:!!saved,notificationsEnabled:!!prefs?.notifications_enabled,isHidden:!!prefs?.hidden_at,isSnoozed:!!snoozed,isFollowing:!!following,isPinned:post.author_id===user.id&&!!post.pinned_at,commentsEnabled:!!post.comments_enabled});
 };
 
 export const onRequestPost=async({request,env,params}:Context):Promise<Response>=>{
