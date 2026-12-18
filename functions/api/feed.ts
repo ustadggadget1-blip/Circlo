@@ -52,12 +52,14 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?))))
    OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
+  AND NOT EXISTS(SELECT 1 FROM post_user_preferences hp WHERE hp.user_id=? AND hp.post_id=p.id AND hp.hidden_at IS NOT NULL)
+  AND NOT EXISTS(SELECT 1 FROM snoozed_users su WHERE su.user_id=? AND su.author_id=p.author_id AND su.snoozed_until>CURRENT_TIMESTAMP)
   AND (? IS NULL OR pr.username=? COLLATE NOCASE)
   AND (? IS NOT NULL OR NOT EXISTS(SELECT 1 FROM follows muted_follow WHERE muted_follow.follower_id=? AND muted_follow.followed_user_id=p.author_id AND muted_follow.muted_at IS NOT NULL))\n  AND (? IS NULL OR EXISTS(SELECT 1 FROM post_media pmf WHERE pmf.post_id=p.id AND pmf.media_type=?))
   AND (?=0 OR p.author_id=? OR EXISTS(SELECT 1 FROM follows fl WHERE fl.follower_id=? AND fl.followed_user_id=p.author_id))
   AND (? IS NULL OR p.created_at<? OR (p.created_at=? AND p.id<?))
  ORDER BY p.created_at DESC,p.id DESC LIMIT ?
- `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),url.searchParams.get("author"),viewer.id,mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
+ `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),url.searchParams.get("author"),viewer.id,mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
  const rawPosts=rows.results||[];
  const posts=rawPosts.map(({media_json,shared_media_json,...post})=>({
   ...post,
