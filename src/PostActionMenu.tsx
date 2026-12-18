@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 export type PostMenuPost = {
  id:string; author_id:string; body:string; username:string; display_name:string;
@@ -10,9 +11,9 @@ type Props={
  onClose:()=>void; onAction:(action:string,extra?:Record<string,unknown>)=>Promise<boolean>;
  onEdit:()=>void; onNotice:(message:string)=>void;
 };
-type Prefs={isSaved:boolean;notificationsEnabled:boolean;isFollowing:boolean;isPinned:boolean};
+type Prefs={isSaved:boolean;notificationsEnabled:boolean;isFollowing:boolean;isPinned:boolean;commentsEnabled:boolean};
 function MenuIcon({name}:{name:string}){
- const paths:Record<string,React.ReactNode>={
+ const paths:Record<string,ReactNode>={
   bookmark:<path d="M6 4h12v17l-6-4-6 4z"/>,bell:<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,
   eyeOff:<><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.2-1.3 2.4-2.5 3.5M6.2 6.2C4.2 7.5 3 9.5 2.5 12c.6 1.7 2.1 3.5 4.1 4.7A10 10 0 0 0 12 19c1.1 0 2.1-.2 3-.5"/></>,
   clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
@@ -34,7 +35,7 @@ function MenuIcon({name}:{name:string}){
 }
 export default function PostActionMenu({post,currentUserId,anchor,isFollowing=false,onClose,onAction,onEdit,onNotice}:Props){
  const root=useRef<HTMLDivElement|null>(null),[position,setPosition]=useState<{top:number;left:number;maxHeight:number}>({top:8,left:8,maxHeight:400});
- const [prefs,setPrefs]=useState<Prefs>({isSaved:false,notificationsEnabled:false,isFollowing,isPinned:false});
+ const [prefs,setPrefs]=useState<Prefs>({isSaved:false,notificationsEnabled:false,isFollowing,isPinned:false,commentsEnabled:true});
  const [sheet,setSheet]=useState<"report"|"block"|"delete"|"audience"|null>(null);
  const [reason,setReason]=useState(""),[details,setDetails]=useState(""),[audience,setAudience]=useState(post.visibility),[busy,setBusy]=useState(false);
  const owner=post.author_id===currentUserId&&!post.shared_post_id;
@@ -44,7 +45,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
   try{const ok=await onAction(action,extra);if(ok){if(message)onNotice(message);onClose();}return ok;}
   finally{setBusy(false);}
  };
- useEffect(()=>{let live=true;fetch("/api/posts/"+encodeURIComponent(post.id)+"/actions",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(live&&data)setPrefs({isSaved:!!data.isSaved,notificationsEnabled:!!data.notificationsEnabled,isFollowing:!!data.isFollowing,isPinned:!!data.isPinned});}).catch(()=>{});return()=>{live=false;};},[post.id]);
+ useEffect(()=>{let live=true;fetch("/api/posts/"+encodeURIComponent(post.id)+"/actions",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(live&&data)setPrefs({isSaved:!!data.isSaved,notificationsEnabled:!!data.notificationsEnabled,isFollowing:!!data.isFollowing,isPinned:!!data.isPinned,commentsEnabled:data.commentsEnabled!==false});}).catch(()=>{});return()=>{live=false;};},[post.id]);
  useLayoutEffect(()=>{if(!anchor)return;const rect=anchor.getBoundingClientRect(),width=Math.min(280,window.innerWidth-16),estimated=owner?520:500,below=window.innerHeight-rect.bottom-8,above=rect.top-8,flip=below<Math.min(estimated,360)&&above>below;const maxHeight=Math.max(160,(flip?above:below));const height=Math.min(estimated,maxHeight);setPosition({top:Math.max(8,Math.min(flip?rect.top-height-6:rect.bottom+6,window.innerHeight-height-8)),left:Math.max(8,Math.min(rect.right-width,window.innerWidth-width-8)),maxHeight});},[anchor,owner,sheet]);
  useEffect(()=>{
   const closeFromOutside=(event:PointerEvent)=>{const target=event.target;if(target instanceof Node&&(root.current?.contains(target)||anchor?.contains(target)))return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();onClose();};
@@ -60,7 +61,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
   {owner?<>
    {row("Edit post","edit",()=>{onClose();onEdit();})}
    {row("Change audience","users",()=>setSheet("audience"))}
-   {row(post.comments_enabled===0?"Turn on comments":"Turn off comments","message",()=>void run(post.comments_enabled===0?"comments_on":"comments_off",undefined,post.comments_enabled===0?"Comments turned on":"Comments turned off"))}
+   {row(prefs.commentsEnabled?"Turn off comments":"Turn on comments","message",()=>void run(prefs.commentsEnabled?"comments_off":"comments_on",undefined,prefs.commentsEnabled?"Comments turned off":"Comments turned on"))}
    {row(post.sharing_enabled===0?"Turn on sharing":"Turn off sharing","share",()=>void run(post.sharing_enabled===0?"sharing_on":"sharing_off",undefined,post.sharing_enabled===0?"Sharing turned on":"Sharing turned off"))}
    {row(prefs.isPinned?"Unpin from profile":"Pin to profile","pin",()=>void run(prefs.isPinned?"unpin":"pin",undefined,prefs.isPinned?"Post unpinned":"Post pinned"))}
    {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"))}
