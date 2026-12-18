@@ -1674,3 +1674,5 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .post-menu-sheet>button{min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--page);color:var(--navy);font-size:14px;font-weight:650}
 .post-menu-sheet>button.post-menu-danger-button{border-color:var(--danger);background:var(--danger);color:var(--card)}
 @media(max-width:380px){.post-menu-sheet-backdrop{padding:8px}.post-menu-sheet{padding:15px}}
+
+.reaction-summary-name{margin-right:3px}
