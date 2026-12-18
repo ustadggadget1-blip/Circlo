@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 export type PostMenuPost = {
  id:string; author_id:string; body:string; username:string; display_name:string;
  visibility:string; sharing_enabled?:number; shared_post_id?:string|null;
- shared_post?:{id:string}|null; share_id?:string|null; edited_at?:string|null;
+ shared_post?:{id:string}|null; share_id?:string|null; edited_at?:string|null; comments_enabled?:number; reaction_count?:number;
 };
 type Props={
  post:PostMenuPost; currentUserId:string; anchor:HTMLElement|null; isFollowing?:boolean;
@@ -80,7 +80,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
   </div>
   {sheet&&<div className="post-menu-sheet-backdrop" role="dialog" aria-modal="true" onClick={()=>sheet!=="delete"&&setSheet(null)}><section className="post-menu-sheet" onClick={e=>e.stopPropagation()}>
    <header><strong>{sheet==="report"?"Report post":sheet==="block"?"Block "+name+"?":sheet==="delete"?"Delete this post?":"Change audience"}</strong><button type="button" onClick={()=>setSheet(null)} aria-label="Close">×</button></header>
-   {sheet==="report"&&<><p>Why are you reporting this post?</p>{["Spam","Harassment or bullying","Hate speech","Nudity or sexual content","Violence","Scam or fraud","False information","Something else"].map(item=><label className="post-report-reason" key={item}><input type="radio" name="post-report-reason" checked={reason===item} onChange={()=>setReason(item)}/>{item}</label>)}{reason&&<><p>Tell us a little more so our team can review it.</p><textarea value={details} onChange={e=>setDetails(e.target.value)} maxLength={1000} placeholder="Add details (at least 5 characters)…"/></textarea><button type="button" disabled={busy||details.trim().length<5} onClick={()=>void submitReport()}>Submit</button></>}</>}
+   {sheet==="report"&&<><p>Why are you reporting this post?</p>{["Spam","Harassment or bullying","Hate speech","Nudity or sexual content","Violence","Scam or fraud","False information","Something else"].map(item=><label className="post-report-reason" key={item}><input type="radio" name="post-report-reason" checked={reason===item} onChange={()=>setReason(item)}/>{item}</label>)}{reason&&<><p>Tell us a little more so our team can review it.</p><textarea value={details} onChange={e=>setDetails(e.target.value)} maxLength={1000} placeholder="Add details (at least 5 characters)…"/><button type="button" disabled={busy||details.trim().length<5} onClick={()=>void submitReport()}>Submit</button></>}</>}
    {sheet==="block"&&<><p>They won't be able to see your profile or message you.</p><button type="button" className="post-menu-danger-button" disabled={busy} onClick={()=>void run("block",undefined,"Account blocked")}>Block</button><button type="button" onClick={()=>setSheet(null)}>Cancel</button></>}
    {sheet==="delete"&&<><p>This can't be undone.</p><button type="button" className="post-menu-danger-button" disabled={busy} onClick={()=>void run("delete",undefined,"Post deleted")}>Delete</button><button type="button" onClick={()=>setSheet(null)}>Cancel</button></>}
    {sheet==="audience"&&<><p>Who can see this post?</p>{[["public","Public"],["friends","Friends"],["private","Only me"]].map(([value,label])=><label className="post-report-reason" key={value}><input type="radio" name="post-audience" checked={audience===value} onChange={()=>setAudience(value)}/>{label}</label>)}<button type="button" disabled={busy} onClick={()=>void submitAudience()}>Save audience</button></>}
