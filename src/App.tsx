@@ -196,7 +196,7 @@ function App(){
  const [shareBusy,setShareBusy]=useState(false);
  const [shareUndo,setShareUndo]=useState<{id:string;postId:string;targetId:string|null}|null>(null);
  const [composerSharedPost,setComposerSharedPost]=useState<Post|null>(null);
- const [postMenuId,setPostMenuId]=useState<string|null>(null); const [postMenuAnchor,setPostMenuAnchor]=useState<HTMLElement|null>(null); const [editingPost,setEditingPost]=useState<Post|null>(null);
+ const [postMenuId,setPostMenuId]=useState<string|null>(null); const [postMenuAnchor,setPostMenuAnchor]=useState<HTMLElement|null>(null); const [editingPost,setEditingPost]=useState<Post|null>(null); const [postMenuUndo,setPostMenuUndo]=useState<{post:Post;action:"unhide"|"unsnooze"}|null>(null);
  useEffect(()=>{if(!shareUndo)return;const timer=window.setTimeout(()=>setShareUndo(null),7000);return()=>window.clearTimeout(timer);},[shareUndo]);
  const [sponsoredAds,setSponsoredAds]=useState<HouseAd[]>([]);
  const [groupSponsoredAds,setGroupSponsoredAds]=useState<HouseAd[]>([]);
@@ -536,8 +536,8 @@ function App(){
    if(action==="sharing_on"||action==="sharing_off"){const enabled=action==="sharing_on";await api("/api/posts/"+encodeURIComponent(post.id)+"/share-settings",{method:"PATCH",body:JSON.stringify({sharingEnabled:enabled})});const update=(rows:Post[])=>rows.map(item=>item.id===post.id?{...item,sharing_enabled:enabled?1:0}:item);setPosts(update);setProfilePosts(update);setReelPosts(update);setPostDetail(current=>current?.id===post.id?{...current,sharing_enabled:enabled?1:0}:current);return true;}
    if(action==="delete"){if(post.share_id){await deleteMyShare(post);return true;}await api("/api/posts/"+encodeURIComponent(post.id),{method:"DELETE"});setPosts(current=>current.filter(item=>item.id!==post.id));setProfilePosts(current=>current.filter(item=>item.id!==post.id));setReelPosts(current=>current.filter(item=>item.id!==post.id));setGroupPosts(current=>current.filter(item=>item.id!==post.id));setPostDetail(current=>current?.id===post.id?null:current);await loadFeed();return true;}
    const data=await api<any>("/api/posts/"+encodeURIComponent(post.id)+"/actions",{method:"POST",body:JSON.stringify({action,...(extra||{})})});
-   if(action==="hide"){setPosts(current=>current.filter(item=>item.id!==post.id));await loadFeed();}
-   if(action==="snooze"){setPosts(current=>current.filter(item=>item.author_id!==post.author_id));await loadFeed();}
+   if(action==="hide"){setPostMenuUndo({post,action:"unhide"});setPosts(current=>current.filter(item=>item.id!==post.id));await loadFeed();}
+   if(action==="snooze"){setPostMenuUndo({post,action:"unsnooze"});setPosts(current=>current.filter(item=>item.author_id!==post.author_id));await loadFeed();}
    if(action==="audience"||action==="comments_on"||action==="comments_off"||action==="pin"||action==="unpin"){
     const patch:any=action==="audience"?{visibility:data.visibility}:action==="comments_on"||action==="comments_off"?{comments_enabled:data.commentsEnabled?1:0}:{pinned_at:data.pinned?new Date().toISOString():null};
     const update=(rows:Post[])=>rows.map(item=>item.id===post.id?{...item,...patch}:item);setPosts(update);setProfilePosts(update);setReelPosts(update);setPostDetail(current=>current?.id===post.id?{...current,...patch}:current);
@@ -545,6 +545,7 @@ function App(){
    return true;
   }catch(e){setError(e instanceof Error?e.message:"Could not update this post.");return false;}
  }
+ async function undoPostMenuAction(){if(!postMenuUndo)return;const undo=postMenuUndo;try{await api("/api/posts/"+encodeURIComponent(undo.post.id)+"/actions",{method:"POST",body:JSON.stringify({action:undo.action})});setPostMenuUndo(null);setNotice("Undo complete");await loadFeed();}catch(e){setError(e instanceof Error?e.message:"Could not undo this action.");}}
  function beginPostEdit(post:Post){setEditingPost(post);setDraft(post.body||"");setVisibility(post.visibility||"friends");setPostMediaFile(null);setPostMediaPreviewUrl("");setComposerSharedPost(null);setReelComposerMode(false);setError("");setComposerOpen(true);}
  function copyPostLink(post:Post){
   const url=window.location.origin+"/post/"+encodeURIComponent(post.id);
@@ -1043,7 +1044,7 @@ function App(){
    
    <main className="main-content">
     {!profileUser&&!profileLoading&&active==="Home"&&<div className="welcome-row"><div><p className="eyebrow">YOUR COMMUNITY, CONNECTED</p><h1>{active==="Home"?"Your world, in one circle.":active}</h1><p className="intro">Good to see you, {user.display_name||user.username} <VerifiedBadge verified={user.verified} onClick={()=>setVerifiedSheetUser(user)}/>.</p></div><span className="status-pill"><i/> Connected</span></div>}
-    {error&&<div className="feedback error" role="alert">{error}<button onClick={()=>setError("")}>×</button></div>}{notice&&<div className="feedback success">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+    {error&&<div className="feedback error" role="alert">{error}<button onClick={()=>setError("")}>×</button></div>}{notice&&<div className="feedback success">{notice}{postMenuUndo&&<button type="button" onClick={()=>void undoPostMenuAction()}>Undo</button>}<button onClick={()=>{setNotice("");setPostMenuUndo(null);}}>×</button></div>}
     {termsUpdateNotice&&<div className="policy-update-overlay" role="dialog" aria-modal="true" aria-labelledby="policy-update-title"><section className="policy-update-card"><h2 id="policy-update-title">We updated our Terms</h2><p>Please review the latest Terms of Service before continuing to use Circlo.</p><div><button className="quiet-button" onClick={()=>navigateLegal("/terms")}>Review</button><button onClick={()=>void acceptTermsUpdate()}>Accept</button></div></section></div>}
     {profileLoading&&!profileUser&&<section className="profile-page profile-skeleton" aria-hidden="true"><div className="skeleton-block skeleton-cover"/><div className="skeleton-block skeleton-avatar"/><div className="skeleton-block skeleton-title"/><div className="skeleton-block skeleton-line"/></section>}{profileUser&&<section className="profile-page">
  <header className="profile-topbar"><button className="profile-circle" aria-label="Back" onClick={()=>{if(window.history.length>1)window.history.back();else{setProfileUser(null);window.history.replaceState({},"","/");setRouteRevision(v=>v+1);}}}><AppIcon name="arrow-left"/></button><div className="profile-title-group"><strong>{profileUser.display_name||profileUser.username}</strong><VerifiedBadge size={20} verified={profileUser.verified} onClick={()=>setVerifiedSheetUser(profileUser)}/></div><div className="profile-top-actions"><button className="profile-circle" aria-label="Search" onClick={()=>setSearchOpen(true)}><AppIcon name="search"/></button><button className="profile-circle" aria-label="More profile actions" onClick={()=>{const url=window.location.origin+"/u/"+encodeURIComponent(profileUser.username);if(navigator.share)void navigator.share({title:profileUser.display_name||profileUser.username,url}).catch(()=>{});else void navigator.clipboard?.writeText(url).then(()=>setNotice("Profile link copied."));}}><span>···</span></button></div></header>
