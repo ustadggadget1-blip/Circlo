@@ -481,7 +481,8 @@ function App(){
   catch{setPostDetail(null);setPostDetailUnavailable(true);}
   finally{setPostDetailLoading(false);}
  }
- async function openEmbeddedPost(postId:string){await openPostDetail(postId);}\n useEffect(()=>{const handler=(event:Event)=>{const postId=(event as CustomEvent<{postId?:string}>).detail?.postId;if(postId)void openPostDetail(postId);};window.addEventListener("circlo:view-original-post",handler);return()=>window.removeEventListener("circlo:view-original-post",handler);},[]);
+ async function openEmbeddedPost(postId:string){await openPostDetail(postId);}
+ useEffect(()=>{const handler=(event:Event)=>{const postId=(event as CustomEvent<{postId?:string}>).detail?.postId;if(postId)void openPostDetail(postId);};window.addEventListener("circlo:view-original-post",handler);return()=>window.removeEventListener("circlo:view-original-post",handler);},[]);
  function openShareSheet(post:Post){if(post.sharing_enabled===0)return;setShareSheetError("");setShareSheetPost(post);}
  function closeSharesSheet(){if(window.history.state?.circloSharesSheet)window.history.back();else setSharesSheetPostId(null);}
  function openSharesSheet(post:Post){persistScreenState();window.history.pushState({...window.history.state,circloSharesSheet:true,circloSharesPostId:post.id},"",window.location.href);setSharesSheetPostId(post.id);}
@@ -530,7 +531,8 @@ function App(){
    if(action==="copy"){await navigator.clipboard.writeText(window.location.origin+"/post/"+encodeURIComponent(post.id));return true;}
    if(action==="report"){await api("/api/posts/"+encodeURIComponent(post.id)+"/report",{method:"POST",body:JSON.stringify(extra||{})});return true;}
    if(action==="block"){await api("/api/privacy/blocked",{method:"POST",body:JSON.stringify({userId:post.author_id})});setPosts(current=>current.filter(item=>item.author_id!==post.author_id));setProfilePosts(current=>current.filter(item=>item.author_id!==post.author_id));if(profileUser?.id===post.author_id)setProfileUser(null);await loadFeed();return true;}
-   if(action==="unfollow"){await api("/api/follows",{method:"DELETE",body:JSON.stringify({userId:post.author_id})});setPosts(current=>current.filter(item=>item.author_id!==post.author_id));await loadFeed();return true;}\n   if(action==="follow"){await api("/api/follows",{method:"POST",body:JSON.stringify({userId:post.author_id})});return true;}
+   if(action==="unfollow"){await api("/api/follows",{method:"DELETE",body:JSON.stringify({userId:post.author_id})});setPosts(current=>current.filter(item=>item.author_id!==post.author_id));await loadFeed();return true;}
+   if(action==="follow"){await api("/api/follows",{method:"POST",body:JSON.stringify({userId:post.author_id})});return true;}
    if(action==="sharing_on"||action==="sharing_off"){const enabled=action==="sharing_on";await api("/api/posts/"+encodeURIComponent(post.id)+"/share-settings",{method:"PATCH",body:JSON.stringify({sharingEnabled:enabled})});const update=(rows:Post[])=>rows.map(item=>item.id===post.id?{...item,sharing_enabled:enabled?1:0}:item);setPosts(update);setProfilePosts(update);setReelPosts(update);setPostDetail(current=>current?.id===post.id?{...current,sharing_enabled:enabled?1:0}:current);return true;}
    if(action==="delete"){if(post.share_id){await deleteMyShare(post);return true;}await api("/api/posts/"+encodeURIComponent(post.id),{method:"DELETE"});setPosts(current=>current.filter(item=>item.id!==post.id));setProfilePosts(current=>current.filter(item=>item.id!==post.id));setReelPosts(current=>current.filter(item=>item.id!==post.id));setGroupPosts(current=>current.filter(item=>item.id!==post.id));setPostDetail(current=>current?.id===post.id?null:current);await loadFeed();return true;}
    const data=await api<any>("/api/posts/"+encodeURIComponent(post.id)+"/actions",{method:"POST",body:JSON.stringify({action,...(extra||{})})});
