@@ -34,11 +34,11 @@ function MenuIcon({name}:{name:string}){
  return <svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]||paths.eye}</svg>;
 }
 export default function PostActionMenu({post,currentUserId,anchor,isFollowing=false,onClose,onAction,onEdit,onNotice}:Props){
- const root=useRef<HTMLDivElement|null>(null),[position,setPosition]=useState<{top:number;left:number;maxHeight:number}>({top:8,left:8,maxHeight:400});
+ const root=useRef<HTMLDivElement|null>(null),closeRef=useRef(onClose),[position,setPosition]=useState<{top:number;left:number;maxHeight:number}>({top:8,left:8,maxHeight:400});
  const [prefs,setPrefs]=useState<Prefs>({isSaved:false,notificationsEnabled:false,isFollowing,isPinned:false,commentsEnabled:true});
  const [sheet,setSheet]=useState<"report"|"block"|"delete"|"audience"|null>(null);
  const [reason,setReason]=useState(""),[details,setDetails]=useState(""),[audience,setAudience]=useState(post.visibility),[busy,setBusy]=useState(false);
- const owner=post.author_id===currentUserId&&!post.shared_post_id;
+ closeRef.current=onClose;\n const owner=post.author_id===currentUserId&&!post.shared_post_id;
  const name=post.display_name||post.username;
  const run=async(action:string,extra?:Record<string,unknown>,message?:string)=>{
   if(busy)return false;setBusy(true);
@@ -48,11 +48,11 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
  useEffect(()=>{let live=true;fetch("/api/posts/"+encodeURIComponent(post.id)+"/actions",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(live&&data)setPrefs({isSaved:!!data.isSaved,notificationsEnabled:!!data.notificationsEnabled,isFollowing:!!data.isFollowing,isPinned:!!data.isPinned,commentsEnabled:data.commentsEnabled!==false});}).catch(()=>{});return()=>{live=false;};},[post.id]);
  useLayoutEffect(()=>{if(!anchor)return;const rect=anchor.getBoundingClientRect(),width=Math.min(280,window.innerWidth-16),estimated=owner?520:500,below=window.innerHeight-rect.bottom-8,above=rect.top-8,flip=below<Math.min(estimated,360)&&above>below;const maxHeight=Math.max(160,(flip?above:below));const height=Math.min(estimated,maxHeight);setPosition({top:Math.max(8,Math.min(flip?rect.top-height-6:rect.bottom+6,window.innerHeight-height-8)),left:Math.max(8,Math.min(rect.right-width,window.innerWidth-width-8)),maxHeight});},[anchor,owner,sheet]);
  useEffect(()=>{
-  const closeFromOutside=(event:PointerEvent)=>{const target=event.target;if(target instanceof Node&&(root.current?.contains(target)||anchor?.contains(target)||(target instanceof Element&&!!target.closest(".post-menu-sheet-backdrop"))))return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();onClose();};
-  const closeOnScroll=()=>onClose();const closeOnBack=()=>onClose();const closeOnKey=(event:KeyboardEvent)=>{if(event.key==="Escape"||event.key==="Backspace"){event.preventDefault();onClose();}};
+  const closeFromOutside=(event:PointerEvent)=>{const target=event.target;if(target instanceof Node&&(root.current?.contains(target)||anchor?.contains(target)||(target instanceof Element&&!!target.closest(".post-menu-sheet-backdrop"))))return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();closeRef.current();};
+  const closeOnScroll=()=>closeRef.current();const closeOnBack=()=>closeRef.current();const closeOnKey=(event:KeyboardEvent)=>{if(event.key==="Escape"||event.key==="Backspace"){event.preventDefault();closeRef.current();}};
   const marker={...window.history.state,circloPostMenu:post.id};window.history.pushState(marker,"",window.location.href);document.addEventListener("pointerdown",closeFromOutside,true);window.addEventListener("scroll",closeOnScroll,true);window.addEventListener("popstate",closeOnBack);document.addEventListener("keydown",closeOnKey);
   return()=>{document.removeEventListener("pointerdown",closeFromOutside,true);window.removeEventListener("scroll",closeOnScroll,true);window.removeEventListener("popstate",closeOnBack);document.removeEventListener("keydown",closeOnKey);if(window.history.state?.circloPostMenu===post.id)window.history.back();};
- },[anchor,onClose]);
+ },[post.id]);
  const row=(label:string,icon:string,action:()=>void,description?:string,danger=false)=><button type="button" className={"post-action-menu-row"+(danger?" danger":"")} onClick={action} disabled={busy}><MenuIcon name={icon}/><span><strong>{label}</strong>{description&&<small>{description}</small>}</span></button>;
  const submitReport=async()=>{if(!reason||details.trim().length<5)return;await run("report",{reason,details:details.trim()},"Thanks, we'll review this");setSheet(null);};
  const submitAudience=async()=>{await run("audience",{visibility:audience},"Audience updated");setSheet(null);};
