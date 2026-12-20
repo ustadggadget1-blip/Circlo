@@ -1595,3 +1595,53 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .reaction-count-emojis .reaction-icon--haha,.reaction-count-emojis .reaction-icon--wow,.reaction-count-emojis .reaction-icon--sad,.reaction-count-emojis .reaction-icon--care{background:#f4c542;color:#fff}
 .reaction-count-emojis .reaction-icon--angry{background:#f28a32;color:#fff}
 .reaction-summary-label{font-size:15px;line-height:20px;color:var(--muted)}
+
+
+/* /post/<id> only: consistent 16px edges, no horizontal overflow, and compact comments. */
+.post-detail-page,.post-detail-page *{box-sizing:border-box;min-width:0}
+.post-detail-page{width:100vw;max-width:100vw;overflow-x:hidden;background:var(--card)}
+.post-detail-page-header{position:relative;padding-left:16px;padding-right:16px}
+.post-detail-page-header .post-detail-action-menu{position:absolute;top:52px;right:16px;left:auto;z-index:12;width:min(280px,calc(100vw - 32px));max-width:calc(100vw - 32px)}
+.post-detail-page-card{width:100%;max-width:100%;padding-top:14px}
+.post-detail-page-card>.post-head,.post-detail-page-card>.post-body,.post-detail-page-card>.post-media,.post-detail-page-card>.shared-post-embed{width:calc(100% - 32px);max-width:calc(100% - 32px);margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}
+.post-detail-page-card>.post-head{gap:10px}
+.post-detail-page-card>.post-head>.post-author{flex:1 1 0;min-width:0}
+.post-detail-page-card>.post-body{margin-top:12px;margin-bottom:12px}
+.post-detail-page-card>.post-media{overflow:hidden}
+.post-detail-page-card>.post-media img,.post-detail-page-card>.post-media video{display:block;width:100%;max-width:100%;height:auto}
+.post-detail-page-card>.post-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 32px);max-width:calc(100% - 32px);margin:0 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.post-detail-page-stats>.reaction-count-trigger{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden}
+.post-detail-page-stats .reaction-count-emojis{display:flex;flex:0 0 auto;white-space:nowrap}
+.post-detail-page-stats .reaction-summary-label{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.post-detail-page-stats .reaction-summary-count{margin-left:4px}
+.post-detail-stats-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;min-width:0;white-space:nowrap}
+.post-detail-stats-meta button{flex:0 0 auto;min-width:max-content;white-space:nowrap;padding:0;border:0;background:transparent;color:var(--muted);font-size:13px}
+.post-detail-page-card>.post-actions{width:100%;max-width:100%;gap:0;padding:4px 16px 0}
+.post-detail-page-card>.post-actions button{min-width:0}
+.post-detail-comments-list{flex:1 1 0;min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;padding:12px 16px 12px;background:var(--card);border-top:1px solid var(--line);overscroll-behavior:contain}
+.post-detail-comment{display:flex;align-items:flex-start;gap:9px;min-width:0;margin:0 0 14px}
+.post-detail-comment>.comment-sheet-avatar{flex:0 0 36px;width:36px;height:36px}
+.post-detail-comment-content{flex:1 1 0;min-width:0}
+.post-detail-comment-bubble{position:relative;display:block;width:fit-content;max-width:100%;padding:8px 12px;border-radius:12px;background:var(--page);color:var(--navy);overflow-wrap:anywhere}
+.post-detail-comment-bubble strong{display:block;font-size:13px;font-weight:750}
+.post-detail-comment-bubble p{margin:4px 0 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.post-detail-comment-reaction-chip{position:absolute;right:-7px;bottom:-8px;padding:2px 6px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);font-size:11px;line-height:16px;white-space:nowrap}
+.post-detail-comment .comment-sheet-meta{display:flex;align-items:center;gap:12px;min-width:0;padding:5px 0;color:var(--muted);font-size:13px}
+.post-detail-comment .comment-sheet-meta button{padding:0;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:650}
+.post-detail-comment .comment-sheet-meta time{font-size:13px;white-space:nowrap}
+.post-detail-view-replies{display:flex;align-items:center;gap:8px;margin:2px 0 4px 8px;padding:0;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:650}
+.post-detail-view-replies:before{content:"";display:block;width:24px;height:1px;background:var(--line)}
+.post-detail-reply{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0 44px;min-width:0}
+.post-detail-reply>.comment-sheet-avatar{flex:0 0 28px;width:28px;height:28px}
+.post-detail-compose{position:relative;left:auto;right:auto;bottom:auto;z-index:2;display:flex;flex:0 0 auto;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:100%;padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.post-detail-replying{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;color:var(--muted);font-size:12px}
+.post-detail-replying strong{color:var(--navy)}
+.post-detail-replying button{width:28px;height:28px;border:0;border-radius:50%;background:var(--page);color:var(--muted);font-size:20px}
+.post-detail-compose-field{position:relative;width:100%;min-width:0}
+.post-detail-compose-field input{display:block;width:100%;min-width:0;height:42px;padding:0 52px 0 14px;border:1px solid var(--line);border-radius:22px;background:var(--page);color:var(--navy);outline:none}
+.post-detail-compose-field>button{position:absolute;top:3px;right:3px;width:36px;height:36px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--page);color:var(--muted)}
+.post-detail-compose-field>button:not(:disabled){background:var(--teal);color:#fff}
+.post-detail-compose-field>button:disabled{opacity:1}
+.post-detail-compose-field>button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reaction-like-button.reaction-outline-like>span,.reaction-like-button .reaction-like-symbol{display:flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:0}
+.reaction-like-button .reaction-like-symbol svg{display:block;width:24px;height:24px;flex:0 0 24px}
