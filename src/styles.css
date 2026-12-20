@@ -1645,3 +1645,7 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .post-detail-compose-field>button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .reaction-like-button.reaction-outline-like>span,.reaction-like-button .reaction-like-symbol{display:flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:0}
 .reaction-like-button .reaction-like-symbol svg{display:block;width:24px;height:24px;flex:0 0 24px}
+
+.post-detail-comment .reaction-like-button{min-height:26px;padding:0 2px;gap:5px;font-size:13px}
+.post-detail-comment .reaction-like-button .reaction-like-symbol,.post-detail-comment .reaction-like-button .reaction-like-symbol svg{width:24px;height:24px}
+.post-detail-comment-reaction-chip:before{content:"";display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--teal);vertical-align:middle}
