@@ -4,7 +4,7 @@ import App from "./App";
 import "./styles.css";
 import "./auth-checkbox.css";
 
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "1.0.3";
 console.info(`Circlo build version: ${APP_VERSION}`);
 
 async function checkForNewBuild() {
