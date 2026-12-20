@@ -652,14 +652,6 @@ function App(){
   finally{setProfileCoverBusy(false);}
  }
  function closeCommentsSheet(){if(window.history.state?.circloCommentsSheet&&window.history.length>1)window.history.back();else setOpenComments(null);}
- async function toggleComments(postId:string){
-  if(openComments===postId){closeCommentsSheet();return;}
-  persistScreenState();window.history.pushState({...window.history.state,circloCommentsSheet:true,circloCommentsPostId:postId},"",window.location.href);
-  setOpenComments(postId);
-  if(comments[postId])return;
-  try{const data=await api<{comments:any[]}>("/api/posts/"+encodeURIComponent(postId)+"/comments");setComments(current=>({...current,[postId]:data.comments||[]}));}
-  catch(e){setError(e instanceof Error?e.message:"Could not load comments.");}
- }
  async function addComment(postId:string){
   const text=(commentDrafts[postId]||"").trim();if(!text)return;
   const parentId=commentReplyTargets[postId]||undefined;
