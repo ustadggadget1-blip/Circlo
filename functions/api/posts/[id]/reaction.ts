@@ -34,5 +34,10 @@ export const onRequestPut=async({request,env,params}:Context):Promise<Response>=
   const updated=await env.DB.prepare("UPDATE notifications SET actor_id=?,type='post_reaction',entity_type='post',entity_id=?,payload_json=?,read_at=NULL,created_at=CURRENT_TIMESTAMP WHERE user_id=? AND actor_id=? AND type='post_reaction' AND entity_type='post' AND entity_id=?").bind(user.id,params.id,payload,post.author_id,user.id,params.id).run();
   if(!(updated.meta?.changes||0))await env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_reaction','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,params.id,payload).run();
  }
+ if(reaction){
+  const watchers=await env.DB.prepare("SELECT pref.user_id FROM post_user_preferences pref JOIN users u ON u.id=pref.user_id AND u.status='active' AND u.deactivated_at IS NULL WHERE pref.post_id=? AND pref.notifications_enabled=1 AND pref.user_id<>? AND pref.user_id<>? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=pref.user_id AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=pref.user_id))").bind(params.id,user.id,post.author_id,user.id,user.id).all<{user_id:string}>();
+  const payload=JSON.stringify({reaction,postId:params.id});
+  if(watchers.results?.length)await env.DB.batch(watchers.results.map(w=>env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_reaction','post',?,?)").bind(crypto.randomUUID(),w.user_id,user.id,params.id,payload)));
+ }
  return json({ok:true,reaction:reaction||null,reactionCount:count?.total||0});
 };
