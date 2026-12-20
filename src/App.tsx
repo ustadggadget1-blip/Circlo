@@ -496,6 +496,7 @@ function App(){
   }
  }
  async function openEmbeddedPost(postId:string){await openPostDetail(postId);}
+ useEffect(()=>{const handler=(event:Event)=>{const postId=(event as CustomEvent<{postId?:string}>).detail?.postId;if(postId)void openPostDetail(postId);};window.addEventListener("circlo:view-original-post",handler);return()=>window.removeEventListener("circlo:view-original-post",handler);},[]);
  function openShareSheet(post:Post){if(post.sharing_enabled===0)return;setShareSheetError("");setShareSheetPost(post);}
  function closeSharesSheet(){if(window.history.state?.circloSharesSheet)window.history.back();else setSharesSheetPostId(null);}
  function openSharesSheet(post:Post){persistScreenState();window.history.pushState({...window.history.state,circloSharesSheet:true,circloSharesPostId:post.id},"",window.location.href);setSharesSheetPostId(post.id);}
