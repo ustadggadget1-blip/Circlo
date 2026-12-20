@@ -66,9 +66,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
    {row(post.sharing_enabled===0?"Turn on sharing":"Turn off sharing","share",()=>void run(post.sharing_enabled===0?"sharing_on":"sharing_off",undefined,post.sharing_enabled===0?"Sharing turned on":"Sharing turned off"))}
    {row(prefs.isPinned?"Unpin from profile":"Pin to profile","pin",()=>void run(prefs.isPinned?"unpin":"pin",undefined,prefs.isPinned?"Post unpinned":"Post pinned"))}
    {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"))}
-   {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}
-   {post.reaction_count!==undefined&&row("View insights","chart",()=>{onClose();window.dispatchEvent(new CustomEvent("circlo:view-post-insights",{detail:{postId:post.id}}));})}
-   {row("Delete post","trash",()=>setSheet("delete"),undefined,true)}
+   {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}   {row("Delete post","trash",()=>setSheet("delete"),undefined,true)}
   </>:<>
    {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"),"Add this to your saved items")}
    {row(prefs.notificationsEnabled?"Turn off notifications":"Turn on notifications for this post","bell",()=>void run(prefs.notificationsEnabled?"notifications_off":"notifications_on",undefined,prefs.notificationsEnabled?"Post notifications off":"Post notifications on"))}
