@@ -1529,3 +1529,9 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .post-stats-meta{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 0 auto;min-width:0;white-space:nowrap}
 .post-stats-meta button{flex:0 0 auto;white-space:nowrap}
 .reaction-summary-label{display:flex;min-width:0;max-width:100%;gap:0;white-space:nowrap}
+
+.saved-posts-page{display:grid;gap:12px;width:100%;min-width:0;padding:12px 0}
+.saved-posts-heading{display:flex;align-items:center;gap:12px;padding:0 16px}
+.saved-posts-heading h2{margin:0;color:var(--navy);font-size:20px}
+.saved-posts-heading button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);color:var(--navy)}
+.saved-post-open{min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--teal);font-weight:650}
