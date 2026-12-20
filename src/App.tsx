@@ -473,10 +473,25 @@ function App(){
  async function openPostDetail(postOrId:Post|string){
   const postId=typeof postOrId==="string"?postOrId:postOrId.id;
   if(window.location.pathname!=="/post/"+encodeURIComponent(postId)){persistScreenState();window.history.pushState({circloRoute:true,circloPostDetail:true,returnScrollY:window.scrollY},"","/post/"+encodeURIComponent(postId));setRouteRevision(v=>v+1);}
+  // A post detail route owns its comments inline; never leave the feed comments sheet mounted over it.
+  setOpenComments(null);
   setPostDetailUnavailable(false);setPostDetailLoading(true);setPostDetail(typeof postOrId==="string"?null:postOrId);
-  try{const data=await api<{post:Post}>("/api/posts/"+encodeURIComponent(postId));setPostDetail(data.post);}
-  catch{setPostDetail(null);setPostDetailUnavailable(true);}
-  finally{setPostDetailLoading(false);}
+  const requestPath="/api/posts/"+encodeURIComponent(postId);
+  try{
+   const data=await api<{post:Post}>(requestPath);
+   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setPostDetail(data.post);
+  }catch{
+   if(window.location.pathname==="/post/"+encodeURIComponent(postId)){setPostDetail(null);setPostDetailUnavailable(true);}
+  }finally{
+   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setPostDetailLoading(false);
+  }
+  // Always refresh comments for the selected post instead of relying on feed-sheet cache.
+  try{
+   const data=await api<{comments:any[]}>(requestPath+"/comments");
+   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setComments(current=>({...current,[postId]:data.comments||[]}));
+  }catch(e){
+   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setError(e instanceof Error?e.message:"Could not load this post's comments.");
+  }
  }
  async function openEmbeddedPost(postId:string){await openPostDetail(postId);}
  function openShareSheet(post:Post){if(post.sharing_enabled===0)return;setShareSheetError("");setShareSheetPost(post);}
