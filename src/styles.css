@@ -1576,3 +1576,22 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 
 
 .post-editor>header>.header-icon-button,.story-creator>header>.header-icon-button,.listing-sheet>header>.header-icon-button{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center}
+
+/* Mobile feed alignment stabilization */
+@media(max-width:650px){
+ .stories-row{padding-left:12px;padding-right:12px;gap:12px}
+ .composer-card{margin-left:-4px;margin-right:-4px;padding:16px;background:var(--card)}
+ .post-card{padding:16px;margin:0}
+ .post-card>.post-head,.post-card>.post-body,.post-card>.post-media{margin-left:0;margin-right:0}
+ .post-card>.post-stats{padding-left:0;padding-right:0}
+ .post-card>.post-actions{padding-left:0;padding-right:0}
+ .post-card>.shared-post-embed{margin-left:0;margin-right:0}
+ .post-card>.shared-post-caption{padding-left:0;padding-right:0}
+ .reaction-summary-trigger{font-size:15px}
+}
+.reaction-count-emojis .reaction-icon{display:grid;place-items:center;width:20px;height:20px;min-width:20px;flex:0 0 20px;margin-right:-5px;border:2px solid #fff;border-radius:50%;font-size:11px;line-height:1}
+.reaction-count-emojis .reaction-icon--like{background:var(--teal);color:#fff}
+.reaction-count-emojis .reaction-icon--love{background:#e34f58;color:#fff}
+.reaction-count-emojis .reaction-icon--haha,.reaction-count-emojis .reaction-icon--wow,.reaction-count-emojis .reaction-icon--sad,.reaction-count-emojis .reaction-icon--care{background:#f4c542;color:#fff}
+.reaction-count-emojis .reaction-icon--angry{background:#f28a32;color:#fff}
+.reaction-summary-label{font-size:15px;line-height:20px;color:var(--muted)}
