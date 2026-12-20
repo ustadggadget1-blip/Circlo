@@ -1,7 +1,7 @@
 import { getAuthUser, json, type PagesContext } from "./_shared/auth";
 
 interface FeedRow {
-  id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null;
+  id: string; author_id: string; body: string; visibility: string; created_at: string; edited_at: string | null; pinned_at:string|null;
   username: string; display_name: string; avatar_key: string | null; account_type: string; verified:number; verifiedUntil:string|null; verifiedSource:string|null;
   reaction_count: number; comment_count: number; share_count:number; my_reaction: string | null; media_json:string; shared_post_id:string|null; share_id:string|null; sharing_enabled:number; original_post_id:string; shared_id:string|null; shared_author_id:string|null; shared_body:string|null; shared_created_at:string|null; shared_visibility:string|null; shared_username:string|null; shared_display_name:string|null; shared_avatar_key:string|null; shared_verified:number|null; shared_media_json:string|null;
 }
@@ -22,7 +22,7 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
   if(!beforeId||!/^\d{4}-\d{2}-\d{2} /.test(beforeAt)) return json({error:"Invalid feed cursor."},400);
  }
  const rows=await env.DB.prepare(`
- SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
+ SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,p.pinned_at,
   pr.username,pr.display_name,pr.avatar_key,pr.account_type,
   CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,
   CASE WHEN u.verified=1 AND (u.verified_until IS NULL OR datetime(u.verified_until)>CURRENT_TIMESTAMP) THEN u.verified_until ELSE NULL END AS verifiedUntil,
@@ -52,12 +52,15 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
    OR (p.visibility='friends' AND EXISTS(SELECT 1 FROM friendships f WHERE f.status='accepted' AND ((f.requester_id=p.author_id AND f.addressee_id=?) OR (f.addressee_id=p.author_id AND f.requester_id=?))))
    OR (p.visibility='group' AND p.group_id IS NOT NULL AND EXISTS(SELECT 1 FROM group_members gm WHERE gm.group_id=p.group_id AND gm.user_id=? AND gm.status='active')))
   AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=?))
+  AND NOT EXISTS(SELECT 1 FROM post_user_preferences hp WHERE hp.user_id=? AND hp.post_id=p.id AND hp.hidden_at IS NOT NULL)
+  AND NOT EXISTS(SELECT 1 FROM snoozed_users su WHERE su.user_id=? AND su.author_id=p.author_id AND datetime(su.snoozed_until)>CURRENT_TIMESTAMP)
   AND (? IS NULL OR pr.username=? COLLATE NOCASE)
-  AND (? IS NOT NULL OR NOT EXISTS(SELECT 1 FROM follows muted_follow WHERE muted_follow.follower_id=? AND muted_follow.followed_user_id=p.author_id AND muted_follow.muted_at IS NOT NULL))\n  AND (? IS NULL OR EXISTS(SELECT 1 FROM post_media pmf WHERE pmf.post_id=p.id AND pmf.media_type=?))
+  AND (? IS NOT NULL OR NOT EXISTS(SELECT 1 FROM follows muted_follow WHERE muted_follow.follower_id=? AND muted_follow.followed_user_id=p.author_id AND muted_follow.muted_at IS NOT NULL))
+  AND (? IS NULL OR EXISTS(SELECT 1 FROM post_media pmf WHERE pmf.post_id=p.id AND pmf.media_type=?))
   AND (?=0 OR p.author_id=? OR EXISTS(SELECT 1 FROM follows fl WHERE fl.follower_id=? AND fl.followed_user_id=p.author_id))
   AND (? IS NULL OR p.created_at<? OR (p.created_at=? AND p.id<?))
- ORDER BY p.created_at DESC,p.id DESC LIMIT ?
- `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),url.searchParams.get("author"),viewer.id,mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,limit).all<FeedRow>();
+ ORDER BY CASE WHEN ? IS NOT NULL AND ? IS NULL AND p.pinned_at IS NOT NULL THEN 0 ELSE 1 END,p.created_at DESC,p.id DESC LIMIT ?
+ `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),url.searchParams.get("author"),viewer.id,mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,url.searchParams.get("author"),beforeAt,limit).all<FeedRow>();
  const rawPosts=rows.results||[];
  const posts=rawPosts.map(({media_json,shared_media_json,...post})=>({
   ...post,

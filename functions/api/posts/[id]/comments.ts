@@ -72,11 +72,15 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
  }
  const statements=[env.DB.prepare("INSERT INTO post_comments(id,post_id,author_id,parent_id,root_comment_id,reply_to_user_id,body,status) VALUES(?,?,?,?,?,?,?,?)").bind(id,params.id,user.id,parentId,rootCommentId,replyToUserId,text,publish?"visible":"hidden")];
  if(publish){
-  if(parentId&&replyToUserId&&replyToUserId!==user.id){
+  const authorPref=await env.DB.prepare("SELECT notifications_enabled FROM post_user_preferences WHERE user_id=? AND post_id=?").bind(post.author_id,params.id).first<{notifications_enabled:number}>();
+  const replyPref=replyToUserId?await env.DB.prepare("SELECT notifications_enabled FROM post_user_preferences WHERE user_id=? AND post_id=?").bind(replyToUserId,params.id).first<{notifications_enabled:number}>():null;
+  if(parentId&&replyToUserId&&replyToUserId!==user.id&&(!replyPref||replyPref.notifications_enabled)){
    statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'comment_reply','post',?,?)").bind(crypto.randomUUID(),replyToUserId,user.id,params.id,JSON.stringify({commentId:id,rootCommentId:rootCommentId,postId:params.id})));
-  }else if(!parentId&&post.author_id!==user.id){
+  }else if(!parentId&&post.author_id!==user.id&&(!authorPref||authorPref.notifications_enabled)){
    statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_comment','post',?,?)").bind(crypto.randomUUID(),post.author_id,user.id,params.id,JSON.stringify({commentId:id,postId:params.id})));
   }
+  const watchers=await env.DB.prepare("SELECT pref.user_id FROM post_user_preferences pref JOIN users u ON u.id=pref.user_id AND u.status='active' AND u.deactivated_at IS NULL WHERE pref.post_id=? AND pref.notifications_enabled=1 AND pref.user_id<>? AND pref.user_id<>? AND (? IS NULL OR pref.user_id<>?) AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker_id=pref.user_id AND b.blocked_id=?) OR (b.blocker_id=? AND b.blocked_id=pref.user_id))").bind(params.id,user.id,post.author_id,replyToUserId,replyToUserId,user.id,user.id).all<{user_id:string}>();
+  for(const watcher of watchers.results||[])statements.push(env.DB.prepare("INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,payload_json) VALUES(?,?,?,'post_comment','post',?,?)").bind(crypto.randomUUID(),watcher.user_id,user.id,params.id,JSON.stringify({commentId:id,rootCommentId,postId:params.id})));
  }
  await env.DB.batch(statements);
  await saveModerationEvent(env,{targetType:"comment",targetId:id,authorId:user.id,text,decision});
