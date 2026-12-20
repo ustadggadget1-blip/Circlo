@@ -40,6 +40,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
  const [reason,setReason]=useState(""),[details,setDetails]=useState(""),[audience,setAudience]=useState(post.visibility),[busy,setBusy]=useState(false);
  closeRef.current=onClose;
  const owner=post.author_id===currentUserId&&!post.shared_post_id;
+ const myShare=post.author_id===currentUserId&&!!post.share_id&&!!post.shared_post_id;
  const name=post.display_name||post.username;
  const run=async(action:string,extra?:Record<string,unknown>,message?:string)=>{
   if(busy)return false;setBusy(true);
@@ -68,6 +69,9 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
    {row(prefs.isPinned?"Unpin from profile":"Pin to profile","pin",()=>void run(prefs.isPinned?"unpin":"pin",undefined,prefs.isPinned?"Post unpinned":"Post pinned"))}
    {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"))}
    {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}   {row("Delete post","trash",()=>setSheet("delete"),undefined,true)}
+  </>:myShare?<> 
+   {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"))}
+   {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}
   </>:<>
    {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"),"Add this to your saved items")}
    {row(prefs.notificationsEnabled?"Turn off notifications":"Turn on notifications for this post","bell",()=>void run(prefs.notificationsEnabled?"notifications_off":"notifications_on",undefined,prefs.notificationsEnabled?"Post notifications off":"Post notifications on"))}
