@@ -55,10 +55,11 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
   return()=>{document.removeEventListener("pointerdown",closeFromOutside,true);window.removeEventListener("scroll",closeOnScroll,true);window.removeEventListener("popstate",closeOnBack);document.removeEventListener("keydown",closeOnKey);if(window.history.state?.circloPostMenu===post.id)window.history.back();};
  },[post.id]);
  const row=(label:string,icon:string,action:()=>void,description?:string,danger=false)=><button type="button" className={"post-action-menu-row"+(danger?" danger":"")} onClick={action} disabled={busy}><MenuIcon name={icon}/><span><strong>{label}</strong>{description&&<small>{description}</small>}</span></button>;
- const submitReport=async()=>{if(!reason||details.trim().length<5)return;await run("report",{reason,details:details.trim()},"Thanks, we'll review this");setSheet(null);};
- const submitAudience=async()=>{await run("audience",{visibility:audience},"Audience updated");setSheet(null);};
+ const submitReport=async()=>{if(!reason||details.trim().length<5)return;const ok=await run("report",{reason,details:details.trim()},"Thanks, we'll review this");if(ok)setSheet(null);};
+ const submitAudience=async()=>{const ok=await run("audience",{visibility:audience},"Audience updated");if(ok)setSheet(null);};
  return <><div ref={root} className="post-action-menu post-action-menu-anchored" style={{position:"fixed",top:position.top,left:position.left,width:"min(280px, calc(100vw - 16px))",maxHeight:position.maxHeight,overflowY:"auto",zIndex:1200}} role="menu" aria-label="Post options">
   {post.shared_post_id&&row("View original post","eye",()=>{onClose();window.dispatchEvent(new CustomEvent("circlo:view-original-post",{detail:{postId:post.shared_post?.id||post.shared_post_id}}));})}
+  {post.share_id&&post.author_id===currentUserId&&!owner&&row("Delete my share","trash",()=>setSheet("delete"),undefined,true)}
   {owner?<>
    {row("Edit post","edit",()=>{onClose();onEdit();})}
    {row("Change audience","users",()=>setSheet("audience"))}
@@ -79,7 +80,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
   </>}
   </div>
   {sheet&&<div className="post-menu-sheet-backdrop" role="dialog" aria-modal="true" onClick={()=>sheet!=="delete"&&setSheet(null)}><section className="post-menu-sheet" onClick={e=>e.stopPropagation()}>
-   <header><strong>{sheet==="report"?"Report post":sheet==="block"?"Block "+name+"?":sheet==="delete"?"Delete this post?":"Change audience"}</strong><button type="button" onClick={()=>setSheet(null)} aria-label="Close">×</button></header>
+   <header><strong>{sheet==="report"?"Report post":sheet==="block"?"Block "+name+"?":sheet==="delete"?(post.share_id&&post.author_id===currentUserId?"Delete your share?":"Delete this post?"):"Change audience"}</strong><button type="button" onClick={()=>setSheet(null)} aria-label="Close">×</button></header>
    {sheet==="report"&&<><p>Why are you reporting this post?</p>{["Spam","Harassment or bullying","Hate speech","Nudity or sexual content","Violence","Scam or fraud","False information","Something else"].map(item=><label className="post-report-reason" key={item}><input type="radio" name="post-report-reason" checked={reason===item} onChange={()=>setReason(item)}/>{item}</label>)}{reason&&<><p>Tell us a little more so our team can review it.</p><textarea value={details} onChange={e=>setDetails(e.target.value)} maxLength={1000} placeholder="Add details (at least 5 characters)…"/><button type="button" disabled={busy||details.trim().length<5} onClick={()=>void submitReport()}>Submit</button></>}</>}
    {sheet==="block"&&<><p>They won't be able to see your profile or message you.</p><button type="button" className="post-menu-danger-button" disabled={busy} onClick={()=>void run("block",undefined,"Account blocked")}>Block</button><button type="button" onClick={()=>setSheet(null)}>Cancel</button></>}
    {sheet==="delete"&&<><p>This can't be undone.</p><button type="button" className="post-menu-danger-button" disabled={busy} onClick={()=>void run("delete",undefined,"Post deleted")}>Delete</button><button type="button" onClick={()=>setSheet(null)}>Cancel</button></>}
