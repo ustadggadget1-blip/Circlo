@@ -1535,3 +1535,50 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .saved-posts-heading h2{margin:0;color:var(--navy);font-size:20px}
 .saved-posts-heading button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);color:var(--navy)}
 .saved-post-open{min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--teal);font-weight:650}
+
+
+/* Post menus and detail page: shared row geometry and narrow-screen containment. */
+.post-action-menu{box-sizing:border-box;min-width:0;width:min(300px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:4px 0;overflow-x:hidden;overscroll-behavior:contain;z-index:1200}
+.post-action-menu .post-action-menu-row{box-sizing:border-box;display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:52px;padding:10px 16px;border:0;border-radius:0;background:transparent;color:var(--navy);text-align:left;white-space:normal}
+.post-action-menu .post-action-menu-row>svg{position:static;display:block;flex:0 0 24px;width:24px;height:24px;margin:0;color:var(--navy);background:transparent;border:0;border-radius:0;align-self:flex-start}
+.post-action-menu .post-action-menu-row>span{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.post-action-menu .post-action-menu-row strong{display:block;font-size:16px;line-height:20px;font-weight:650;white-space:nowrap;overflow:visible;text-overflow:clip}
+.post-action-menu .post-action-menu-row small{display:block;margin:0;color:var(--muted);font-size:13px;line-height:17px;white-space:normal}
+.post-action-menu .post-action-menu-row.danger{color:var(--coral)}
+.post-action-menu .post-action-menu-row:disabled{opacity:.55}
+.post-detail-page,.post-detail-page *{box-sizing:border-box}
+.post-detail-page{width:100%;max-width:100vw;min-width:0;overflow:hidden}
+.post-detail-page-card{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+.post-detail-page-card>.post-head,.post-detail-page-card>.post-body,.post-detail-page-card>.post-media,.post-detail-page-card>.shared-post-embed{box-sizing:border-box;max-width:calc(100% - 32px);min-width:0}
+.post-detail-page-card>.post-media img,.post-detail-page-card>.post-media video,.post-detail-page-card>.shared-post-embed{max-width:100%;min-width:0}
+.post-detail-page-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;white-space:nowrap}
+.post-detail-page-stats>*{min-width:0}
+.post-detail-page-stats .post-detail-stats-meta{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 0 auto;white-space:nowrap}
+.post-detail-page-stats .post-detail-stats-meta button{flex:0 0 auto;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:12px}
+.post-detail-comments-list{padding-left:16px;padding-right:16px;background:var(--card);border-top:1px solid var(--line);min-width:0}
+.post-detail-comment{min-width:0;gap:8px}
+.post-detail-comment>.comment-sheet-avatar{flex:0 0 36px;width:36px;height:36px}
+.post-detail-comment-content{min-width:0;flex:1 1 auto}
+.post-detail-comment-bubble{position:relative;display:inline-block;max-width:100%;padding:8px 12px 12px;border-radius:12px;background:var(--page);overflow-wrap:anywhere}
+.post-detail-comment-bubble strong{font-size:13px;line-height:18px}
+.post-detail-comment-bubble p{font-size:14px;line-height:1.4}
+.post-detail-comment-reaction-chip{position:absolute;right:7px;bottom:-10px;display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);font-size:11px;line-height:14px}
+.post-detail-comment-reaction-chip svg{width:12px;height:12px}
+.post-detail-comment .comment-sheet-meta{display:flex;align-items:center;gap:12px;padding:7px 0 0;font-size:13px;color:var(--muted)}
+.post-detail-comment .comment-sheet-meta button{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:0}
+.post-detail-comment .comment-sheet-meta .reaction-like-button svg{fill:none}
+.post-detail-reply{margin:8px 0 0 44px;min-width:0}
+.post-detail-reply>.comment-sheet-avatar{flex:0 0 28px;width:28px;height:28px}
+.post-detail-view-replies{appearance:none;display:inline-flex;align-items:center;gap:8px;margin:7px 0 0 44px;padding:0;border:0!important;background:transparent!important;color:var(--muted);font-size:13px;font-weight:700;line-height:18px}
+.post-detail-view-replies:before{content:"";display:block;width:20px;height:1px;background:var(--line)}
+.post-detail-compose{left:0;right:0;width:100%;min-width:0;padding-left:16px;padding-right:16px}
+.post-detail-compose-field{position:relative;display:flex;align-items:center;flex:1 1 auto;min-width:0;width:100%;gap:0}
+.post-detail-compose-field input{box-sizing:border-box;width:100%;min-width:0;flex:1 1 auto;padding-right:48px}
+.post-detail-compose-field button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-width:34px;flex:0 0 34px;background:transparent;color:var(--muted)}
+.post-detail-compose-field button:not(:disabled){color:var(--teal)}
+.post-detail-compose-field button:disabled{opacity:.6}
+.post-detail-comment-bubble button,.post-detail-comment-bubble a{position:relative;z-index:1}
+.post-detail-comment-author{appearance:none;border:0;background:transparent;color:var(--navy);padding:0;font:inherit;font-weight:750;text-align:left}
+.post-detail-comment-avatar-button{appearance:none;border:0;background:transparent;padding:0;display:block;flex:0 0 36px;width:36px;height:36px}
+.post-detail-page button{font-family:inherit}
+.post-detail-page button:focus-visible,.post-action-menu button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
