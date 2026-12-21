@@ -522,31 +522,14 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 /* Post comments bottom sheet */
 .comment-stat{padding:0;border:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-.comments-sheet-backdrop{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--navy) 34%,transparent)}
-.comments-sheet{display:flex;flex-direction:column;width:min(100%,640px);height:85vh;height:85dvh;max-height:85dvh;overflow:hidden;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;background:var(--card);box-shadow:0 -10px 35px color-mix(in srgb,var(--navy) 16%,transparent)}
-.comments-sheet-header{display:flex;flex:0 0 56px;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--line);padding:0 16px}
-.comments-sheet-header h2{margin:0;color:var(--navy);font-size:16px;font-weight:750}
-.comments-sheet-header>button{position:absolute;right:12px;top:8px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:var(--page);color:var(--navy)}
 .comments-sheet-header svg,.comment-compose-field svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.comments-sheet-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 18px}
-.comment-sheet-row{display:flex;align-items:flex-start;gap:10px;margin:10px 0 14px}
 .comment-sheet-avatar{display:grid;flex:0 0 36px;place-items:center;width:36px;height:36px;overflow:hidden;border-radius:50%;background:var(--page);color:var(--navy);font-size:11px;font-weight:700}
 .comment-sheet-avatar img{width:100%;height:100%;object-fit:cover}
-.comment-sheet-content{min-width:0;max-width:calc(100% - 46px)}
-.comment-sheet-bubble{padding:9px 12px;border-radius:16px;background:var(--page)}
-.comment-sheet-bubble strong{display:block;color:var(--navy);font-size:12px}
-.comment-sheet-bubble p{margin:4px 0 0;color:var(--navy-strong);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .comment-sheet-meta{display:flex;align-items:center;gap:14px;padding:5px 10px;color:var(--muted);font-size:11px}
 .comment-sheet-meta button{padding:0;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700}
 .comment-sheet-meta button.comment-liked{color:var(--danger)}
-.comment-sheet-compose{position:sticky;bottom:0;flex:0 0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
-.comment-compose-field{display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 5px 3px 14px;border:1px solid var(--line);border-radius:24px;background:var(--page)}
-.comment-compose-field input{flex:1;min-width:0;height:38px;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:13px}
-.comment-compose-field>button{display:grid;flex:0 0 40px;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:var(--navy);color:var(--card)}
-.comment-compose-field>button:disabled{opacity:.45}
-.comment-replying{display:flex;justify-content:space-between;align-items:center;padding:0 8px 8px;color:var(--muted);font-size:11px}
 .comment-replying button{border:0;background:transparent;color:var(--navy);font-weight:700}
-@media(max-width:650px){.comments-sheet{width:100%;height:85vh;height:85dvh;border-radius:18px 18px 0 0}.comments-sheet-list{padding-left:14px;padding-right:14px}.comment-sheet-bubble p{font-size:14px}}
+
 
 
 /* Story creation and full-screen viewer */
@@ -706,25 +689,18 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .listing-photo-progress i{display:block;height:100%;background:var(--teal);transition:width .12s linear}
 
 /* Comment threads: compact nesting and accessible reply actions */
-.comment-thread{min-width:0}
-.comment-thread-controls{display:grid;grid-template-columns:14px minmax(0,1fr);column-gap:8px;align-items:start;margin:0 0 12px 46px}
-.comment-thread-line{grid-column:1;grid-row:1 / span 8;width:1px;min-height:18px;margin:1px auto 0;background:var(--line)}
-.comment-thread-controls>button{justify-self:start;padding:2px 0;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:750}
-.comment-thread-replies{grid-column:2;min-width:0}
-.comment-sheet-row.comment-sheet-reply{gap:8px;margin:8px 0 10px}
 .comment-sheet-reply .comment-sheet-avatar{flex-basis:28px;width:28px;height:28px;font-size:9px}
 .comment-sheet-reply .comment-sheet-content{max-width:calc(100% - 36px)}
 .comment-sheet-reply .comment-sheet-bubble{padding:8px 10px}
 .comment-sheet-reply .comment-sheet-meta{gap:10px;padding-left:7px}
 .comment-sheet-reply .comment-sheet-meta time{font-size:10px}
-.comment-replying{gap:8px;justify-content:flex-start;min-width:0}
 .comment-replying>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .comment-replying strong,.comment-mention-token{color:var(--teal);font-weight:800}
 .comment-replying button{flex:0 0 28px;width:28px;height:28px;border-radius:50%;font-size:19px}
 .comment-mention-token{flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .comment-more{font-size:16px!important;line-height:1}
 .comment-action-menu{display:flex;justify-content:flex-end;gap:8px;padding:4px 8px}
-.comment-action-menu button,.comment-edit-inline button{padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font-size:11px;font-weight:700}
+.comment-edit-inline button{padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font-size:11px;font-weight:700}
 .comment-edit-inline{display:grid;gap:7px;margin-top:7px}
 .comment-edit-inline textarea{width:100%;min-height:64px;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font:inherit;font-size:13px}
 .comment-edit-inline>div{display:flex;justify-content:flex-end;gap:7px}
@@ -742,10 +718,8 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  .comment-compose-field{gap:5px;padding-left:10px}
 }
 
-.comment-sheet-row:target .comment-sheet-bubble{outline:2px solid var(--teal);outline-offset:2px;animation:comment-target-pulse 1.8s ease-out}
 @keyframes comment-target-pulse{0%{background:color-mix(in srgb,var(--teal) 20%,var(--page))}100%{background:var(--page)}}
 
-.comment-sheet-row.comment-highlight .comment-sheet-bubble{outline:2px solid var(--teal);outline-offset:2px;animation:comment-target-pulse 1.8s ease-out}
 
 
 /* Shared live verification badge and profile corrections */
@@ -1083,7 +1057,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .chat-header-activity{color:var(--muted);font-size:12px;font-weight:400;line-height:1.2}
 .chat-more-circle{font-size:20px;letter-spacing:1px}
 .chat-action-menu,.chat-attach-menu{position:absolute;z-index:20;right:12px;top:50px;display:grid;min-width:190px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 28px color-mix(in srgb,var(--navy) 14%,transparent)}
-.chat-action-menu button,.chat-attach-menu button{padding:11px 12px;border:0;border-radius:8px;background:transparent;color:var(--navy);font-size:13px;text-align:left}
+.chat-attach-menu button{padding:11px 12px;border:0;border-radius:8px;background:transparent;color:var(--navy);font-size:13px;text-align:left}
 .chat-action-menu button:active,.chat-attach-menu button:active{background:var(--page)}
 .chat-search-inline{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--page)}
 .chat-search-inline input{flex:1;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--navy)}
@@ -1119,7 +1093,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
  
  
  
- .chat-action-menu{right:8px}
+ 
 }
 
 /* Menu-only full-screen layout. Existing Circlo palette tokens only. */
@@ -1271,8 +1245,6 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .shared-post-media img,.shared-post-media video{display:block;width:100%;max-height:360px;object-fit:contain}
 .shared-post-embed>button{margin-top:9px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--teal);font-size:11px;font-weight:700}
 .shared-post-unavailable{padding:15px;border-radius:9px;background:var(--page);color:var(--muted);font-size:12px;text-align:center}
-.post-action-menu{position:absolute;right:12px;z-index:4;display:grid;min-width:170px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent)}
-.post-action-menu button{padding:10px;border:0;border-radius:7px;background:transparent;color:var(--navy);font-size:11px;text-align:left}
 .post-head{position:relative}
 .message-post-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:9px;width:100%;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--navy);text-align:left}
 .message-post-thumb{display:grid;place-items:center;width:64px;height:64px;overflow:hidden;border-radius:7px;background:var(--page);color:var(--muted);font-size:11px}
@@ -1361,13 +1333,13 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 /* Shared popup motion and touch containment; existing design tokens remain unchanged. */
 @keyframes circlo-popup-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:no-preference){
-.search-screen,.mobile-menu-overlay,.comments-sheet-backdrop,.post-editor-overlay,.story-creator-overlay,.story-viewers-backdrop,.story-viewer-overlay,.listing-sheet-overlay,.profile-edit-overlay,.unfriend-sheet-backdrop,.menu-logout-backdrop,.verified-sheet-backdrop{animation:circlo-popup-enter 90ms ease-out both}
+.search-screen,.mobile-menu-overlay,.post-editor-overlay,.story-creator-overlay,.story-viewers-backdrop,.story-viewer-overlay,.listing-sheet-overlay,.profile-edit-overlay,.unfriend-sheet-backdrop,.menu-logout-backdrop,.verified-sheet-backdrop{animation:circlo-popup-enter 90ms ease-out both}
 }
-.comments-sheet,.story-viewers-sheet,.story-creator,.listing-sheet,.post-editor,.profile-edit-sheet,.verified-sheet,.menu-logout-sheet,.unfriend-sheet{overscroll-behavior:contain;touch-action:pan-y}
+.story-viewers-sheet,.story-creator,.listing-sheet,.post-editor,.profile-edit-sheet,.verified-sheet,.menu-logout-sheet,.unfriend-sheet{overscroll-behavior:contain;touch-action:pan-y}
 
 /* Consistent touch targets for compact popup action lists. */
-.comment-action-menu button,.chat-action-menu button,.chat-attach-menu button,.post-action-menu button,.menu-profile-actions button,.menu-switch-expanded button,.notification-action-menu button,.listing-search-panel button{min-height:44px}
-.comment-action-menu,.chat-action-menu,.chat-attach-menu,.post-action-menu,.menu-profile-actions,.menu-switch-expanded,.notification-action-menu,.listing-search-panel{border-radius:12px;box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent)}
+.chat-attach-menu button,.menu-profile-actions button,.menu-switch-expanded button,.notification-action-menu button,.listing-search-panel button{min-height:44px}
+.chat-attach-menu,.menu-profile-actions,.menu-switch-expanded,.notification-action-menu,.listing-search-panel{border-radius:12px;box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent)}
 
 
 /* Create Story camera and compact mobile layout corrections; existing tokens only. */
@@ -1443,7 +1415,7 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .post-head>*{min-width:0}
 .post-stats{width:100%;min-width:0;max-width:100%}
 .post-stats-meta{flex:0 1 auto;min-width:0}
-.post-action-menu{right:8px;max-width:calc(100vw - 16px);min-width:min(170px,calc(100vw - 16px))}
+
 .chat-fullscreen,.chat-fullscreen-head,.chat-history,.chat-message-list{min-width:0;max-width:100%}
 @media(max-width:380px){
  .layout{display:block;padding:12px 0 70px}
@@ -1600,3 +1572,6 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .post-detail-page-stats .post-detail-stats-meta .comment-stat,.post-detail-page-stats .post-detail-stats-meta .share-stat{padding:0;min-width:max-content}
 .post-detail-page .highlighted-comment{animation:comment-focus-pulse 2s ease-out}
 @keyframes comment-focus-pulse{0%,65%{background:color-mix(in srgb,var(--teal) 12%,transparent)}100%{background:transparent}}
+
+.action-menu{display:flex;flex-direction:column}
+button{appearance:none;-webkit-appearance:none;font-family:inherit}
