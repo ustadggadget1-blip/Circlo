@@ -681,7 +681,7 @@ function App(){
   const text=(commentDrafts[postId]||"").trim();if(!text)return;
   const parentId=commentReplyTargets[postId]||undefined;
   try{
-   const data=await api<{comment?:any;pendingReview?:boolean;message?:string}>("/api/posts/"+encodeURIComponent(postId)+"/comments",{method:"POST",body:JSON.stringify({text,parentId})});
+   const data=await api<{comment?:any;pendingReview?:boolean;message?:string}>("/api/posts/"+encodeURIComponent(postId)+"/comments",{method:"POST",body:JSON.stringify({text,parentCommentId:parentId})});
    if(data.pendingReview){setNotice(data.message||"Your comment is hidden pending moderator review.");}
    else if(data.comment){
     const added=data.comment;
