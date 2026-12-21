@@ -699,7 +699,6 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .comment-replying button{flex:0 0 28px;width:28px;height:28px;border-radius:50%;font-size:19px}
 .comment-mention-token{flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .comment-more{font-size:16px!important;line-height:1}
-.comment-action-menu{display:flex;justify-content:flex-end;gap:8px;padding:4px 8px}
 .comment-edit-inline button{padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font-size:11px;font-weight:700}
 .comment-edit-inline{display:grid;gap:7px;margin-top:7px}
 .comment-edit-inline textarea{width:100%;min-height:64px;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font:inherit;font-size:13px}
@@ -1056,9 +1055,9 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .chat-header-profile-link{max-width:100%;overflow:hidden;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
 .chat-header-activity{color:var(--muted);font-size:12px;font-weight:400;line-height:1.2}
 .chat-more-circle{font-size:20px;letter-spacing:1px}
-.chat-action-menu,.chat-attach-menu{position:absolute;z-index:20;right:12px;top:50px;display:grid;min-width:190px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 28px color-mix(in srgb,var(--navy) 14%,transparent)}
+.chat-attach-menu{position:absolute;z-index:20;right:12px;top:50px;display:grid;min-width:190px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 28px color-mix(in srgb,var(--navy) 14%,transparent)}
 .chat-attach-menu button{padding:11px 12px;border:0;border-radius:8px;background:transparent;color:var(--navy);font-size:13px;text-align:left}
-.chat-action-menu button:active,.chat-attach-menu button:active{background:var(--page)}
+.chat-attach-menu button:active{background:var(--page)}
 .chat-search-inline{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--page)}
 .chat-search-inline input{flex:1;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--navy)}
 .chat-search-inline button{padding:0 12px;border:0;border-radius:18px;background:var(--card);color:var(--navy)}
@@ -1510,7 +1509,6 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 
 
 /* Post menus and detail page: shared row geometry and narrow-screen containment. */
-.post-action-menu{box-sizing:border-box;min-width:0;width:min(300px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:4px 0;overflow-x:hidden;overscroll-behavior:contain;z-index:1200}
 .action-menu .action-menu-row{box-sizing:border-box;display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:52px;padding:10px 16px;border:0;border-radius:0;background:transparent;color:var(--navy);text-align:left;white-space:normal}
 .action-menu .action-menu-icon{position:static;display:block;flex:0 0 24px;width:24px;height:24px;margin:0;color:var(--navy);background:transparent;border:0;border-radius:0;align-self:flex-start}
 .action-menu .action-menu-copy{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
@@ -1553,7 +1551,7 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .post-detail-comment-author{appearance:none;border:0;background:transparent;color:var(--navy);padding:0;font:inherit;font-weight:750;text-align:left}
 .post-detail-comment-avatar-button{appearance:none;border:0;background:transparent;padding:0;display:block;flex:0 0 36px;width:36px;height:36px}
 .post-detail-page button{font-family:inherit}
-.post-detail-page button:focus-visible,.post-action-menu button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.post-detail-page button:focus-visible,.action-menu button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
 .action-menu{box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px color-mix(in srgb,var(--navy) 14%,transparent);overscroll-behavior:contain}
 .action-menu .action-menu-row{box-sizing:border-box;display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%;min-width:0;min-height:52px;padding:10px 16px;border:0;border-radius:0;background:transparent;color:var(--navy);text-align:left;white-space:normal}
