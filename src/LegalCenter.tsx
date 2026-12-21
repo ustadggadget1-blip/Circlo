@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { CIRCLO_BUILD_VERSION } from "./buildVersion";
 import { helpFaq, legalDocuments } from "./legalContent";
 import type { LegalSection } from "./legalContent";
 import "./legal.css";
@@ -68,7 +69,7 @@ export default function LegalCenter({path,user,navigate,close,onUserUpdate}:Prop
    :doc?<><p className="legal-date">Last updated: {formatCircloDate(effectiveDate)} · Version {version}</p><section className="legal-summary"><h2>Summary</h2><ul>{summary.map((item,i)=><li key={i}>{item}</li>)}</ul></section><section className="legal-toc"><div className="legal-toc-head"><h2>On this page</h2><button onClick={()=>setExpandAll(v=>!v)}>{expandAll?"Collapse all":"Expand all"}</button></div>{sections.map((section,i)=><button key={section.heading} onClick={()=>{setExpandAll(false);setExpanded(i);jump("legal-section-"+i)}}><span>{i+1}. {section.heading}</span><b>›</b></button>)}</section><div className="legal-sections">{sections.map((section,i)=><section className="legal-section" id={"legal-section-"+i} key={section.heading}><button className="legal-section-toggle" aria-expanded={expandAll||expanded===i} onClick={()=>{setExpandAll(false);setExpanded(expanded===i?null:i);}}><span>{i+1}. {section.heading}</span><b>{expandAll||expanded===i?"−":"+"}</b></button>{(expandAll||expanded===i)&&<div className="legal-section-body">{section.body.map((paragraph,j)=><p key={j}>{paragraph}</p>)}{doc.key==="privacy"&&section.heading==="How we use information"&&<p>Read the <a href="/cookies" onClick={e=>{e.preventDefault();navigate("/cookies");}}>Cookie Policy</a> for more information.</p>}{doc.key==="terms"&&section.heading==="Privacy"&&<p><a href="/privacy" onClick={e=>{e.preventDefault();navigate("/privacy");}}>Read the Privacy Policy</a>.</p>}</div>}</section>)}</div></>
    :<><p className="legal-kicker">CIRCLO</p><h1>Page not found</h1><p>That page is not available.</p><button className="legal-action" onClick={()=>navigate("/legal")}>Open Legal Center</button></>}
    <section className="legal-footer-card"><h2>Questions?</h2><p>Contact us at <a href={"mailto:"+(supportEmail||"adminsecurebank73@gmail.com")}>{supportEmail||"adminsecurebank73@gmail.com"}</a>.</p><button className="legal-action" onClick={()=>navigate("/support")}>Contact support</button></section>
-   <footer className="legal-footer"><button onClick={()=>navigate("/legal")}>Legal Center</button><span>© Circlo</span></footer>
+   <footer className="legal-footer"><button onClick={()=>navigate("/legal")}>Legal Center</button><span>© Circlo</span><small className="legal-muted">Build {CIRCLO_BUILD_VERSION}</small></footer>
   </main>
   {showTop&&<button className="legal-top" aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:"smooth"})}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>}
  </div>;
