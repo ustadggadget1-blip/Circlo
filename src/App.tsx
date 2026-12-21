@@ -8,6 +8,7 @@ import Avatar from "./Avatar";
 import ReactionsTrigger from "./ReactionsTrigger";
 import ReactionLikeButton from "./ReactionLikeButton";
 import PostActionMenu from "./PostActionMenu";
+import { CIRCLO_BUILD_VERSION } from "./buildVersion";
 import { usePopupLayer } from "./PopupLayer";
 import { PostShareSheet, PostSharesSheet, type ShareFriend, type ShareConversation, type ShareGroup } from "./PostSharingSheets";
 
