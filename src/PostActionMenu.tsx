@@ -40,7 +40,6 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
  const [sheet,setSheet]=useState<"report"|"block"|"delete"|"audience"|null>(null);
  const [reason,setReason]=useState(""),[details,setDetails]=useState(""),[audience,setAudience]=useState(post.visibility),[busy,setBusy]=useState(false);
  const owner=post.author_id===currentUserId&&!post.shared_post_id;
- const myShare=post.author_id===currentUserId&&!!post.share_id&&!!post.shared_post_id;
  const name=post.display_name||post.username;
  const run=async(action:string,extra?:Record<string,unknown>,message?:string)=>{
   if(busy)return false;setBusy(true);
