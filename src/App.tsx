@@ -264,7 +264,6 @@ function App(){
  const [commentDrafts,setCommentDrafts]=useState<Record<string,string>>(()=>readSessionValue("comments",{}));
  const [commentReplyTargets,setCommentReplyTargets]=useState<Record<string,string>>({});
  const [expandedCommentThreads,setExpandedCommentThreads]=useState<Record<string,boolean>>({});
- const [visibleCommentReplies,setVisibleCommentReplies]=useState<Record<string,number>>({});
  const [commentMenuOpen,setCommentMenuOpen]=useState<string|null>(null); const [commentMenuAnchor,setCommentMenuAnchor]=useState<HTMLElement|null>(null);
  const [highlightedCommentId,setHighlightedCommentId]=useState<string|null>(null);
  const [editingCommentId,setEditingCommentId]=useState<string|null>(null);
@@ -1009,7 +1008,7 @@ function App(){
  useEffect(()=>{try{sessionStorage.setItem("circlo:draft:message",JSON.stringify(messageDraft));}catch{}},[messageDraft]);
  useEffect(()=>{try{sessionStorage.setItem("circlo:draft:story-caption",JSON.stringify(storyCaption));}catch{}},[storyCaption]);
  useEffect(()=>{restoreScreenState();},[routeRevision]);
- useEffect(()=>{if(isPostDetailRoute){const frame=window.requestAnimationFrame(()=>{const width=document.documentElement.clientWidth;const offenders=Array.from(document.querySelectorAll<HTMLElement>(".post-detail-page *")).map(el=>({element:el.tagName.toLowerCase(),className:typeof el.className==="string"?el.className:"",left:Math.round(el.getBoundingClientRect().left),right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)})).filter(item=>item.right>width+1||item.left< -1);console.info("Circlo /post overflow scan", {viewportWidth:width,offenders});if(offenders.length)console.table(offenders);});return()=>window.cancelAnimationFrame(frame);}},[isPostDetailRoute,postDetail?.id]);
+ useEffect(()=>{if(isPostDetailRoute){const frame=window.requestAnimationFrame(()=>{const width=document.documentElement.clientWidth;const offenders=Array.from(document.querySelectorAll<HTMLElement>(".post-detail-page *")).map(el=>({element:el.tagName.toLowerCase(),className:typeof el.className==="string"?el.className:"",left:Math.round(el.getBoundingClientRect().left),right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)})) .filter(item=>item.width>width+1||item.right>width+1||item.left< -1);console.info("Circlo /post overflow scan", {viewportWidth:width,offenders});if(offenders.length)console.table(offenders);});return()=>window.cancelAnimationFrame(frame);}},[isPostDetailRoute,postDetail?.id]);
  useEffect(()=>{persistScreenState();},[friendsFilter,friendsSearch,profileTab,reelFilter,notificationFilter,messageFilter,messageSearch,search,searchType,groupFilter,groupSearch,marketplaceFilter,marketplaceCategory,marketplaceLocation,listingSearch]);
  useEffect(()=>{let frame=0;const save=()=>{if(frame)window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(()=>persistScreenState());};window.addEventListener("scroll",save,{passive:true});return()=>{window.removeEventListener("scroll",save);if(frame)window.cancelAnimationFrame(frame);};},[]);
  if(legalPath.startsWith("/settings")&&!authChecked)return <div className="boot-screen"><strong>Opening Circlo…</strong></div>;
