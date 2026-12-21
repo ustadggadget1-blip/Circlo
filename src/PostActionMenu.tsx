@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { ActionMenu, ActionMenuItem } from "./ActionMenu";
 import type { ReactNode } from "react";
 
 export type PostMenuPost = {
@@ -34,11 +35,10 @@ function MenuIcon({name}:{name:string}){
  return <svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]||paths.eye}</svg>;
 }
 export default function PostActionMenu({post,currentUserId,anchor,isFollowing=false,onClose,onAction,onEdit,onNotice}:Props){
- const root=useRef<HTMLDivElement|null>(null),closeRef=useRef(onClose),[position,setPosition]=useState<{top:number;left:number;maxHeight:number}>({top:8,left:8,maxHeight:400});
+
  const [prefs,setPrefs]=useState<Prefs>({isSaved:false,notificationsEnabled:false,isFollowing,isPinned:false,commentsEnabled:true});
  const [sheet,setSheet]=useState<"report"|"block"|"delete"|"audience"|null>(null);
  const [reason,setReason]=useState(""),[details,setDetails]=useState(""),[audience,setAudience]=useState(post.visibility),[busy,setBusy]=useState(false);
- closeRef.current=onClose;
  const owner=post.author_id===currentUserId&&!post.shared_post_id;
  const myShare=post.author_id===currentUserId&&!!post.share_id&&!!post.shared_post_id;
  const name=post.display_name||post.username;
@@ -48,17 +48,10 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
   finally{setBusy(false);}
  };
  useEffect(()=>{let live=true;fetch("/api/posts/"+encodeURIComponent(post.id)+"/actions",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(data=>{if(live&&data)setPrefs({isSaved:!!data.isSaved,notificationsEnabled:!!data.notificationsEnabled,isFollowing:!!data.isFollowing,isPinned:!!data.isPinned,commentsEnabled:data.commentsEnabled!==false});}).catch(()=>{});return()=>{live=false;};},[post.id]);
- useLayoutEffect(()=>{if(!anchor)return;const rect=anchor.getBoundingClientRect(),width=Math.min(300,window.innerWidth-32),estimated=owner?520:500,below=window.innerHeight-rect.bottom-16,above=rect.top-16,flip=below<Math.min(estimated,360)&&above>below;const maxHeight=Math.max(96,(flip?above:below));const height=Math.min(estimated,maxHeight);setPosition({top:Math.max(8,Math.min(flip?rect.top-height-6:rect.bottom+6,window.innerHeight-height-8)),left:Math.max(16,Math.min(rect.right-width,window.innerWidth-width-16)),maxHeight});},[anchor,owner,sheet]);
- useEffect(()=>{
-  const closeFromOutside=(event:PointerEvent)=>{const target=event.target;if(target instanceof Node&&(root.current?.contains(target)||anchor?.contains(target)||(target instanceof Element&&!!target.closest(".post-menu-sheet-backdrop"))))return;event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();closeRef.current();};
-  const closeOnScroll=()=>closeRef.current();const closeOnBack=()=>closeRef.current();const closeOnKey=(event:KeyboardEvent)=>{if(event.key==="Escape"||event.key==="Backspace"){event.preventDefault();closeRef.current();}};
-  const marker={...window.history.state,circloPostMenu:post.id};window.history.pushState(marker,"",window.location.href);document.addEventListener("pointerdown",closeFromOutside,true);window.addEventListener("scroll",closeOnScroll,true);window.addEventListener("popstate",closeOnBack);document.addEventListener("keydown",closeOnKey);
-  return()=>{document.removeEventListener("pointerdown",closeFromOutside,true);window.removeEventListener("scroll",closeOnScroll,true);window.removeEventListener("popstate",closeOnBack);document.removeEventListener("keydown",closeOnKey);if(window.history.state?.circloPostMenu===post.id)window.history.back();};
- },[post.id]);
- const row=(label:string,icon:string,action:()=>void,description?:string,danger=false)=><button type="button" className={"post-action-menu-row"+(danger?" danger":"")} onClick={action} disabled={busy}><MenuIcon name={icon}/><span><strong>{label}</strong>{description&&<small>{description}</small>}</span></button>;
+ const row=(label:string,icon:string,action:()=>void,description?:string,danger=false)=><ActionMenuItem title={label} icon={<MenuIcon name={icon}/>} description={description} danger={danger} onClick={action} disabled={busy}/>;
  const submitReport=async()=>{if(!reason||details.trim().length<5)return;const ok=await run("report",{reason,details:details.trim()},"Thanks, we'll review this");if(ok)setSheet(null);};
  const submitAudience=async()=>{const ok=await run("audience",{visibility:audience},"Audience updated");if(ok)setSheet(null);};
- return <><div ref={root} className="post-action-menu post-action-menu-anchored" style={{position:"fixed",top:position.top,left:position.left,width:"min(300px, calc(100vw - 32px))",maxHeight:position.maxHeight,overflowY:"auto",zIndex:1200}} role="menu" aria-label="Post options">
+ return <><ActionMenu anchor={anchor} onClose={onClose} className="post-action-menu" label="Post options" estimatedHeight={owner?520:500}>
   {post.shared_post_id&&row("View original post","eye",()=>{onClose();window.dispatchEvent(new CustomEvent("circlo:view-original-post",{detail:{postId:post.shared_post?.id||post.shared_post_id}}));})}
   {post.share_id&&post.author_id===currentUserId&&!owner&&row("Delete my share","trash",()=>setSheet("delete"),undefined,true)}
   {owner?<>
@@ -82,7 +75,7 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
    {row("Block "+name,"ban",()=>setSheet("block"))}
    {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}
   </>}
-  </div>
+  </ActionMenu>
   {sheet&&<div className="post-menu-sheet-backdrop" role="dialog" aria-modal="true" onClick={()=>sheet!=="delete"&&setSheet(null)}><section className="post-menu-sheet" onClick={e=>e.stopPropagation()}>
    <header><strong>{sheet==="report"?"Report post":sheet==="block"?"Block "+name+"?":sheet==="delete"?(post.share_id&&post.author_id===currentUserId?"Delete your share?":"Delete this post?"):"Change audience"}</strong><button type="button" onClick={()=>setSheet(null)} aria-label="Close">×</button></header>
    {sheet==="report"&&<><p>Why are you reporting this post?</p>{["Spam","Harassment or bullying","Hate speech","Nudity or sexual content","Violence","Scam or fraud","False information","Something else"].map(item=><label className="post-report-reason" key={item}><input type="radio" name="post-report-reason" checked={reason===item} onChange={()=>setReason(item)}/>{item}</label>)}{reason&&<><p>Tell us a little more so our team can review it.</p><textarea value={details} onChange={e=>setDetails(e.target.value)} maxLength={1000} placeholder="Add details (at least 5 characters)…"/><button type="button" disabled={busy||details.trim().length<5} onClick={()=>void submitReport()}>Submit</button></>}</>}
