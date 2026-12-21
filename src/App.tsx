@@ -311,7 +311,7 @@ function App(){
  async function signOut(){
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}
   catch{setError("Could not sign out because the server could not be reached. Please try again.");return;}
-  setUser(null);setPosts([]);setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setOpenComments(null);setConversations([]);setSelectedConversation(null);setSelectedAIChat(false);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
+  setUser(null);setPosts([]);setSponsoredAds([]);setGroupSponsoredAds([]);setMarketplaceSponsoredAds([]);setDraft("");setSearch("");setSearchResults([]);setIncoming([]);setOutgoing([]);setFriends([]);setGroups([]);setNotifications([]);setUnread(0);setComments({});setCommentDrafts({});setConversations([]);setSelectedConversation(null);setSelectedAIChat(false);setMessages([]);setMessageDraft("");setListings([]);setOrders([]);setLoginPassword("");setLoginError("");setNotice("");setAuthView("signin");
  }
  async function switchSavedAccount(account:SavedAccount){
   setAccountSwitcherOpen(false);
@@ -478,7 +478,7 @@ function App(){
   const postId=typeof postOrId==="string"?postOrId:postOrId.id;
   if(window.location.pathname!=="/post/"+encodeURIComponent(postId)){persistScreenState();window.history.pushState({circloRoute:true,circloPostDetail:true,returnScrollY:window.scrollY},"","/post/"+encodeURIComponent(postId));setRouteRevision(v=>v+1);}
   // A post detail route owns its comments inline; never leave the feed comments sheet mounted over it.
-  setOpenComments(null);
+  
   setPostDetailUnavailable(false);setPostDetailLoading(true);setPostDetail(typeof postOrId==="string"?null:postOrId);
   const requestPath="/api/posts/"+encodeURIComponent(postId);
   try{
