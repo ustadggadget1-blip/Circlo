@@ -522,13 +522,11 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 
 /* Post comments bottom sheet */
 .comment-stat{padding:0;border:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-.comments-sheet-header svg,.comment-compose-field svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .comment-sheet-avatar{display:grid;flex:0 0 36px;place-items:center;width:36px;height:36px;overflow:hidden;border-radius:50%;background:var(--page);color:var(--navy);font-size:11px;font-weight:700}
 .comment-sheet-avatar img{width:100%;height:100%;object-fit:cover}
 .comment-sheet-meta{display:flex;align-items:center;gap:14px;padding:5px 10px;color:var(--muted);font-size:11px}
 .comment-sheet-meta button{padding:0;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700}
 .comment-sheet-meta button.comment-liked{color:var(--danger)}
-.comment-replying button{border:0;background:transparent;color:var(--navy);font-weight:700}
 
 
 
@@ -689,35 +687,13 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .listing-photo-progress i{display:block;height:100%;background:var(--teal);transition:width .12s linear}
 
 /* Comment threads: compact nesting and accessible reply actions */
-.comment-sheet-reply .comment-sheet-avatar{flex-basis:28px;width:28px;height:28px;font-size:9px}
-.comment-sheet-reply .comment-sheet-content{max-width:calc(100% - 36px)}
-.comment-sheet-reply .comment-sheet-bubble{padding:8px 10px}
-.comment-sheet-reply .comment-sheet-meta{gap:10px;padding-left:7px}
-.comment-sheet-reply .comment-sheet-meta time{font-size:10px}
-.comment-replying>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.comment-replying strong,.comment-mention-token{color:var(--teal);font-weight:800}
-.comment-replying button{flex:0 0 28px;width:28px;height:28px;border-radius:50%;font-size:19px}
-.comment-mention-token{flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.comment-more{font-size:16px!important;line-height:1}
 .comment-edit-inline button{padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font-size:11px;font-weight:700}
 .comment-edit-inline{display:grid;gap:7px;margin-top:7px}
 .comment-edit-inline textarea{width:100%;min-height:64px;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--navy);font:inherit;font-size:13px}
 .comment-edit-inline>div{display:flex;justify-content:flex-end;gap:7px}
-.comment-deleted .comment-sheet-bubble p{color:var(--muted);font-style:italic}
 .notification-row{width:100%;border:0;text-align:left;cursor:pointer}
-@media(max-width:380px){
- .comments-sheet-list{padding-left:10px;padding-right:10px}
- .comment-thread-controls{margin-left:38px;column-gap:6px}
- .comment-sheet-row{gap:8px}
- .comment-sheet-avatar{flex-basis:32px;width:32px;height:32px}
- .comment-sheet-content{max-width:calc(100% - 40px)}
- .comment-sheet-reply .comment-sheet-avatar{flex-basis:26px;width:26px;height:26px}
- .comment-sheet-reply .comment-sheet-content{max-width:calc(100% - 34px)}
- .comment-sheet-meta{gap:10px;padding-left:7px}
- .comment-compose-field{gap:5px;padding-left:10px}
-}
 
-@keyframes comment-target-pulse{0%{background:color-mix(in srgb,var(--teal) 20%,var(--page))}100%{background:var(--page)}}
+
 
 
 
@@ -1560,7 +1536,7 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .action-menu .action-menu-copy{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .action-menu .action-menu-copy strong{display:block;font-size:16px;line-height:20px;font-weight:650;white-space:nowrap;overflow:visible;text-overflow:clip}
 .action-menu .action-menu-copy small{display:block;margin:0;color:var(--muted);font-size:13px;line-height:17px;white-space:normal}
-.action-menu .action-menu-row.danger,.action-menu .action-menu-row.danger .action-menu-copy strong{color:var(--coral)}
+.action-menu .action-menu-row.danger,.action-menu .action-menu-row.danger .action-menu-copy strong{color:var(--danger)}
 .action-menu .action-menu-row:disabled{opacity:.55}
 .post-detail-comment-menu{z-index:1201}
 .post-detail-comment-like{display:inline-flex;align-items:center;gap:5px}

@@ -11,9 +11,10 @@ export function ActionMenu({anchor,onClose,children,className="",label="Options"
   const place=()=>{
    const rect=anchor.getBoundingClientRect(),width=Math.min(300,window.innerWidth-32);
    const below=Math.max(0,window.innerHeight-rect.bottom-16),above=Math.max(0,rect.top-16);
-   const flip=below<Math.min(estimatedHeight,360)&&above>below;
+   const contentHeight=root.current?.scrollHeight||estimatedHeight;
+   const flip=below<contentHeight&&above>below;
    const available=Math.max(96,flip?above:below);
-   const top=flip?Math.max(8,rect.top-Math.min(estimatedHeight,available)-6):Math.min(window.innerHeight-24,rect.bottom+6);
+   const top=flip?Math.max(8,rect.top-Math.min(contentHeight,available)-6):Math.min(window.innerHeight-24,rect.bottom+6);
    setPosition({top,left:Math.max(16,Math.min(rect.right-width,window.innerWidth-width-16)),maxHeight:available});
   };
   place();window.addEventListener("resize",place);
