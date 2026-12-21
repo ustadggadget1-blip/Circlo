@@ -740,9 +740,15 @@ function App(){
   await openPostDetail(postId);
   setNotifications(current=>current.map(n=>n.id===item.id?{...n,read_at:n.read_at||new Date().toISOString()}:n));
   if(commentId){
+   const data=await api<{comments:any[]}>("/api/posts/"+encodeURIComponent(postId)+"/comments");
+   const rows=data.comments||[];
+   setComments(current=>({...current,[postId]:rows}));
+   const target=rows.find(row=>row.id===commentId);
+   const rootId=target?.root_comment_id||target?.parent_id;
+   if(rootId)setExpandedCommentThreads(current=>({...current,[rootId]:true}));
    setHighlightedCommentId(commentId);
-   window.setTimeout(()=>document.getElementById("comment-"+commentId)?.scrollIntoView({behavior:"smooth",block:"center"}),250);
-   window.setTimeout(()=>setHighlightedCommentId(current=>current===commentId?null:current),2250);
+   window.setTimeout(()=>document.getElementById("comment-"+commentId)?.scrollIntoView({behavior:"smooth",block:"center"}),350);
+   window.setTimeout(()=>setHighlightedCommentId(current=>current===commentId?null:current),2350);
   }
  }
  async function toggleCommentReaction(postId:string,commentId:string,reaction:string|null){
