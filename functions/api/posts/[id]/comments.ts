@@ -53,14 +53,15 @@ export const onRequestPost=async({request,env,params}:Context):Promise<Response>
   const allowed=post.visibility==="friends"?!!(await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(post.author_id,user.id,user.id,post.author_id).first()):false;
   if(!allowed)return json({error:"You cannot comment on this post."},403);
  }
- let body:{text?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
+ let body:{text?:string;parentCommentId?:string;parentId?:string}; try{body=await request.json();}catch{return json({error:"Invalid request body."},400);}
  const text=(body.text||"").trim(); if(!text||text.length>2000) return json({error:"Comments must contain 1–2,000 characters."},400);
  const decision=await moderateUserText(env,text);
  const publish=decision.status==="allowed"||decision.status==="disabled";
  const id=crypto.randomUUID();
  let parentId:string|null=null,rootCommentId:string|null=null,replyToUserId:string|null=null;
- if(body.parentId){
-  const parent=await env.DB.prepare("SELECT id,author_id,parent_id,root_comment_id FROM post_comments WHERE id=? AND post_id=? AND status='visible'").bind(body.parentId,params.id).first<{id:string;author_id:string;parent_id:string|null;root_comment_id:string|null}>();
+ const requestedParentId=body.parentCommentId||body.parentId;
+ if(requestedParentId){
+  const parent=await env.DB.prepare("SELECT id,author_id,parent_id,root_comment_id FROM post_comments WHERE id=? AND post_id=? AND status='visible'").bind(requestedParentId,params.id).first<{id:string;author_id:string;parent_id:string|null;root_comment_id:string|null}>();
   if(!parent)return json({error:"Reply target not found."},404);
   parentId=parent.root_comment_id||parent.parent_id||parent.id;
   rootCommentId=parent.root_comment_id||parent.parent_id||parent.id;
