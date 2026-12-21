@@ -26,7 +26,7 @@ export function ActionMenu({anchor,onClose,children,className="",label="Options"
    if(target instanceof Node&&(root.current?.contains(target)||anchor.contains(target)))return;
    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();closeRef.current();
   };
-  const scroll=()=>closeRef.current();
+  const scroll=(event:Event)=>{const target=event.target;if(target instanceof Node&&root.current?.contains(target))return;closeRef.current();};
   const back=()=>closeRef.current();
   const key=(event:KeyboardEvent)=>{if(event.key==="Escape"||event.key==="Backspace"){event.preventDefault();closeRef.current();}};
   window.history.pushState({...window.history.state,circloActionMenu:true},"",window.location.href);
