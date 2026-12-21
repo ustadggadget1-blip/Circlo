@@ -60,10 +60,10 @@ export default function PostActionMenu({post,currentUserId,anchor,isFollowing=fa
    {row(prefs.commentsEnabled?"Turn off comments":"Turn on comments","message",()=>void run(prefs.commentsEnabled?"comments_off":"comments_on",undefined,prefs.commentsEnabled?"Comments turned off":"Comments turned on"))}
    {row(post.sharing_enabled===0?"Turn on sharing":"Turn off sharing","share",()=>void run(post.sharing_enabled===0?"sharing_on":"sharing_off",undefined,post.sharing_enabled===0?"Sharing turned on":"Sharing turned off"))}
    {row(prefs.isPinned?"Unpin from profile":"Pin to profile","pin",()=>void run(prefs.isPinned?"unpin":"pin",undefined,prefs.isPinned?"Post unpinned":"Post pinned"))}
-   {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"),"Add this to your saved items")}
+   {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"),prefs.isSaved?"Remove this from your saved items":"Add this to your saved items")}
    {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}   {row("Delete post","trash",()=>setSheet("delete"),undefined,true)}
-  </>:myShare?<> 
-   {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"))}
+  </>:post.shared_post_id?<> 
+   {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"),prefs.isSaved?"Remove this from your saved items":"Add this to your saved items")}
    {row("Copy link","copy",()=>void run("copy",undefined,"Link copied"))}
   </>:<>
    {row(prefs.isSaved?"Unsave post":"Save post","bookmark",()=>void run(prefs.isSaved?"unsave":"save",undefined,prefs.isSaved?"Post removed from Saved":"Post saved"),"Add this to your saved items")}
