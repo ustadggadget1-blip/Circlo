@@ -252,7 +252,7 @@ button{transition:background-color .13s ease,color .13s ease,transform .13s ease
 .post-editor-author select{width:max-content;border:0;border-radius:6px;background:var(--page);padding:4px 8px;color:var(--muted);font-size:12px}
 .post-editor textarea{width:100%;min-height:42vh;resize:vertical;border:0;outline:0;background:transparent;color:var(--navy);font:inherit;font-size:19px}
 .post-editor>small{align-self:flex-end;color:var(--muted)}
-
+@media(max-width:380px){.home-composer-card{padding:10px}.home-composer-actions button{gap:4px;font-size:11px}}
 
 
 /* Groups discovery and membership layout */
@@ -1434,16 +1434,7 @@ html,body,#root{width:100%;max-width:100%;overflow-x:hidden}
 .unfriend-sheet>button:last-child{width:100%;min-height:44px;margin-top:10px}
 .reaction-user-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}
 .reaction-user-actions button{min-height:40px;padding:0 9px;white-space:nowrap}
-@media(max-width:380px){
- .profile-friend-row{gap:7px}
- .profile-friend-actions{gap:4px}
- .profile-friend-actions button{max-width:90px;padding:0 7px;font-size:11px}
- .search-person-row{gap:7px}
- .search-person-actions{max-width:112px;flex-direction:column;align-items:stretch}
- .search-person-actions button{width:100%;max-width:112px;min-height:36px;height:36px;padding:0 6px;font-size:11px}
- .reaction-user-actions{flex-direction:column;align-items:stretch}
- .reaction-user-actions button{min-height:36px;padding:0 7px;font-size:11px}
-}
+
 
 
 /* Inner search and create-sheet header behavior. */
