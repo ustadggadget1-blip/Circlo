@@ -1,10 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { CIRCLO_BUILD_VERSION } from "./buildVersion";
 import "./styles.css";
 import "./auth-checkbox.css";
 
-const APP_VERSION = "1.0.3";
+const APP_VERSION = CIRCLO_BUILD_VERSION;
 console.info(`Circlo build version: ${APP_VERSION}`);
 
 async function checkForNewBuild() {
