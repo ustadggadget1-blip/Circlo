@@ -1633,3 +1633,8 @@ button{appearance:none;-webkit-appearance:none;font:inherit;border:0;background:
 .feeling-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 0}
 .feeling-picker-grid>button{min-width:0;min-height:42px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--navy)}
 @media(max-width:380px){.wallet-heading h1{font-size:18px}.wallet-actions>button{flex:1 1 100%}}
+
+
+/* Keep composer pickers above the full-screen post editor on mobile and desktop. */
+.composer-subpanel-overlay{z-index:1201!important;}
+.composer-subpanel-overlay .create-sheet{position:relative;z-index:1202;}
