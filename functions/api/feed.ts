@@ -62,7 +62,10 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  ORDER BY CASE WHEN ? IS NOT NULL AND ? IS NULL AND p.pinned_at IS NOT NULL THEN 0 ELSE 1 END,p.created_at DESC,p.id DESC LIMIT ?
  `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),url.searchParams.get("author"),viewer.id,mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,url.searchParams.get("author"),beforeAt,limit).all<FeedRow>();
  const rawPosts=rows.results||[];
- const posts=rawPosts.map(({media_json,shared_media_json,...post})=>({
+ // When a share and its original both land in this feed page, render the original only inside the share card.
+ const sharedOriginalIds=new Set(rawPosts.filter(post=>!!post.shared_post_id).map(post=>post.original_post_id));
+ const feedRows=rawPosts.filter(post=>!!post.shared_post_id||!sharedOriginalIds.has(post.id));
+ const posts=feedRows.map(({media_json,shared_media_json,...post})=>({
   ...post,
   media:(()=>{try{return JSON.parse(media_json||"[]");}catch{return [];}})(),
   shared_post_id:post.shared_post_id||null,
