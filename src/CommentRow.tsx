@@ -12,7 +12,7 @@ type CommentRowProps = {
   avatarAriaLabel?: string;
   avatarFallback?: ReactNode;
   onAvatarClick?: () => void;
-  contentClassName: string;
+  contentClassName?: string;
   bubbleClassName?: string;
   onBubbleContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
   header?: ReactNode;
@@ -26,7 +26,7 @@ export default function CommentRow({
   avatarAriaLabel, avatarFallback, onAvatarClick, contentClassName, bubbleClassName,
   onBubbleContextMenu, header, children, footer, overlay,
 }: CommentRowProps) {
-  const content = (
+  const content = contentClassName ? (
     <div className={contentClassName}>
       {bubbleClassName ? (
         <div className={bubbleClassName} onContextMenu={onBubbleContextMenu}>{header}{children}</div>
@@ -34,7 +34,7 @@ export default function CommentRow({
       {footer}
       {overlay}
     </div>
-  );
+  ) : children;
   const avatar = (
     <Avatar as={onAvatarClick ? "button" : undefined} onClick={onAvatarClick} ariaLabel={avatarAriaLabel}
       name={avatarName} avatarKey={avatarKey} size={avatarSize} className={avatarClassName}>
