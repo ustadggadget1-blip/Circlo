@@ -30,5 +30,6 @@
     console.info("No element extends beyond window.innerWidth.");
   }
   console.groupEnd();
+  window.__CIRCLO_OVERFLOW_OFFENDERS__ = offenders.map(({ element, ...details }) => details);
   return offenders;
 })();
