@@ -446,7 +446,12 @@ function App(){
     createdId=data.post.id;
     let publishedPost=data.post;
     if(postMediaFile){const media=await uploadPostMedia(data.post.id,postMediaFile);publishedPost={...data.post,media:[media]};}
-    setPosts(current=>[publishedPost,...current]);if(publishedPost.media?.some(media=>media.type==="video"))setReelPosts(current=>[publishedPost,...current.filter(item=>item.id!==publishedPost.id)]);setNotice("Your post is live.");
+    // Reconcile the optimistic insert with the authoritative feed so the newly
+    // published post remains visible after the composer closes.
+    setPosts(current=>[publishedPost,...current.filter(item=>item.id!==publishedPost.id)]);
+    if(publishedPost.media?.some(media=>media.type==="video"))setReelPosts(current=>[publishedPost,...current.filter(item=>item.id!==publishedPost.id)]);
+    await loadFeed();
+    setNotice("Your post is live.");
    }else{throw new Error("The server did not confirm that your post was published. Your draft is still here; please try again.");}
    setDraft("");setPostMediaFile(null);setComposerSharedPost(null);setComposerOpen(false);setReelComposerMode(false);
   }catch(e){
