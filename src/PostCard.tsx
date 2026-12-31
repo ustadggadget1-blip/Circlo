@@ -36,6 +36,7 @@ type Variant = "feed" | "detail" | "embedded" | "compact";
 type PostCardProps = {
   variant: Variant;
   post: PostCardData;
+  cardClassName?: string;
   currentUserId?: string;
   onOpenPost: (postId: string) => void;
   onOpenProfile?: (username: string) => void;
@@ -140,7 +141,7 @@ export default function PostCard(props: PostCardProps) {
   const onProfile = () => props.onOpenProfile?.(post.username);
 
   return (
-    <article className={isDetail ? "post-detail-page-card" : "post-card"} onClick={props.openBlank ? openBlank : undefined}>
+    <article className={props.cardClassName || (isDetail ? "post-detail-page-card" : "post-card")} onClick={props.openBlank ? openBlank : undefined}>
       <div className="post-head">
         <Avatar as={props.onOpenProfile && props.avatarClickable !== false ? "button" : undefined} onClick={onProfile} ariaLabel={"Open " + authorName + " profile"} name={authorName} avatarKey={post.avatar_key} size={isDetail ? 40 : 40} className="user-avatar post-profile-trigger"/>
         <div className="post-author">
