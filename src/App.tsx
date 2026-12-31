@@ -239,7 +239,7 @@ function App(){
   const [friendsSearch,setFriendsSearch]=useState("");
   const [friendSuggestions,setFriendSuggestions]=useState<FriendRow[]>([]);
   const [birthdays,setBirthdays]=useState<FriendRow[]>([]);
- const [profileTab,setProfileTab]=useState<"Posts"|"About"|"Photos"|"Reels"|"Friends">(()=>{try{return (localStorage.getItem("circlo_profile_tab") as "Posts"|"About"|"Photos"|"Reels"|"Friends")||"Posts";}catch{return "Posts";}});
+ const [profileTab,setProfileTab]=useState<"Posts"|"About"|"Photos"|"Reels"|"Friends"|"Wallet">(()=>{try{return (localStorage.getItem("circlo_profile_tab") as "Posts"|"About"|"Photos"|"Reels"|"Friends"|"Wallet")||"Posts";}catch{return "Posts";}});
  const [profileFriends,setProfileFriends]=useState<FriendRow[]>([]); const [profileFriendsVisible,setProfileFriendsVisible]=useState(true); const [profileConnectionType,setProfileConnectionType]=useState<"friends"|"followers"|"following">("friends");
  const [profileEditOpen,setProfileEditOpen]=useState(false);
  const [profileNameDraft,setProfileNameDraft]=useState("");
