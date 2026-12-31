@@ -2,7 +2,7 @@ name: Circlo CI
 
 on:
   push:
-    branches: [main, feature/circlo-separate-admin-panel]
+    branches: [main, feature/circlo-separate-admin-panel, fix/unified-post-renderers-20261231]
   pull_request:
     branches: [main]
 
