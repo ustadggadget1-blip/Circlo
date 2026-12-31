@@ -195,6 +195,8 @@ function App(){
  const [postMediaPreviewUrl,setPostMediaPreviewUrl]=useState("");
  const postMediaInputRef=useRef<HTMLInputElement|null>(null);
  const [reelPosts,setReelPosts]=useState<Post[]>([]);
+ const reactionVersions=useRef(new Map<string,number>());
+ const reactionQueues=useRef(new Map<string,Promise<unknown>>());
  const [reelComposerMode,setReelComposerMode]=useState(false);
  const [loading,setLoading]=useState(false);
  const [posting,setPosting]=useState(false);
@@ -451,13 +453,25 @@ function App(){
   }finally{setPosting(false);}
  }
  async function reactTo(post:Post,reaction:string|null){
-  const previous=post.my_reaction;const optimisticCount=Math.max(0,post.reaction_count+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
-  const update=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:optimisticCount}:item);
-  setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:reaction,reaction_count:optimisticCount}:current);
-  try{const data=await api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction})});const apply=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item);setPosts(current=>apply(current));setProfilePosts(current=>apply(current));setReelPosts(current=>apply(current));setGroupPosts(current=>apply(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:data.reaction,reaction_count:data.reactionCount}:current);}
-  catch(e){const rollback=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:post.reaction_count}:item);setPosts(current=>rollback(current));setProfilePosts(current=>rollback(current));setReelPosts(current=>rollback(current));setGroupPosts(current=>rollback(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:previous,reaction_count:post.reaction_count}:current);setError(e instanceof Error?e.message:"Reaction failed. Try again.");}
- }
- function updateShareCounts(postId:string,count:number){
+   const currentPost=[...posts,...profilePosts,...reelPosts,...groupPosts].find(item=>item.id===post.id)||post;
+   const previous=currentPost.my_reaction;
+   const optimisticCount=Math.max(0,currentPost.reaction_count+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
+   const version=(reactionVersions.current.get(post.id)||0)+1;reactionVersions.current.set(post.id,version);
+   const update=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:optimisticCount}:item);
+   setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:reaction,reaction_count:optimisticCount}:current);
+   const previousRequest=reactionQueues.current.get(post.id)||Promise.resolve();
+   const requestPromise=previousRequest.catch(()=>{}).then(()=>api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction})}));
+   reactionQueues.current.set(post.id,requestPromise);
+   try{const data=await requestPromise;if(reactionVersions.current.get(post.id)!==version)return;
+    const apply=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item);
+    setPosts(current=>apply(current));setProfilePosts(current=>apply(current));setReelPosts(current=>apply(current));setGroupPosts(current=>apply(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:data.reaction,reaction_count:data.reactionCount}:current);
+   }catch(e){if(reactionVersions.current.get(post.id)===version){
+    const rollbackCount=Math.max(0,optimisticCount+(previous===reaction?0:previous&&reaction?0:previous?1:-1));
+    const rollback=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:rollbackCount}:item);
+    setPosts(current=>rollback(current));setProfilePosts(current=>rollback(current));setReelPosts(current=>rollback(current));setGroupPosts(current=>rollback(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:previous,reaction_count:rollbackCount}:current);setError(e instanceof Error?e.message:"Reaction failed. Try again.");
+   }}finally{if(reactionQueues.current.get(post.id)===requestPromise)reactionQueues.current.delete(post.id);}
+  }
+  function updateShareCounts(postId:string,count:number){
   const update=<T extends {id:string;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId?{...row,share_count:count}:row);
   setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setSearchPosts(current=>current.map(row=>row.id===postId?{...row,share_count:count}:row));setPostDetail(current=>current?update([current])[0]:current);
  }
@@ -820,8 +834,19 @@ function App(){
   if(window.location.pathname!==target){persistScreenState();window.history.pushState({circloRoute:true,circloGroup:true,circloTab:"Menu"},"",target);}
   setRouteRevision(v=>v+1);window.scrollTo(0,0);await loadGroupById(group.id);
  }
- async function reactToGroupPost(post:GroupPost,reaction:string|null){const next=post.my_reaction===reaction?null:reaction;try{const data=await api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction:next})});setGroupPosts(current=>current.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item));}catch(e){setError(e instanceof Error?e.message:"Could not save your reaction.");}}
- async function saveGroupPostEdit(post:GroupPost){const text=editingGroupPostDraft.trim();if(!text||groupPostActionBusy)return;setGroupPostActionBusy(true);try{const data=await api<{body:string;edited_at:string}>("/api/posts/"+encodeURIComponent(post.id),{method:"PUT",body:JSON.stringify({text})});setGroupPosts(current=>current.map(item=>item.id===post.id?{...item,body:data.body,edited_at:data.edited_at}:item));setEditingGroupPost(null);setEditingGroupPostDraft("");setNotice("Group post updated.");}catch(e){setError(e instanceof Error?e.message:"Could not update this post.");}finally{setGroupPostActionBusy(false);}}
+ async function reactToGroupPost(post:GroupPost,reaction:string|null){
+   const current=groupPosts.find(item=>item.id===post.id)||post;const previous=current.my_reaction;const currentCount=current.reaction_count;
+   const optimisticCount=Math.max(0,currentCount+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
+   const version=(reactionVersions.current.get(post.id)||0)+1;reactionVersions.current.set(post.id,version);
+   setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:optimisticCount}:item));
+   const previousRequest=reactionQueues.current.get(post.id)||Promise.resolve();
+   const requestPromise=previousRequest.catch(()=>{}).then(()=>api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction})}));
+   reactionQueues.current.set(post.id,requestPromise);
+   try{const data=await requestPromise;if(reactionVersions.current.get(post.id)===version)setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item));}
+   catch(e){if(reactionVersions.current.get(post.id)===version){setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:currentCount}:item));setError(e instanceof Error?e.message:"Could not save your reaction.");}}
+   finally{if(reactionQueues.current.get(post.id)===requestPromise)reactionQueues.current.delete(post.id);}
+  }
+  async function saveGroupPostEdit(post:GroupPost){const text=editingGroupPostDraft.trim();if(!text||groupPostActionBusy)return;setGroupPostActionBusy(true);try{const data=await api<{body:string;edited_at:string}>("/api/posts/"+encodeURIComponent(post.id),{method:"PUT",body:JSON.stringify({text})});setGroupPosts(current=>current.map(item=>item.id===post.id?{...item,body:data.body,edited_at:data.edited_at}:item));setEditingGroupPost(null);setEditingGroupPostDraft("");setNotice("Group post updated.");}catch(e){setError(e instanceof Error?e.message:"Could not update this post.");}finally{setGroupPostActionBusy(false);}}
  async function deleteGroupPost(post:GroupPost){if(groupPostActionBusy||!window.confirm("Delete this group post? This cannot be undone."))return;setGroupPostActionBusy(true);try{await api("/api/posts/"+encodeURIComponent(post.id),{method:"DELETE"});setGroupPosts(current=>current.filter(item=>item.id!==post.id));setGroupComments(current=>{const next={...current};delete next[post.id];return next;});setNotice("Group post deleted.");}catch(e){setError(e instanceof Error?e.message:"Could not delete this post.");}finally{setGroupPostActionBusy(false);}}
  async function saveGroupComment(comment:GroupComment){const text=editingGroupCommentDraft.trim();if(!text||groupCommentActionBusy)return;setGroupCommentActionBusy(true);try{const data=await api<{body:string}>("/api/comments/"+encodeURIComponent(comment.id),{method:"PATCH",body:JSON.stringify({text})});setGroupComments(current=>({...current,[comment.post_id]:(current[comment.post_id]||[]).map(item=>item.id===comment.id?{...item,body:data.body}:item)}));setEditingGroupComment(null);setEditingGroupCommentDraft("");setNotice("Comment updated.");}catch(e){setError(e instanceof Error?e.message:"Could not update this comment.");}finally{setGroupCommentActionBusy(false);}}
  async function deleteGroupComment(comment:GroupComment){if(groupCommentActionBusy||!window.confirm("Delete this comment?"))return;setGroupCommentActionBusy(true);try{await api("/api/comments/"+encodeURIComponent(comment.id),{method:"DELETE"});setGroupComments(current=>({...current,[comment.post_id]:(current[comment.post_id]||[]).filter(item=>item.id!==comment.id)}));setGroupPosts(current=>current.map(item=>item.id===comment.post_id?{...item,comment_count:Math.max(0,item.comment_count-1)}:item));setNotice("Comment deleted.");}catch(e){setError(e instanceof Error?e.message:"Could not delete this comment.");}finally{setGroupCommentActionBusy(false);}}
