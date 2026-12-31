@@ -1584,3 +1584,16 @@ button{appearance:none;-webkit-appearance:none;font:inherit;border:0;background:
  .post-detail-page-card>.post-head,.post-detail-page-card>.post-body,.post-detail-page-card>.post-media,.post-detail-page-card>.shared-post-embed{max-width:calc(100% - 32px);min-width:0}
  .post-detail-page-stats{gap:12px;padding-left:0;padding-right:0}
 }
+
+
+.post-detail-comment-like.liked{color:var(--teal)}
+.post-detail-comment-like.liked svg{fill:var(--teal)!important;stroke:var(--teal)!important}
+.post-detail-page-stats .reaction-summary-label{white-space:nowrap}
+.post-detail-page-stats .reaction-count-trigger{min-width:0;max-width:100%;white-space:nowrap}
+.post-detail-page-card>.post-head,.post-detail-page-card>.post-body,.post-detail-page-card>.post-media,.post-detail-page-card>.shared-post-embed{box-sizing:border-box}
+@media(max-width:380px){
+ .post-detail-page-stats{font-size:12px}
+ .post-detail-page-stats .post-detail-stats-meta{gap:12px}
+ .post-detail-page-stats .post-detail-stats-meta button{font-size:12px}
+ .post-detail-comment .comment-sheet-meta{gap:16px;flex-wrap:wrap}
+}
