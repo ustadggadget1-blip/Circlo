@@ -463,26 +463,19 @@ function App(){
  }
  async function openPostDetail(postOrId:Post|string){
   const postId=typeof postOrId==="string"?postOrId:postOrId.id;
-  if(window.location.pathname!=="/post/"+encodeURIComponent(postId)){persistScreenState();window.history.pushState({circloRoute:true,circloPostDetail:true,returnScrollY:window.scrollY},"","/post/"+encodeURIComponent(postId));setRouteRevision(v=>v+1);}
-  // A post detail route owns its comments inline; never leave the feed comments sheet mounted over it.
-  
-  setPostDetailUnavailable(false);setPostDetailLoading(true);setPostDetail(typeof postOrId==="string"?null:postOrId);
-  const requestPath="/api/posts/"+encodeURIComponent(postId);
-  try{
-   const data=await api<{post:Post}>(requestPath);
-   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setPostDetail(data.post);
-  }catch{
-   if(window.location.pathname==="/post/"+encodeURIComponent(postId)){setPostDetail(null);setPostDetailUnavailable(true);}
-  }finally{
-   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setPostDetailLoading(false);
+  const targetPath="/post/"+encodeURIComponent(postId);
+  if(window.location.pathname!==targetPath){
+   persistScreenState();
+   window.history.pushState({circloRoute:true,circloPostDetail:true,returnScrollY:window.scrollY},"",targetPath);
   }
-  // Always refresh comments for the selected post instead of relying on feed-sheet cache.
-  try{
-   const data=await api<{comments:any[]}>(requestPath+"/comments");
-   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setComments(current=>({...current,[postId]:data.comments||[]}));
-  }catch(e){
-   if(window.location.pathname==="/post/"+encodeURIComponent(postId))setError(e instanceof Error?e.message:"Could not load this post's comments.");
-  }
+  // The route effects are the single owner of post and comment loading.
+  // Clearing the selected data prevents the feed card and detail route from
+  // racing two independent requests for the same comment thread.
+  setPostDetail(null);
+  setComments(current=>{const next={...current};delete next[postId];return next;});
+  setPostDetailUnavailable(false);
+  setPostDetailLoading(true);
+  setRouteRevision(v=>v+1);
  }
  async function openEmbeddedPost(postId:string){await openPostDetail(postId);}
  useEffect(()=>{const handler=(event:Event)=>{const postId=(event as CustomEvent<{postId?:string}>).detail?.postId;if(postId)void openPostDetail(postId);};window.addEventListener("circlo:view-original-post",handler);return()=>window.removeEventListener("circlo:view-original-post",handler);},[]);
