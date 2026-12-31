@@ -82,6 +82,17 @@ test.describe("deployed shared-post flow (360x800)", () => {
       const sharedCaption = page.locator(".shared-post-caption").filter({ hasText: caption }).first();
       await expect(sharedCaption).toBeVisible({ timeout: 20_000 });
       await page.screenshot({ path: "test-results/circlo-feed-360x800.png", fullPage: true });
+      const likeButton = page.locator(".post-card").filter({ hasText: caption }).first().locator(".post-actions .reaction-like-button");
+      await likeButton.click();
+      await expect.poll(async () => (await (await page.request.get("/api/posts/" + encodeURIComponent(sharedId))).json()).post.my_reaction).toBe("like");
+      await expect.poll(async () => (await (await page.request.get("/api/posts/" + encodeURIComponent(originalId))).json()).post.my_reaction).toBeNull();
+      await likeButton.click();
+      await expect.poll(async () => (await (await page.request.get("/api/posts/" + encodeURIComponent(sharedId))).json()).post.my_reaction).toBeNull();
+
+      await page.locator(".post-card").filter({ hasText: caption }).first().locator(".post-actions button").filter({ hasText: "Share" }).click();
+      await expect(page.getByRole("dialog", { name: "Share post" })).toBeVisible();
+      await page.getByRole("button", { name: "Close share sheet" }).click();
+
       const sharedFeedCard = page.locator(".post-card").filter({ hasText: caption }).first();
       await sharedFeedCard.locator(".comment-stat").click();
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
