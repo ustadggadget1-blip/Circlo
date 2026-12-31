@@ -53,6 +53,7 @@ type PostCardProps = {
   timeLabel?: string;
   authorName?: string;
   showAuthorLink?: boolean;
+  avatarClickable?: boolean;
   showVisibility?: boolean;
   statsMode?: "always" | "if-nonzero" | "never";
   statsClassName?: string;
@@ -138,7 +139,7 @@ export default function PostCard(props: PostCardProps) {
   return (
     <article className={isDetail ? "post-detail-page-card" : "post-card"} onClick={props.openBlank ? openBlank : undefined}>
       <div className="post-head">
-        <Avatar as={props.onOpenProfile ? "button" : undefined} onClick={onProfile} ariaLabel={"Open " + authorName + " profile"} name={authorName} avatarKey={post.avatar_key} size={isDetail ? 40 : 40} className="user-avatar post-profile-trigger"/>
+        <Avatar as={props.onOpenProfile && props.avatarClickable !== false ? "button" : undefined} onClick={onProfile} ariaLabel={"Open " + authorName + " profile"} name={authorName} avatarKey={post.avatar_key} size={isDetail ? 40 : 40} className="user-avatar post-profile-trigger"/>
         <div className="post-author">
           <strong>{props.showAuthorLink === false ? authorName : <button type="button" className="post-author-link" onClick={onProfile}>{authorName}</button>} <VerifiedBadge verified={post.verified} onClick={props.onVerifiedClick ? () => props.onVerifiedClick?.(post) : undefined}/></strong>
           <small>{props.timeLabel || post.created_at}{props.showVisibility === false ? null : <> · <VisibilityIcon visibility={post.visibility}/></>}</small>
