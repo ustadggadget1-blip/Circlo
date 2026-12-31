@@ -5,6 +5,20 @@ const email = process.env.CIRCLO_E2E_EMAIL;
 const password = process.env.CIRCLO_E2E_PASSWORD;
 const enabled = Boolean(baseURL && email && password);
 
+async function assertNoHorizontalOverflow(page: Page) {
+  await page.addScriptTag({ path: "scripts/check-horizontal-overflow.js" });
+  const offenders = await page.evaluate(() => (window as any).__CIRCLO_OVERFLOW_OFFENDERS__ || []);
+  const widths = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth,
+  }));
+  console.log("CIRCLO_OVERFLOW_AUDIT", JSON.stringify({ offenders, widths }));
+  expect(offenders).toHaveLength(0);
+  expect(widths.document).toBe(widths.viewport);
+  expect(widths.body).toBe(widths.viewport);
+}
+
 async function signIn(page: Page) {
   await page.goto("/");
   await page.locator("#circlo-email").fill(email!);
@@ -68,10 +82,16 @@ test.describe("deployed shared-post flow (360x800)", () => {
       const sharedCaption = page.locator(".shared-post-caption").filter({ hasText: caption }).first();
       await expect(sharedCaption).toBeVisible({ timeout: 20_000 });
       await page.screenshot({ path: "test-results/circlo-feed-360x800.png", fullPage: true });
+      const sharedFeedCard = page.locator(".post-card").filter({ hasText: caption }).first();
+      await sharedFeedCard.locator(".comment-stat").click();
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
+      await page.goBack();
+      await expect(sharedCaption).toBeVisible();
       await sharedCaption.click();
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await expect(page.locator(".post-detail-page")).toBeVisible();
       await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
+      await assertNoHorizontalOverflow(page);
 
       await page.locator(".post-detail-page-card .post-author-link").click();
       await expect(page).toHaveURL(new RegExp("/u/"));
@@ -88,17 +108,7 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await expect(page.locator(".post-detail-page")).toBeVisible();
       await page.screenshot({ path: "test-results/circlo-original-detail-360x800.png", fullPage: true });
 
-      await page.addScriptTag({ path: "scripts/check-horizontal-overflow.js" });
-      const offenders = await page.evaluate(() => (window as any).__CIRCLO_OVERFLOW_OFFENDERS__ || []);
-      const widths = await page.evaluate(() => ({
-        viewport: window.innerWidth,
-        document: document.documentElement.scrollWidth,
-        body: document.body.scrollWidth,
-      }));
-      console.log("CIRCLO_OVERFLOW_AUDIT", JSON.stringify({ offenders, widths }));
-      expect(offenders).toHaveLength(0);
-      expect(widths.document).toBe(widths.viewport);
-      expect(widths.body).toBe(widths.viewport);
+      await assertNoHorizontalOverflow(page);
     } finally {
       if (sharedId) await page.request.delete("/api/posts/" + encodeURIComponent(sharedId)).catch(() => undefined);
       if (originalId) await page.request.delete("/api/posts/" + encodeURIComponent(originalId)).catch(() => undefined);
