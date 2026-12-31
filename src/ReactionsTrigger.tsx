@@ -14,6 +14,22 @@ export default function ReactionsTrigger({kind,itemId,count,currentUserId,onProf
  const sheetRef=useRef<HTMLElement>(null);
  usePopupLayer({open,onClose:()=>setOpen(false),insideRefs:[sheetRef],closeOnOutside:false,closeOnEscape:false,closeOnNavigation:false});
  const cacheKey=currentUserId+":"+kind+":"+itemId;
+ const previousMyReaction=useRef<string|null>(myReaction);
+ useEffect(()=>{
+  const previous=previousMyReaction.current;
+  if(previous!==myReaction){
+   const cached=cache.current.get(cacheKey);
+   if(cached){
+    const counts={...cached.counts};
+    if(previous)counts[previous]=Math.max(0,(counts[previous]||0)-1);
+    if(myReaction)counts[myReaction]=(counts[myReaction]||0)+1;
+    const updated={...cached,counts};
+    cache.current.set(cacheKey,updated);
+    setData(current=>current?{...current,counts}:current);
+   }
+   previousMyReaction.current=myReaction;
+  }
+ },[myReaction,cacheKey]);
  const base=`/api/${kind==="post"?"posts":"comments"}/${encodeURIComponent(itemId)}/reactions`;
  useEffect(()=>{if(!summary||count<=0)return;let live=true;const cached=cache.current.get(cacheKey);if(cached)setData(cached);void request<Data>(base+"?"+new URLSearchParams({limit:"20"}).toString()).then(page=>{if(live){cache.current.set(cacheKey,page);setData(page);}}).catch(()=>{});return()=>{live=false;};},[summary,count,base,cacheKey,myReaction]);
  const load=useCallback(async(reset=false)=>{if(loading&&!reset)return;setLoading(true);try{const params=new URLSearchParams({limit:"20"});if(tab)params.set("type",tab);if(!reset&&data?.nextCursor)params.set("cursor",data.nextCursor);const page=await request<Data>(base+"?"+params.toString());setData(current=>reset||!current?page:{...page,users:[...current.users,...page.users]});if(reset&&!tab)cache.current.set(cacheKey,page);setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load reactions.");}finally{setLoading(false);}},[base,tab,data?.nextCursor,loading,cacheKey]);
