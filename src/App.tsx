@@ -204,8 +204,8 @@ function App(){
  const [posting,setPosting]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
- useEffect(()=>{if(!error)return;const timer=window.setTimeout(()=>setError(current=>current===error?"":current),3000);return()=>window.clearTimeout(timer);},[error]);
- useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(current=>current===notice?"":current),3000);return()=>window.clearTimeout(timer);},[notice]);
+ useEffect(()=>{if(!error)return;const timer=window.setTimeout(()=>setError(current=>current===error?"":current),1000);return()=>window.clearTimeout(timer);},[error]);
+ useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(current=>current===notice?"":current),1000);return()=>window.clearTimeout(timer);},[notice]);
  const [termsUpdateNotice,setTermsUpdateNotice]=useState<{document:string;version:number;title:string}|null>(null);
  const [searchType,setSearchType]=useState<"All"|"People"|"Groups"|"Posts"|"Marketplace">("All");
  const [searchLoading,setSearchLoading]=useState(false);
