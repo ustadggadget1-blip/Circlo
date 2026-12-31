@@ -440,14 +440,14 @@ function App(){
     return;
    }
    if(editingPost){const edited=await api<{ok:boolean;body?:string;edited_at?:string;pendingReview?:boolean;message?:string}>("/api/posts/"+encodeURIComponent(editingPost.id),{method:"PUT",body:JSON.stringify({text:draft.trim(),visibility,mediaPending:!!postMediaFile})});if(edited.pendingReview){setPosts(current=>current.filter(item=>item.id!==editingPost.id));setProfilePosts(current=>current.filter(item=>item.id!==editingPost.id));setReelPosts(current=>current.filter(item=>item.id!==editingPost.id));setPostDetail(current=>current?.id===editingPost.id?null:current);setNotice(edited.message||"Your edited post is hidden pending moderator review.");}else{const patch={body:edited.body||draft.trim(),visibility,edited_at:edited.edited_at};const update=(rows:Post[])=>rows.map(item=>item.id===editingPost.id?{...item,...patch}:item);setPosts(update);setProfilePosts(update);setReelPosts(update);setGroupPosts(current=>current.map(item=>item.id===editingPost.id?{...item,...patch}:item));setPostDetail(current=>current?.id===editingPost.id?{...current,...patch}:current);setNotice("Post updated.");}setEditingPost(null);setDraft("");setPostMediaFile(null);setComposerOpen(false);return;}
-    const data=await api<{post?:Post;pendingReview?:boolean;message?:string}>("/api/posts",{method:"POST",body:JSON.stringify({text:draft.trim(),visibility})});
+    const data=await api<{post?:Post;pendingReview?:boolean;message?:string}>("/api/posts",{method:"POST",body:JSON.stringify({text:draft.trim(),visibility,mediaPending:!!postMediaFile})});
    if(data.pendingReview){setNotice(data.message||"Your post is hidden pending moderator review.");}
    else if(data.post){
     createdId=data.post.id;
     let publishedPost=data.post;
     if(postMediaFile){const media=await uploadPostMedia(data.post.id,postMediaFile);publishedPost={...data.post,media:[media]};}
     setPosts(current=>[publishedPost,...current]);if(publishedPost.media?.some(media=>media.type==="video"))setReelPosts(current=>[publishedPost,...current.filter(item=>item.id!==publishedPost.id)]);setNotice("Your post is live.");
-   }
+   }else{throw new Error("The server did not confirm that your post was published. Your draft is still here; please try again.");}
    setDraft("");setPostMediaFile(null);setComposerSharedPost(null);setComposerOpen(false);setReelComposerMode(false);
   }catch(e){
    if(createdId)await api("/api/posts/"+encodeURIComponent(createdId),{method:"DELETE"}).catch(()=>{});
