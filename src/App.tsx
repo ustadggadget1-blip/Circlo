@@ -196,6 +196,7 @@ function App(){
  const postMediaInputRef=useRef<HTMLInputElement|null>(null);
  const [reelPosts,setReelPosts]=useState<Post[]>([]);
  const reactionVersions=useRef(new Map<string,number>());
+ const reactionStateRef=useRef(new Map<string,{reaction:string|null;count:number}>());
  const reactionQueues=useRef(new Map<string,Promise<unknown>>());
  const [reelComposerMode,setReelComposerMode]=useState(false);
  const [loading,setLoading]=useState(false);
@@ -453,23 +454,31 @@ function App(){
   }finally{setPosting(false);}
  }
  async function reactTo(post:Post,reaction:string|null){
-   const currentPost=[...posts,...profilePosts,...reelPosts,...groupPosts].find(item=>item.id===post.id)||post;
-   const previous=currentPost.my_reaction;
-   const optimisticCount=Math.max(0,currentPost.reaction_count+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
+   const displayed=[...posts,...profilePosts,...reelPosts,...groupPosts].find(item=>item.id===post.id)||post;
+   const snapshot=reactionStateRef.current.get(post.id)||{reaction:displayed.my_reaction,count:displayed.reaction_count};
+   const previous=snapshot.reaction;
+   const nextCount=Math.max(0,snapshot.count+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
+   reactionStateRef.current.set(post.id,{reaction,count:nextCount});
    const version=(reactionVersions.current.get(post.id)||0)+1;reactionVersions.current.set(post.id,version);
-   const update=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:optimisticCount}:item);
-   setPosts(current=>update(current));setProfilePosts(current=>update(current));setReelPosts(current=>update(current));setGroupPosts(current=>update(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:reaction,reaction_count:optimisticCount}:current);
+   const update=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:nextCount}:item);
+   setPosts(rows=>update(rows));setProfilePosts(rows=>update(rows));setReelPosts(rows=>update(rows));setGroupPosts(rows=>update(rows));setPostDetail(item=>item?.id===post.id?{...item,my_reaction:reaction,reaction_count:nextCount}:item);
    const previousRequest=reactionQueues.current.get(post.id)||Promise.resolve();
    const requestPromise=previousRequest.catch(()=>{}).then(()=>api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction})}));
    reactionQueues.current.set(post.id,requestPromise);
-   try{const data=await requestPromise;if(reactionVersions.current.get(post.id)!==version)return;
+   try{
+    const data=await requestPromise;
+    if(reactionVersions.current.get(post.id)!==version)return;
+    reactionStateRef.current.set(post.id,{reaction:data.reaction,count:data.reactionCount});
     const apply=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item);
-    setPosts(current=>apply(current));setProfilePosts(current=>apply(current));setReelPosts(current=>apply(current));setGroupPosts(current=>apply(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:data.reaction,reaction_count:data.reactionCount}:current);
-   }catch(e){if(reactionVersions.current.get(post.id)===version){
-    const rollbackCount=Math.max(0,optimisticCount+(previous===reaction?0:previous&&reaction?0:previous?1:-1));
-    const rollback=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:rollbackCount}:item);
-    setPosts(current=>rollback(current));setProfilePosts(current=>rollback(current));setReelPosts(current=>rollback(current));setGroupPosts(current=>rollback(current));setPostDetail(current=>current?.id===post.id?{...current,my_reaction:previous,reaction_count:rollbackCount}:current);setError(e instanceof Error?e.message:"Reaction failed. Try again.");
-   }}finally{if(reactionQueues.current.get(post.id)===requestPromise)reactionQueues.current.delete(post.id);}
+    setPosts(rows=>apply(rows));setProfilePosts(rows=>apply(rows));setReelPosts(rows=>apply(rows));setGroupPosts(rows=>apply(rows));setPostDetail(item=>item?.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item);
+   }catch(e){
+    if(reactionVersions.current.get(post.id)===version){
+     reactionStateRef.current.set(post.id,{reaction:previous,count:snapshot.count});
+     const rollback=<T extends {id:string;my_reaction:string|null;reaction_count:number}>(rows:T[])=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:snapshot.count}:item);
+     setPosts(rows=>rollback(rows));setProfilePosts(rows=>rollback(rows));setReelPosts(rows=>rollback(rows));setGroupPosts(rows=>rollback(rows));setPostDetail(item=>item?.id===post.id?{...item,my_reaction:previous,reaction_count:snapshot.count}:item);
+     setError(e instanceof Error?e.message:"Reaction failed. Try again.");
+    }
+   }finally{if(reactionQueues.current.get(post.id)===requestPromise)reactionQueues.current.delete(post.id);}
   }
   function updateShareCounts(postId:string,count:number){
   const update=<T extends {id:string;share_count?:number}>(rows:T[])=>rows.map(row=>row.id===postId?{...row,share_count:count}:row);
@@ -835,15 +844,18 @@ function App(){
   setRouteRevision(v=>v+1);window.scrollTo(0,0);await loadGroupById(group.id);
  }
  async function reactToGroupPost(post:GroupPost,reaction:string|null){
-   const current=groupPosts.find(item=>item.id===post.id)||post;const previous=current.my_reaction;const currentCount=current.reaction_count;
-   const optimisticCount=Math.max(0,currentCount+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
+   const displayed=groupPosts.find(item=>item.id===post.id)||post;
+   const snapshot=reactionStateRef.current.get(post.id)||{reaction:displayed.my_reaction,count:displayed.reaction_count};
+   const previous=snapshot.reaction;
+   const nextCount=Math.max(0,snapshot.count+(previous===reaction?0:previous&&reaction?0:reaction?1:-1));
+   reactionStateRef.current.set(post.id,{reaction,count:nextCount});
    const version=(reactionVersions.current.get(post.id)||0)+1;reactionVersions.current.set(post.id,version);
-   setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:optimisticCount}:item));
+   setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:reaction,reaction_count:nextCount}:item));
    const previousRequest=reactionQueues.current.get(post.id)||Promise.resolve();
    const requestPromise=previousRequest.catch(()=>{}).then(()=>api<{reaction:string|null;reactionCount:number}>("/api/posts/"+encodeURIComponent(post.id)+"/reaction",{method:"PUT",body:JSON.stringify({reaction})}));
    reactionQueues.current.set(post.id,requestPromise);
-   try{const data=await requestPromise;if(reactionVersions.current.get(post.id)===version)setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item));}
-   catch(e){if(reactionVersions.current.get(post.id)===version){setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:currentCount}:item));setError(e instanceof Error?e.message:"Could not save your reaction.");}}
+   try{const data=await requestPromise;if(reactionVersions.current.get(post.id)===version){reactionStateRef.current.set(post.id,{reaction:data.reaction,count:data.reactionCount});setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:data.reaction,reaction_count:data.reactionCount}:item));}}
+   catch(e){if(reactionVersions.current.get(post.id)===version){reactionStateRef.current.set(post.id,snapshot);setGroupPosts(rows=>rows.map(item=>item.id===post.id?{...item,my_reaction:previous,reaction_count:snapshot.count}:item));setError(e instanceof Error?e.message:"Could not save your reaction.");}}
    finally{if(reactionQueues.current.get(post.id)===requestPromise)reactionQueues.current.delete(post.id);}
   }
   async function saveGroupPostEdit(post:GroupPost){const text=editingGroupPostDraft.trim();if(!text||groupPostActionBusy)return;setGroupPostActionBusy(true);try{const data=await api<{body:string;edited_at:string}>("/api/posts/"+encodeURIComponent(post.id),{method:"PUT",body:JSON.stringify({text})});setGroupPosts(current=>current.map(item=>item.id===post.id?{...item,body:data.body,edited_at:data.edited_at}:item));setEditingGroupPost(null);setEditingGroupPostDraft("");setNotice("Group post updated.");}catch(e){setError(e instanceof Error?e.message:"Could not update this post.");}finally{setGroupPostActionBusy(false);}}
