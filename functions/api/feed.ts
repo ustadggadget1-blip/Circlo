@@ -63,8 +63,8 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  `).bind(viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,viewer.id,url.searchParams.get("author"),url.searchParams.get("author"),url.searchParams.get("author"),viewer.id,mediaType,mediaType,followingOnly?1:0,viewer.id,viewer.id,beforeAt,beforeAt,beforeAt,beforeId,url.searchParams.get("author"),beforeAt,limit).all<FeedRow>();
  const rawPosts=rows.results||[];
  // When a share and its original both land in this feed page, render the original only inside the share card.
- const sharedOriginalIds=new Set(rawPosts.filter(post=>!!post.shared_post_id).map(post=>post.original_post_id));
- const feedRows=rawPosts.filter(post=>!!post.shared_post_id||!sharedOriginalIds.has(post.id));
+ const sharedOriginalIds=new Set(rawPosts.filter(post=>!!(post.shared_post_id||post.share_id)).map(post=>post.original_post_id));
+ const feedRows=rawPosts.filter(post=>!!(post.shared_post_id||post.share_id)||!sharedOriginalIds.has(post.id));
  const posts=feedRows.map(({media_json,shared_media_json,...post})=>({
   ...post,
   media:(()=>{try{return JSON.parse(media_json||"[]");}catch{return [];}})(),
