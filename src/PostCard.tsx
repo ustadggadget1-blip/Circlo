@@ -74,6 +74,7 @@ type PostCardProps = {
   openBlank?: boolean;
   likeOutline?: boolean;
   asOriginal?: boolean;
+  embeddedClassName?: string;
 };
 
 function VisibilityIcon({ visibility }: { visibility?: string }) {
@@ -83,7 +84,7 @@ function VisibilityIcon({ visibility }: { visibility?: string }) {
   return <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" {...common}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>;
 }
 
-function EmbeddedCard({ post, onOpenPost, asOriginal = false }: { post: PostCardData; onOpenPost: (id: string) => void; asOriginal?: boolean }) {
+function EmbeddedCard({ post, onOpenPost, asOriginal = false, className, children }: { post: PostCardData; onOpenPost: (id: string) => void; asOriginal?: boolean; className?: string; children?: ReactNode }) {
   const original: EmbeddedPost | null = asOriginal ? post as EmbeddedPost : post.shared_post || null;
   const unavailable = !asOriginal && (!!post.shared_unavailable || !original);
   const openOriginal = (event?: MouseEvent<HTMLElement>) => {
@@ -98,7 +99,7 @@ function EmbeddedCard({ post, onOpenPost, asOriginal = false }: { post: PostCard
     }
   };
   return (
-    <section className="shared-post-embed" role={unavailable || !original ? "group" : "button"} tabIndex={unavailable || !original ? -1 : 0}
+    <section className={"shared-post-embed" + (className ? " " + className : "")} role={unavailable || !original ? "group" : "button"} tabIndex={unavailable || !original ? -1 : 0}
       aria-label={unavailable || !original ? "Unavailable shared content" : "Open original post"} onClick={openOriginal} onKeyDown={handleKeyDown}>
       {unavailable || !original ? (
         <div className="shared-post-unavailable"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>This content isn't available</span></div>
@@ -114,13 +115,14 @@ function EmbeddedCard({ post, onOpenPost, asOriginal = false }: { post: PostCard
           </div>)}
         </>
       )}
+      {children}
     </section>
   );
 }
 
 export default function PostCard(props: PostCardProps) {
   const { variant, post, onOpenPost } = props;
-  if (variant === "embedded") return <EmbeddedCard post={post} onOpenPost={onOpenPost} asOriginal={props.asOriginal}/>;
+  if (variant === "embedded") return <EmbeddedCard post={post} onOpenPost={onOpenPost} asOriginal={props.asOriginal} className={props.embeddedClassName}>{props.children}</EmbeddedCard>;
 
   const isDetail = variant === "detail";
   const statsMode = props.statsMode || "if-nonzero";
