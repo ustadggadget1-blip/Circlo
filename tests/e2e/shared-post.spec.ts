@@ -74,14 +74,14 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
 
       await page.locator(".post-detail-page-card .post-author-link").click();
-      await expect(page).toHaveURL(/\\/u\\//);
+      await expect(page).toHaveURL(new RegExp("/u/"));
       await page.goBack();
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
 
       const likeButtons = await page.locator(".reaction-like-button").evaluateAll(buttons =>
         buttons.map(button => button.textContent || "")
       );
-      expect(likeButtons.every(label => !/[\\u{1F300}-\\u{1FAFF}]/u.test(label))).toBeTruthy();
+      expect(likeButtons.every(label => !Array.from(label).some(char => { const code = char.codePointAt(0) || 0; return code >= 0x1F300 && code <= 0x1FAFF; }))).toBeTruthy();
 
       await page.locator(".shared-post-embed").click();
       await expect(page).toHaveURL(new RegExp("/post/" + originalId + "$"));
