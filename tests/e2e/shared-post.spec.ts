@@ -102,9 +102,18 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await page.goBack();
       await expect(sharedCaption).toBeVisible();
-      const cardBox = await sharedFeedCard.boundingBox();
-      expect(cardBox).toBeTruthy();
-      await sharedFeedCard.click({ position: { x: cardBox!.width - 5, y: cardBox!.height - 5 } });
+      const blankPoint = await sharedFeedCard.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        for (let y = 8; y < rect.height - 8; y += 8) {
+          for (let x = 8; x < rect.width - 8; x += 8) {
+            const target = document.elementFromPoint(rect.left + x, rect.top + y);
+            if (target && element.contains(target) && !target.closest(".post-head,.post-body-open,.post-media,.shared-post-embed,.post-stats,.post-actions,button,a,video")) return { x, y };
+          }
+        }
+        return null;
+      });
+      expect(blankPoint, "a blank clickable area should exist on the shared post card").toBeTruthy();
+      await sharedFeedCard.click({ position: blankPoint! });
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await page.goBack();
       await expect(sharedCaption).toBeVisible();
