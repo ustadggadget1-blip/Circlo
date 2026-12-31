@@ -13,7 +13,20 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
  const profileCoverMatch=key.match(/^profile-cover-([0-9a-f-]{36})-([0-9a-f-]{36})\.(jpg|png|webp)$/i);
  const groupMatch=key.match(/^group-cover-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp)$/i);
  const messageMatch=key.match(/^message-([0-9a-f-]{36})-[0-9a-f-]{36}\.(jpg|png|webp|mp4|webm|mov)$/i);
- if(!marketplace&&!groupMatch&&!storyMatch&&!postMatch&&!profileCoverMatch&&!messageMatch)return json({error:"Media not found."},404);
+ const avatarProfile=await env.DB.prepare("SELECT user_id,privacy FROM profiles WHERE avatar_key=?").bind(key).first<{user_id:string;privacy:string}>();
+ const privateProfileAvatar=!!avatarProfile;
+ if(!marketplace&&!groupMatch&&!storyMatch&&!postMatch&&!profileCoverMatch&&!messageMatch&&!privateProfileAvatar)return json({error:"Media not found."},404);
+ if(avatarProfile){
+  const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Image not found."},404);
+  if(avatarProfile.user_id!==viewer.id){
+   const blocked=await env.DB.prepare("SELECT 1 AS ok FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(viewer.id,avatarProfile.user_id,avatarProfile.user_id,viewer.id).first();
+   if(blocked||avatarProfile.privacy==="private")return json({error:"Image not found."},404);
+   if(avatarProfile.privacy==="friends"){
+    const friend=await env.DB.prepare("SELECT 1 AS ok FROM friendships WHERE status='accepted' AND ((requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?))").bind(avatarProfile.user_id,viewer.id,viewer.id,avatarProfile.user_id).first();
+    if(!friend)return json({error:"Image not found."},404);
+   }
+  }
+ }
  if(messageMatch){
   const viewer=await getAuthUser(request,env);if(!viewer)return json({error:"Media not found."},404);
   const attachment=await env.DB.prepare(`SELECT mm.object_key,m.conversation_id FROM message_media mm JOIN messages m ON m.id=mm.message_id
@@ -91,7 +104,7 @@ export const onRequestGet=async({request,env,params}:Context):Promise<Response>=
   if(!listing)return json({error:"Image not found."},404);
  }
  const object=await env.MEDIA.get(key);if(!object)return json({error:"Image not found."},404);
- const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privatePost||privateProfileCover||messageMatch?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
+ const headers=new Headers({"Cache-Control":privateGroupCover||marketplace||privateStory||privatePost||privateProfileCover||privateProfileAvatar||messageMatch?"private, no-store":"public, max-age=3600, s-maxage=86400","X-Content-Type-Options":"nosniff"});
  headers.set("Content-Type",object.httpMetadata?.contentType||"application/octet-stream");
  return new Response(object.body,{headers});
 };
