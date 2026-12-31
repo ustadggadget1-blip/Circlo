@@ -1597,3 +1597,9 @@ button{appearance:none;-webkit-appearance:none;font:inherit;border:0;background:
  .post-detail-page-stats .post-detail-stats-meta button{font-size:12px}
  .post-detail-comment .comment-sheet-meta{gap:16px;flex-wrap:wrap}
 }
+
+.search-result-post-card{flex:1;min-width:0;padding:0;border:0;background:transparent;box-shadow:none}
+.search-result-post-card .post-head{gap:10px}
+.search-result-post-card .post-author strong{font-size:13px}
+.search-result-post-card .post-author small{font-size:11px;line-height:1.35}
+.search-post-result-body{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
