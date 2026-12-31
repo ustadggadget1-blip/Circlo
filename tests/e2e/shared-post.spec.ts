@@ -102,6 +102,12 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await page.goBack();
       await expect(sharedCaption).toBeVisible();
+      const cardBox = await sharedFeedCard.boundingBox();
+      expect(cardBox).toBeTruthy();
+      await sharedFeedCard.click({ position: { x: cardBox!.width - 5, y: cardBox!.height - 5 } });
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
+      await page.goBack();
+      await expect(sharedCaption).toBeVisible();
       await sharedCaption.click();
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await expect(page.locator(".post-detail-page")).toBeVisible();
