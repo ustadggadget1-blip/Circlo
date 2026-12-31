@@ -64,7 +64,16 @@ export const onRequestGet=async({request,env}:PagesContext):Promise<Response>=>{
  const rawPosts=rows.results||[];
  // When a share and its original both land in this feed page, render the original only inside the share card.
  const sharedOriginalIds=new Set(rawPosts.filter(post=>!!(post.shared_post_id||post.share_id)).map(post=>post.original_post_id));
- const feedRows=rawPosts.filter(post=>!!(post.shared_post_id||post.share_id)||!sharedOriginalIds.has(post.id));
+ // Keep the newest share per sharer and original post; repeated shares otherwise render
+ // identical content as separate cards with separate reaction state.
+ const seenSharedByAuthor=new Set<string>();
+ const feedRows=rawPosts.filter(post=>{
+  if(!(post.shared_post_id||post.share_id))return !sharedOriginalIds.has(post.id);
+  const key=post.author_id+":"+post.original_post_id;
+  if(seenSharedByAuthor.has(key))return false;
+  seenSharedByAuthor.add(key);
+  return true;
+ });
  const posts=feedRows.map(({media_json,shared_media_json,...post})=>({
   ...post,
   media:(()=>{try{return JSON.parse(media_json||"[]");}catch{return [];}})(),
