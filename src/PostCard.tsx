@@ -57,6 +57,8 @@ type PostCardProps = {
   showAuthorLink?: boolean;
   avatarClickable?: boolean;
   showVisibility?: boolean;
+  showVerifiedBadge?: boolean;
+  mediaClickable?: boolean;
   statsMode?: "always" | "if-nonzero" | "never";
   statsClassName?: string;
   statsMetaClassName?: string;
@@ -145,7 +147,7 @@ export default function PostCard(props: PostCardProps) {
       <div className="post-head">
         <Avatar as={props.onOpenProfile && props.avatarClickable !== false ? "button" : undefined} onClick={onProfile} ariaLabel={"Open " + authorName + " profile"} name={authorName} avatarKey={post.avatar_key} size={isDetail ? 40 : 40} className="user-avatar post-profile-trigger"/>
         <div className="post-author">
-          <strong>{props.showAuthorLink === false ? authorName : <button type="button" className="post-author-link" onClick={onProfile}>{authorName}</button>} <VerifiedBadge verified={post.verified} onClick={props.onVerifiedClick ? () => props.onVerifiedClick?.(post) : undefined}/></strong>
+          <strong>{props.showAuthorLink === false ? authorName : <button type="button" className="post-author-link" onClick={onProfile}>{authorName}</button>} {props.showVerifiedBadge === false ? null : <VerifiedBadge verified={post.verified} onClick={props.onVerifiedClick ? () => props.onVerifiedClick?.(post) : undefined}/>}</strong>
           <small>{props.timeLabel || post.created_at}{props.showVisibility === false ? null : <> · <VisibilityIcon visibility={post.visibility}/></>}</small>
         </div>
         {props.showMore && <button type="button" className="post-more" aria-label="More post options" onClick={event => props.onMore?.(event, post)}>···</button>}
@@ -158,16 +160,16 @@ export default function PostCard(props: PostCardProps) {
           {post.body}
         </p>
       )}
-      {props.showMedia !== false && post.media?.map(media => <div className="post-media" key={media.key} role={props.bodyClickable === false ? undefined : "button"} tabIndex={props.bodyClickable === false ? undefined : 0}
-        onClick={props.bodyClickable === false ? undefined : () => onOpenPost(post.id)}
-        onKeyDown={props.bodyClickable === false ? undefined : event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpenPost(post.id); } }}>
+      {props.showMedia !== false && post.media?.map(media => <div className="post-media" key={media.key} role={props.mediaClickable === false || props.bodyClickable === false ? undefined : "button"} tabIndex={props.mediaClickable === false || props.bodyClickable === false ? undefined : 0}
+        onClick={props.mediaClickable === false || props.bodyClickable === false ? undefined : () => onOpenPost(post.id)}
+        onKeyDown={props.mediaClickable === false || props.bodyClickable === false ? undefined : event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpenPost(post.id); } }}>
         {media.type === "video" ? <video src={"/api/media/" + encodeURIComponent(media.key)} controls playsInline preload="metadata"/> : <img src={"/api/media/" + encodeURIComponent(media.key)} alt="Post media"/>}
       </div>)}
       {props.showEmbedded !== false && post.shared_post_id && <EmbeddedCard post={post} onOpenPost={onOpenPost}/>}
       {showStats && <div className={props.statsClassName || "post-stats"}>
         <ReactionsTrigger kind="post" itemId={post.id} count={post.reaction_count || 0} currentUserId={props.currentUserId || ""} myReaction={post.my_reaction || null} summary
           onProfile={username => props.onOpenProfile?.(username)} onMessage={props.onMessage} onChanged={() => props.onReactionChanged?.(post)}
-          onOpenPost={() => onOpenPost(post.id)}/>
+          onOpenPost={isDetail ? undefined : () => onOpenPost(post.id)}/>
         <div className={props.statsMetaClassName || "post-stats-meta"}>
           {props.showCommentCount !== false && ((post.comment_count || 0) > 0 || props.commentStatWhenZero) && <button type="button" className={props.commentStatClassName || "comment-stat"} onClick={() => props.onComment?.(post)}>{post.comment_count || 0} {(post.comment_count || 0) === 1 ? "comment" : "comments"}</button>}
           {props.showShareCount !== false && (post.share_count || 0) > 0 && <button type="button" className="share-stat" onClick={() => props.onOpenShares ? props.onOpenShares(post) : onOpenPost(post.id)}>{post.share_count} {(post.share_count || 0) === 1 ? "share" : "shares"}</button>}
