@@ -44,7 +44,7 @@ test.describe("deployed shared-post flow (360x800)", () => {
       if (!rootComment.ok()) throw new Error("Create root comment failed: " + await rootComment.text());
       const rootData = await rootComment.json();
       const reply = await page.request.post("/api/posts/" + encodeURIComponent(sharedId) + "/comments", {
-        data: { text: "Circlo E2E reply " + suffix, parentCommentId: rootData.comment?.id || rootData.id },
+        data: { text: "Circlo E2E reply " + suffix, parentCommentId: rootData.comment.id },
       });
       if (!reply.ok()) throw new Error("Create reply failed: " + await reply.text());
 
@@ -69,23 +69,22 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await expect(sharedCaption).toBeVisible({ timeout: 20_000 });
       await page.screenshot({ path: "test-results/circlo-feed-360x800.png", fullPage: true });
       await sharedCaption.click();
-      await expect(page).toHaveURL(new RegExp("/post/" + sharedId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await expect(page.locator(".post-detail-page")).toBeVisible();
       await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
+
       await page.locator(".post-detail-page-card .post-author-link").click();
       await expect(page).toHaveURL(/\\/u\\//);
       await page.goBack();
-      await expect(page).toHaveURL(new RegExp("/post/" + sharedId.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\      await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
-
-      const likeButtons") + "$"));
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
 
       const likeButtons = await page.locator(".reaction-like-button").evaluateAll(buttons =>
         buttons.map(button => button.textContent || "")
       );
-      expect(likeButtons.every(label => !/[\u{1F300}-\u{1FAFF}]/u.test(label))).toBeTruthy();
+      expect(likeButtons.every(label => !/[\\u{1F300}-\\u{1FAFF}]/u.test(label))).toBeTruthy();
 
       await page.locator(".shared-post-embed").click();
-      await expect(page).toHaveURL(new RegExp("/post/" + originalId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+      await expect(page).toHaveURL(new RegExp("/post/" + originalId + "$"));
       await expect(page.locator(".post-detail-page")).toBeVisible();
       await page.screenshot({ path: "test-results/circlo-original-detail-360x800.png", fullPage: true });
 
