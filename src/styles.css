@@ -1567,11 +1567,11 @@ button{appearance:none;-webkit-appearance:none;font:inherit;border:0;background:
 .post-detail-comment-like svg{width:18px;height:18px;flex:0 0 18px;fill:none!important;stroke:currentColor;stroke-width:1.8}
 .post-detail-comment-like:has(+button) {color:var(--muted)}
 .post-detail-comment-like:has(svg) {color:var(--muted)}
-.post-detail-comment-reaction-chip svg{width:14px;height:14px;flex:0 0 14px;padding:2px;border-radius:50%;background:var(--teal);color:#fff;stroke:#fff;stroke-width:2}
+.post-detail-comment-reaction-chip svg{width:14px;height:14px;flex:0 0 14px;padding:2px;border-radius:50%;background:var(--teal);color:#fff;fill:#fff!important;stroke:#fff;stroke-width:2}
 .post-detail-comment-reaction-chip{gap:4px}
 .post-share-sheet{padding-top:8px;padding-bottom:env(safe-area-inset-bottom);border-bottom:0}
 .post-share-drag-handle{width:40px;height:4px;margin:0 auto 8px;border-radius:4px;background:#c8d0d6;flex:0 0 4px}
-.post-share-sheet>header{margin-top:0}
+.post-share-sheet>header{margin:0 -16px 10px;padding:16px;border-bottom:1px solid var(--line);background:var(--card)}
 .post-share-action{min-height:64px;height:64px;box-sizing:border-box;gap:12px;padding:8px 4px}
 .post-share-icon{width:44px;height:44px;flex:0 0 44px;background:var(--page);color:var(--navy);border:0}
 .post-share-icon svg{width:22px;height:22px;stroke:var(--navy);stroke-width:2;fill:none}
