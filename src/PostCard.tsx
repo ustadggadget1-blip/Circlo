@@ -51,6 +51,9 @@ type PostCardProps = {
   bodyContent?: ReactNode;
   bodyClassName?: string;
   timeLabel?: string;
+  authorName?: string;
+  showAuthorLink?: boolean;
+  showVisibility?: boolean;
   statsMode?: "always" | "if-nonzero" | "never";
   statsClassName?: string;
   statsMetaClassName?: string;
@@ -122,14 +125,14 @@ export default function PostCard(props: PostCardProps) {
   const hasStats = (post.reaction_count || 0) > 0 || (post.comment_count || 0) > 0 || (post.share_count || 0) > 0;
   const showStats = statsMode === "always" || (statsMode === "if-nonzero" && hasStats);
   const showActions = props.showActions !== false;
-  const bodyClassName = props.bodyClassName || ("post-body" + (props.bodyClickable ? " post-body-open" : "") + (post.shared_post_id ? " shared-post-caption" : ""));
+  const bodyClassName = props.bodyClassName || ("post-body" + (props.bodyClickable !== false ? " post-body-open" : "") + (post.shared_post_id ? " shared-post-caption" : ""));
   const openBlank = (event: MouseEvent<HTMLElement>) => {
     if (!props.openBlank) return;
     const target = event.target as HTMLElement;
     if (target.closest(".post-head,.post-body-open,.post-media,.shared-post-embed,.post-stats,.post-actions,button,a,video")) return;
     onOpenPost(post.id);
   };
-  const authorName = post.display_name || post.username;
+  const authorName = props.authorName || post.display_name || post.username;
   const onProfile = () => props.onOpenProfile?.(post.username);
 
   return (
@@ -137,8 +140,8 @@ export default function PostCard(props: PostCardProps) {
       <div className="post-head">
         <Avatar as={props.onOpenProfile ? "button" : undefined} onClick={onProfile} ariaLabel={"Open " + authorName + " profile"} name={authorName} avatarKey={post.avatar_key} size={isDetail ? 40 : 40} className="user-avatar post-profile-trigger"/>
         <div className="post-author">
-          <strong><button type="button" className="post-author-link" onClick={onProfile}>{authorName}</button> <VerifiedBadge verified={post.verified} onClick={props.onVerifiedClick ? () => props.onVerifiedClick?.(post) : undefined}/></strong>
-          <small>{props.timeLabel || post.created_at} · <VisibilityIcon visibility={post.visibility}/></small>
+          <strong>{props.showAuthorLink === false ? authorName : <button type="button" className="post-author-link" onClick={onProfile}>{authorName}</button>} <VerifiedBadge verified={post.verified} onClick={props.onVerifiedClick ? () => props.onVerifiedClick?.(post) : undefined}/></strong>
+          <small>{props.timeLabel || post.created_at}{props.showVisibility === false ? null : <> · <VisibilityIcon visibility={post.visibility}/></>}</small>
         </div>
         {props.showMore && <button type="button" className="post-more" aria-label="More post options" onClick={event => props.onMore?.(event, post)}>···</button>}
         {props.moreMenu}
@@ -156,7 +159,6 @@ export default function PostCard(props: PostCardProps) {
         {media.type === "video" ? <video src={"/api/media/" + encodeURIComponent(media.key)} controls playsInline preload="metadata"/> : <img src={"/api/media/" + encodeURIComponent(media.key)} alt="Post media"/>}
       </div>)}
       {props.showEmbedded !== false && post.shared_post_id && <EmbeddedCard post={post} onOpenPost={onOpenPost}/>}
-      {props.children}
       {showStats && <div className={props.statsClassName || "post-stats"}>
         <ReactionsTrigger kind="post" itemId={post.id} count={post.reaction_count || 0} currentUserId={props.currentUserId || ""} myReaction={post.my_reaction || null} summary
           onProfile={username => props.onOpenProfile?.(username)} onMessage={props.onMessage} onChanged={() => props.onReactionChanged?.(post)}
@@ -171,6 +173,7 @@ export default function PostCard(props: PostCardProps) {
         {props.showCommentAction !== false && props.onComment && <button type="button" onClick={() => props.onComment?.(post)}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a4 4 0 0 1-4 4H7l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>Comment</button>}
         {props.showShareAction !== false && props.onShare && post.sharing_enabled !== 0 && post.visibility !== "private" && <button type="button" onClick={() => props.onShare?.(post)}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>Share</button>}
       </div>}
+      {props.children}
     </article>
   );
 }
