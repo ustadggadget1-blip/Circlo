@@ -43,7 +43,9 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
     }
     await saveModerationEvent(env,{targetType:"post",targetId:id,authorId:user.id,text,decision});
     if(!publish)return json({ok:true,pendingReview:true,message:decision.status==="blocked"?"This post was held because the safety checker detected potentially harmful content.":"This post is hidden until a moderator can review it."},202);
-    await recordSecurityEvent(request,env,user.id,"post_created");
+    // Audit logging must never turn a successfully inserted post into a failed publish response.
+    // Keep publishing available if the security-events table is temporarily unavailable.
+    try { await recordSecurityEvent(request,env,user.id,"post_created"); } catch { /* best-effort audit event */ }
     const post = await env.DB.prepare(`SELECT p.id,p.author_id,p.body,p.visibility,p.created_at,p.edited_at,
       pr.username,pr.display_name,pr.avatar_key,pr.account_type,CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN 1 ELSE 0 END AS verified,CASE WHEN author.verified=1 AND (author.verified_until IS NULL OR datetime(author.verified_until)>CURRENT_TIMESTAMP) THEN author.verified_until ELSE NULL END AS verifiedUntil,0 AS reaction_count,0 AS comment_count,NULL AS my_reaction
       FROM posts p JOIN profiles pr ON pr.user_id=p.author_id JOIN users author ON author.id=p.author_id WHERE p.id=?`).bind(id).first();
