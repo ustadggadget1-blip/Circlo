@@ -94,6 +94,10 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await page.getByRole("button", { name: "Close share sheet" }).click();
 
       const sharedFeedCard = page.locator(".post-card").filter({ hasText: caption }).first();
+      await sharedFeedCard.locator(".post-actions button").filter({ hasText: "Comment" }).click();
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
+      await page.goBack();
+      await expect(sharedCaption).toBeVisible();
       await sharedFeedCard.locator(".comment-stat").click();
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId + "$"));
       await page.goBack();
