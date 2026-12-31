@@ -6,12 +6,12 @@ export const onRequestPost = async ({ request, env }: PagesContext): Promise<Res
   const user = await getAuthUser(request, env);
   if (!user) return json({ error: "Sign in to publish a post." }, 401);
   if (!(await rateLimit(request, env, "create_post", 12))) return json({ error: "You are posting too quickly. Try again later." }, 429);
-  let body: { text?: string; visibility?: string };
+  let body: { text?: string; visibility?: string; mediaPending?: boolean };
   try { body = await request.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const text = (body.text || "").trim();
   const audienceSetting=await env.DB.prepare("SELECT json_extract(settings_json,'$.defaultPostAudience') AS audience FROM user_settings WHERE user_id=? AND section='privacy'").bind(user.id).first<{audience:string|null}>();
   const visibility = body.visibility || audienceSetting?.audience || "public";
-  if (!text || text.length > 5000) return json({ error: "Posts must contain 1–5,000 characters." }, 400);
+  if ((!text && body.mediaPending !== true) || text.length > 5000) return json({ error: "Add text or attach a photo/video before publishing." }, 400);
   if (!["public","friends","private"].includes(visibility)) return json({ error: "Invalid post visibility." }, 400);
   const decision = await moderateUserText(env,text);
   const publish = decision.status === "allowed" || decision.status === "disabled";
