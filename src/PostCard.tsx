@@ -87,7 +87,7 @@ function VisibilityIcon({ visibility }: { visibility?: string }) {
   return <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" {...common}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>;
 }
 
-function EmbeddedCard({ post, onOpenPost, asOriginal = false, className, children }: { post: PostCardData; onOpenPost: (id: string) => void; asOriginal?: boolean; className?: string; children?: ReactNode }) {
+function EmbeddedCard({ post, onOpenPost, onOpenProfile, asOriginal = false, className, children }: { post: PostCardData; onOpenPost: (id: string) => void; onOpenProfile?: (username: string) => void; asOriginal?: boolean; className?: string; children?: ReactNode }) {
   const original: EmbeddedPost | null = asOriginal ? post as EmbeddedPost : post.shared_post || null;
   const unavailable = !asOriginal && (!!post.shared_unavailable || !original);
   const openOriginal = (event?: MouseEvent<HTMLElement>) => {
@@ -108,8 +108,8 @@ function EmbeddedCard({ post, onOpenPost, asOriginal = false, className, childre
         <div className="shared-post-unavailable"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>This content isn't available</span></div>
       ) : (
         <>
-          <header><Avatar name={original.display_name || original.username} avatarKey={original.avatar_key} size={36} className="shared-post-avatar"/>
-            <span><strong>{original.display_name || original.username} <VerifiedBadge verified={original.verified}/></strong>
+          <header><Avatar as={onOpenProfile ? "button" : undefined} onClick={()=>onOpenProfile?.(original.username)} ariaLabel={"Open "+(original.display_name||original.username)+" profile"} name={original.display_name || original.username} avatarKey={original.avatar_key} size={36} className="shared-post-avatar"/>
+            <span><strong>{onOpenProfile ? <button type="button" className="post-author-link" onClick={event=>{event.stopPropagation();onOpenProfile(original.username);}}>{original.display_name || original.username}</button> : original.display_name || original.username} <VerifiedBadge verified={original.verified}/></strong>
               <small>{new Date(original.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · <VisibilityIcon visibility={original.visibility}/></small></span>
           </header>
           {original.body && <p>{original.body}</p>}
@@ -125,7 +125,7 @@ function EmbeddedCard({ post, onOpenPost, asOriginal = false, className, childre
 
 export default function PostCard(props: PostCardProps) {
   const { variant, post, onOpenPost } = props;
-  if (variant === "embedded") return <EmbeddedCard post={post} onOpenPost={onOpenPost} asOriginal={props.asOriginal} className={props.embeddedClassName}>{props.children}</EmbeddedCard>;
+  if (variant === "embedded") return <EmbeddedCard post={post} onOpenPost={onOpenPost} onOpenProfile={props.onOpenProfile} asOriginal={props.asOriginal} className={props.embeddedClassName}>{props.children}</EmbeddedCard>;
 
   const isDetail = variant === "detail";
   const statsMode = props.statsMode || "if-nonzero";
@@ -165,7 +165,7 @@ export default function PostCard(props: PostCardProps) {
         onKeyDown={props.mediaClickable === false || props.bodyClickable === false ? undefined : event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpenPost(post.id); } }}>
         {media.type === "video" ? <video src={"/api/media/" + encodeURIComponent(media.key)} controls playsInline preload="metadata"/> : <img src={"/api/media/" + encodeURIComponent(media.key)} alt="Post media"/>}
       </div>)}
-      {props.showEmbedded !== false && post.shared_post_id && <EmbeddedCard post={post} onOpenPost={onOpenPost}/>}
+      {props.showEmbedded !== false && post.shared_post_id && <EmbeddedCard post={post} onOpenPost={onOpenPost} onOpenProfile={props.onOpenProfile}/>}
       {showStats && <div className={props.statsClassName || "post-stats"}>
         <ReactionsTrigger kind="post" itemId={post.id} count={post.reaction_count || 0} currentUserId={props.currentUserId || ""} myReaction={post.my_reaction || null} summary
           onProfile={username => props.onOpenProfile?.(username)} onMessage={props.onMessage} onChanged={() => props.onReactionChanged?.(post)}
