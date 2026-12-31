@@ -1552,8 +1552,8 @@ button{appearance:none;-webkit-appearance:none;font:inherit;border:0;background:
 .post-detail-page-card>.post-body,.post-detail-page-card>.post-media,.post-detail-page-card>.shared-post-embed{margin-left:16px;margin-right:16px}
 .post-detail-page-card>.post-stats{margin-left:16px;margin-right:16px;padding-left:0;padding-right:0;gap:12px;min-width:0;overflow:visible}
 .post-detail-page-stats>.reaction-summary,.post-detail-page-stats>:first-child{flex:1 1 auto;min-width:0;white-space:nowrap}
-.post-detail-page-stats .post-detail-stats-meta{gap:12px;flex:0 0 auto;min-width:max-content}
-.post-detail-page-stats .post-detail-stats-meta button{min-width:max-content;overflow:visible;white-space:nowrap}
+.post-detail-page-stats .post-detail-stats-meta{display:flex;align-items:center;justify-content:flex-end;gap:6px 12px;flex:0 1 auto;min-width:0;max-width:56%;flex-wrap:wrap;white-space:normal}
+.post-detail-page-stats .post-detail-stats-meta button{flex:0 1 auto;min-width:0;max-width:100%;overflow:visible;white-space:nowrap}
 .post-detail-page-card>.post-actions{margin-left:0;margin-right:0;padding-left:16px;padding-right:16px}
 .post-detail-comment .comment-sheet-meta{gap:16px}
 .post-detail-comment .comment-sheet-meta time{white-space:nowrap}
