@@ -14,6 +14,7 @@ export type PostCardData = {
   display_name: string;
   avatar_key?: string | null;
   verified?: number | boolean;
+  verifiedUntil?: string | null;
   reaction_count?: number;
   comment_count?: number;
   share_count?: number;
