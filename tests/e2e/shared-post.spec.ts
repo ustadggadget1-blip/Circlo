@@ -27,26 +27,26 @@ test.describe("deployed shared-post flow (360x800)", () => {
 
     try {
       const created = await page.request.post("/api/posts", { data: { text: originalBody, visibility: "public" } });
-      expect(created.ok(), await created.text()).toBeTruthy();
+      if (!created.ok()) throw new Error("Create post failed: " + await created.text());
       const createdData = await created.json();
       originalId = createdData.post.id;
 
       const shared = await page.request.post("/api/posts/" + encodeURIComponent(originalId) + "/shares", {
         data: { type: "feed", caption, audience: "public", idempotencyKey: "circlo-e2e-" + suffix },
       });
-      expect(shared.ok(), await shared.text()).toBeTruthy();
+      if (!shared.ok()) throw new Error("Create share failed: " + await shared.text());
       const sharedData = await shared.json();
       sharedId = sharedData.share.sharedPostId;
 
       const rootComment = await page.request.post("/api/posts/" + encodeURIComponent(sharedId) + "/comments", {
         data: { text: "Circlo E2E root comment " + suffix },
       });
-      expect(rootComment.ok(), await rootComment.text()).toBeTruthy();
+      if (!rootComment.ok()) throw new Error("Create root comment failed: " + await rootComment.text());
       const rootData = await rootComment.json();
       const reply = await page.request.post("/api/posts/" + encodeURIComponent(sharedId) + "/comments", {
         data: { text: "Circlo E2E reply " + suffix, parentCommentId: rootData.comment?.id || rootData.id },
       });
-      expect(reply.ok(), await reply.text()).toBeTruthy();
+      if (!reply.ok()) throw new Error("Create reply failed: " + await reply.text());
 
       const [feedResponse, detailResponse, commentsResponse] = await Promise.all([
         page.request.get("/api/feed?limit=30"),
@@ -72,6 +72,12 @@ test.describe("deployed shared-post flow (360x800)", () => {
       await expect(page).toHaveURL(new RegExp("/post/" + sharedId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
       await expect(page.locator(".post-detail-page")).toBeVisible();
       await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
+      await page.locator(".post-detail-page-card .post-author-link").click();
+      await expect(page).toHaveURL(/\\/u\\//);
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\      await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
+
+      const likeButtons") + "$"));
 
       const likeButtons = await page.locator(".reaction-like-button").evaluateAll(buttons =>
         buttons.map(button => button.textContent || "")
