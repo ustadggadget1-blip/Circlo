@@ -12,6 +12,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CIRCLO_E2E_BASE_URL: ${{ secrets.CIRCLO_E2E_BASE_URL }}
+      CIRCLO_E2E_EMAIL: ${{ secrets.CIRCLO_E2E_EMAIL }}
+      CIRCLO_E2E_PASSWORD: ${{ secrets.CIRCLO_E2E_PASSWORD }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,3 +27,19 @@ jobs:
         run: npm install
       - name: Type-check and build public and admin portals
         run: npm run build && npm run build:admin
+      - name: Install Playwright Chromium
+        if: ${{ env.CIRCLO_E2E_BASE_URL != '' && env.CIRCLO_E2E_EMAIL != '' && env.CIRCLO_E2E_PASSWORD != '' }}
+        run: npx playwright install --with-deps chromium
+      - name: Run deployed shared-post E2E
+        if: ${{ env.CIRCLO_E2E_BASE_URL != '' && env.CIRCLO_E2E_EMAIL != '' && env.CIRCLO_E2E_PASSWORD != '' }}
+        run: npm run test:e2e
+      - name: Upload Playwright screenshots and traces
+        if: ${{ always() && env.CIRCLO_E2E_BASE_URL != '' && env.CIRCLO_E2E_EMAIL != '' && env.CIRCLO_E2E_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: circlo-post-e2e-results
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Report E2E prerequisites
+        if: ${{ env.CIRCLO_E2E_BASE_URL == '' || env.CIRCLO_E2E_EMAIL == '' || env.CIRCLO_E2E_PASSWORD == '' }}
+        run: echo "Deployed Playwright E2E skipped: configure CIRCLO_E2E_BASE_URL, CIRCLO_E2E_EMAIL and CIRCLO_E2E_PASSWORD repository secrets."
