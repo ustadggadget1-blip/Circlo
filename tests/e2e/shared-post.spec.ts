@@ -1,0 +1,102 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const baseURL = process.env.CIRCLO_E2E_BASE_URL;
+const email = process.env.CIRCLO_E2E_EMAIL;
+const password = process.env.CIRCLO_E2E_PASSWORD;
+const enabled = Boolean(baseURL && email && password);
+
+async function signIn(page: Page) {
+  await page.goto("/");
+  await page.locator("#circlo-email").fill(email!);
+  await page.locator("#circlo-password").fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.locator(".app-shell")).toBeVisible({ timeout: 30_000 });
+}
+
+test.describe("deployed shared-post flow (360x800)", () => {
+  test.skip(!enabled, "Set CIRCLO_E2E_BASE_URL, CIRCLO_E2E_EMAIL and CIRCLO_E2E_PASSWORD in CI secrets.");
+
+  test("shared caption opens the shared post; embed opens the original; counts and layout agree", async ({ page }) => {
+    await signIn(page);
+
+    const suffix = Date.now().toString();
+    const originalBody = "Circlo E2E original " + suffix;
+    const caption = "Circlo E2E shared caption " + suffix;
+    let originalId = "";
+    let sharedId = "";
+
+    try {
+      const created = await page.request.post("/api/posts", { data: { text: originalBody, visibility: "public" } });
+      expect(created.ok(), await created.text()).toBeTruthy();
+      const createdData = await created.json();
+      originalId = createdData.post.id;
+
+      const shared = await page.request.post("/api/posts/" + encodeURIComponent(originalId) + "/shares", {
+        data: { type: "feed", caption, audience: "public", idempotencyKey: "circlo-e2e-" + suffix },
+      });
+      expect(shared.ok(), await shared.text()).toBeTruthy();
+      const sharedData = await shared.json();
+      sharedId = sharedData.share.sharedPostId;
+
+      const rootComment = await page.request.post("/api/posts/" + encodeURIComponent(sharedId) + "/comments", {
+        data: { text: "Circlo E2E root comment " + suffix },
+      });
+      expect(rootComment.ok(), await rootComment.text()).toBeTruthy();
+      const rootData = await rootComment.json();
+      const reply = await page.request.post("/api/posts/" + encodeURIComponent(sharedId) + "/comments", {
+        data: { text: "Circlo E2E reply " + suffix, parentCommentId: rootData.comment?.id || rootData.id },
+      });
+      expect(reply.ok(), await reply.text()).toBeTruthy();
+
+      const [feedResponse, detailResponse, commentsResponse] = await Promise.all([
+        page.request.get("/api/feed?limit=30"),
+        page.request.get("/api/posts/" + encodeURIComponent(sharedId)),
+        page.request.get("/api/posts/" + encodeURIComponent(sharedId) + "/comments"),
+      ]);
+      expect(feedResponse.ok()).toBeTruthy();
+      expect(detailResponse.ok()).toBeTruthy();
+      expect(commentsResponse.ok()).toBeTruthy();
+      const feedData = await feedResponse.json();
+      const detailData = await detailResponse.json();
+      const commentsData = await commentsResponse.json();
+      const feedPost = feedData.posts.find((post: { id: string }) => post.id === sharedId);
+      expect(feedPost, "shared copy must appear in the signed-in feed").toBeTruthy();
+      expect(feedPost.comment_count).toBe(detailData.post.comment_count);
+      expect(detailData.post.comment_count).toBe(commentsData.comments.length);
+
+      await page.goto("/");
+      const sharedCaption = page.locator(".shared-post-caption").filter({ hasText: caption }).first();
+      await expect(sharedCaption).toBeVisible({ timeout: 20_000 });
+      await page.screenshot({ path: "test-results/circlo-feed-360x800.png", fullPage: true });
+      await sharedCaption.click();
+      await expect(page).toHaveURL(new RegExp("/post/" + sharedId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+      await expect(page.locator(".post-detail-page")).toBeVisible();
+      await page.screenshot({ path: "test-results/circlo-shared-detail-360x800.png", fullPage: true });
+
+      const likeButtons = await page.locator(".reaction-like-button").evaluateAll(buttons =>
+        buttons.map(button => button.textContent || "")
+      );
+      expect(likeButtons.every(label => !/[\u{1F300}-\u{1FAFF}]/u.test(label))).toBeTruthy();
+
+      await page.locator(".shared-post-embed").click();
+      await expect(page).toHaveURL(new RegExp("/post/" + originalId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+      await expect(page.locator(".post-detail-page")).toBeVisible();
+      await page.screenshot({ path: "test-results/circlo-original-detail-360x800.png", fullPage: true });
+
+      await page.addScriptTag({ path: "scripts/check-horizontal-overflow.js" });
+      const offenders = await page.evaluate(() => (window as any).__CIRCLO_OVERFLOW_OFFENDERS__ || []);
+      const widths = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        body: document.body.scrollWidth,
+      }));
+      console.log("CIRCLO_OVERFLOW_AUDIT", JSON.stringify({ offenders, widths }));
+      expect(offenders).toHaveLength(0);
+      expect(widths.document).toBe(widths.viewport);
+      expect(widths.body).toBe(widths.viewport);
+    } finally {
+      if (sharedId) await page.request.delete("/api/posts/" + encodeURIComponent(sharedId)).catch(() => undefined);
+      if (originalId) await page.request.delete("/api/posts/" + encodeURIComponent(originalId)).catch(() => undefined);
+    }
+  });
+});
