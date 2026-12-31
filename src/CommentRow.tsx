@@ -22,7 +22,7 @@ type CommentRowProps = {
 };
 
 export default function CommentRow({
-  as = "article", id, className, avatarName, avatarKey, avatarSize = 36, avatarClassName,
+  as = "article", id, className, avatarName, avatarKey, avatarSize, avatarClassName,
   avatarAriaLabel, avatarFallback, onAvatarClick, contentClassName, bubbleClassName,
   onBubbleContextMenu, header, children, footer, overlay,
 }: CommentRowProps) {
