@@ -1597,3 +1597,21 @@ button{appearance:none;-webkit-appearance:none;font:inherit;border:0;background:
 .search-result-post-card .post-author strong{font-size:13px}
 .search-result-post-card .post-author small{font-size:11px;line-height:1.35}
 .search-post-result-body{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+
+
+/* Prevent accidental selection of interface chrome while keeping user content copyable. */
+#root, #root * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+#root input,
+#root textarea,
+#root [contenteditable="true"],
+#root .post-body,
+#root .shared-post-embed p,
+#root .post-detail-comment-bubble > p,
+#root .group-comment-row p,
+#root .message-bubble > p {
+  -webkit-user-select: text;
+  user-select: text;
+}
