@@ -31,3 +31,5 @@ export async function saveModerationEvent(env:Env,input:{targetType:"post"|"comm
  VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(target_type,target_id) DO UPDATE SET status=excluded.status,categories_json=excluded.categories_json,model_name=excluded.model_name,content_hash=excluded.content_hash,error_code=excluded.error_code,reviewed_by=NULL,reviewed_at=NULL,review_reason=NULL`)
  .bind(crypto.randomUUID(),input.targetType,input.targetId,input.authorId,input.decision.status,JSON.stringify(input.decision.categories),input.decision.model,hash,input.decision.errorCode||null).run();
 }
+
+// Moderation intentionally holds content for review when the AI binding is unavailable or returns an invalid response.
