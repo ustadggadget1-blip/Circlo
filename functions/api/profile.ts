@@ -7,7 +7,7 @@ export const onRequestPatch=async({request,env}:PagesContext):Promise<Response>=
  let payload:{displayName?:string;bio?:string};try{payload=await request.json();}catch{return json({error:"Invalid profile details."},400);}
  const displayName=(payload.displayName||"").trim();const bio=(payload.bio||"").trim();
  if(displayName.length<1||displayName.length>60)return json({error:"Your name must be 1–60 characters."},400);
- if(bio.length>160)return json({error:"Your bio must be 160 characters or fewer."},400);
+ if(bio.length>150)return json({error:"Your bio must be 150 characters or fewer."},400);
  const decision=await moderateUserText(env,bio);
  const publish=decision.status==="allowed"||decision.status==="disabled";
  if(!publish)return json({error:"Your bio needs review before it can be saved."},422);
